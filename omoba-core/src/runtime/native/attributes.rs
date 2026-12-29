@@ -212,7 +212,7 @@ fn settle_matching(world: &mut World, rules: &AttributeRulesConst, converts: imp
         let values = modifier_values(rules, &totals, &hero.primary_attribute, BaseRegen::of(hero));
         let target = max_hp(rules, &disclosed);
         let undisclosed_hp = max_hp(rules, &totals) - target;
-        if !unchanged(buffs.get(entity, KEY).map(|entry| &entry.payload), &values, undisclosed_hp, cap) {
+        if !unchanged(buffs.get(entity, KEY).map(|entry| &*entry.payload), &values, undisclosed_hp, cap) {
             match modifier_payload(values, undisclosed_hp, cap) {
                 Some(payload) => buffs.add(entity, KEY, super::ability_runtime::buff_store::PERMANENT_BUFF_DURATION, payload),
                 None => buffs.remove(entity, KEY),

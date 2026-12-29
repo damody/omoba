@@ -242,8 +242,8 @@ fn summon_casts_admit_their_summons_setup_and_trailing_effects_but_nothing_betwe
     let (first,second)=(world.create_entity().build(),world.create_entity().build());
     let spawn=|entity|Outcome::SpawnSummoned {entity,pos:SimVec2::ZERO,unit_id:"fixture".into(),owner:hero,
         faction:faction.clone().unwrap_or_else(||Faction::new(FactionType::Player,1)),player_owner:None,duration:Fixed64::ONE};
-    let assign=|entity|Outcome::AddBuff {target:entity,buff_id:"summon_target".into(),duration:Fixed64::ONE,payload:serde_json::json!({})};
-    let stun=Outcome::AddBuff {target:victim,buff_id:"stun".into(),duration:Fixed64::ONE,payload:serde_json::Value::Null};
+    let assign=|entity|Outcome::AddBuff {target:entity,buff_id:"summon_target".into(),duration:Fixed64::ONE,payload:serde_json::json!({}).into()};
+    let stun=Outcome::AddBuff {target:victim,buff_id:"stun".into(),duration:Fixed64::ONE,payload:serde_json::Value::Null.into()};
     let player=world.read_storage::<PlayerOwner>().get(hero).map(|owner|owner.player_id);
     let accepts=|effects:&[Outcome]|admit(&world,hero,"fixture",0,faction.as_ref(),player,expected.as_ref(),effects,0);
     assert!(accepts(&[spawn(first),assign(first),spawn(second),assign(second),stun.clone()]),"own setup and a trailing stun");
@@ -251,16 +251,16 @@ fn summon_casts_admit_their_summons_setup_and_trailing_effects_but_nothing_betwe
     assert!(accepts(&[spawn(first),stun.clone(),spawn(second)]),"a status between planned siblings");
     {
         // E416: a unit of another team is outside the placement plan, so it may be hit anywhere.
-        let on=|target|Outcome::AddBuff {target,buff_id:"stun".into(),duration:Fixed64::ONE,payload:serde_json::Value::Null};
+        let on=|target|Outcome::AddBuff {target,buff_id:"stun".into(),duration:Fixed64::ONE,payload:serde_json::Value::Null.into()};
         if faction.is_some() {
             assert!(accepts(&[on(enemy),spawn(first),on(enemy),spawn(second)]),"an enemy before and between the spawns");
             assert!(accepts(&[Outcome::ScriptDirectDamage {target:enemy,amount:Fixed64::ONE},spawn(first)]));
         }
         assert!(accepts(&[on(ally),spawn(first),spawn(second)]),"a status leaves an ally where it stands (E439)");
-        let feign=|buff_id:&str|Outcome::AddBuff {target:ally,buff_id:buff_id.into(),duration:Fixed64::ONE,payload:serde_json::json!({})};
+        let feign=|buff_id:&str|Outcome::AddBuff {target:ally,buff_id:buff_id.into(),duration:Fixed64::ONE,payload:serde_json::json!({}).into()};
         assert!(accepts(&[feign("a05d_feign"),feign("__ctl:a05d_feign"),feign("no_unit_collision"),spawn(first)]),"a catalog status, its source row and states");
         let order=super::super::hero_command::Command::Order {kind:super::super::hero_command::OrderKind::Stop,at:(0,0)};
-        let command=Outcome::AddBuff {target:ally,buff_id:super::super::hero_command::BUFF.into(),duration:Fixed64::ONE,payload:order.payload()};
+        let command=Outcome::AddBuff {target:ally,buff_id:super::super::hero_command::BUFF.into(),duration:Fixed64::ONE,payload:order.payload().into()};
         assert!(!accepts(&[command,spawn(first)]),"a host command on an ally is not a status");
     }
     assert!(!accepts(&[spawn(first),assign(victim),spawn(second)]),"a buff on another unit between siblings");
@@ -278,11 +278,11 @@ fn summon_casts_admit_their_summons_setup_and_trailing_effects_but_nothing_betwe
     // The caster's own schedule (b13_storm: create_unit, then repeat) goes with the summons, and
     // the refusal names what it refused.
     let spec=super::super::scheduled_effect::Spec {ability:"fixture".into(),level:1,step:1,instance:7,args:Vec::new(),item_slot:None}.checked().unwrap();
-    let repeat=Outcome::AddBuff {target:hero,buff_id:spec.buff_id(),duration:Fixed64::ONE,payload:spec.payload()};
+    let repeat=Outcome::AddBuff {target:hero,buff_id:spec.buff_id(),duration:Fixed64::ONE,payload:spec.payload().into()};
     assert!(accepts(&[spawn(first),assign(first),repeat.clone()]),"a trailing repeat on the caster");
     assert!(accepts(&[repeat.clone(),spawn(first)]),"also before the summons: every spawn commits first");
     // E395: the caster's own statuses and relocation, before or after the summons (C02E 幻影步).
-    let haste=Outcome::AddBuff {target:hero,buff_id:"haste".into(),duration:Fixed64::ONE,payload:serde_json::json!({"move_speed_bonus":1024})};
+    let haste=Outcome::AddBuff {target:hero,buff_id:"haste".into(),duration:Fixed64::ONE,payload:serde_json::json!({"move_speed_bonus":1024}).into()};
     let blink=Outcome::ScriptSetPos {entity:hero,pos:SimVec2::ZERO};
     assert!(accepts(&[haste.clone(),blink.clone(),spawn(first),assign(first),haste.clone(),spawn(second)]),"the caster's own statuses and move");
     assert!(!accepts(&[spawn(first),Outcome::ScriptSetPos {entity:victim,pos:SimVec2::ZERO}]),"never another unit's position");
@@ -297,7 +297,7 @@ fn summon_casts_admit_their_summons_setup_and_trailing_effects_but_nothing_betwe
         let old=world.create_entity().with(summon(hero)).build();
         let others=world.create_entity().with(summon(victim)).build();
         let remove=|target|Outcome::AddBuff {target,buff_id:crate::runtime::native::script_kill::BUFF.into(),duration:Fixed64::ONE,
-            payload:crate::runtime::native::script_kill::payload(hero.id(),hero.gen().id() as u32,true)};
+            payload:crate::runtime::native::script_kill::payload(hero.id(),hero.gen().id() as u32,true).into()};
         let accepts=|effects:&[Outcome]|admit(&world,hero,"fixture",0,faction.as_ref(),player,expected.as_ref(),effects,0);
         assert!(accepts(&[remove(old),spawn(first),assign(first)]),"the caster's own summon leaves first");
         assert!(!accepts(&[remove(others),spawn(first)]),"never another owner's summon");
@@ -370,7 +370,7 @@ fn ability_channel_casts_carry_statuses_on_any_unit_but_only_their_own_resources
     let spec=Spec {anchor:ChannelAnchor::SelfOrigin,interval:Fixed64::from_raw(512),pulses:4,radius:Some(Fixed64::from_i32(300)),range:Fixed64::ZERO};
     let channel=Outcome::ScriptAbilityChannel {caster:hero,owner:7,skill_id:"fixture_channel".into(),level:1,spec,anchor:Anchor::Origin};
     let accepts=|effects:&[Outcome]|admit(&world,hero,"fixture_channel",0,faction.as_ref(),Some(7),expected.as_ref(),effects,0);
-    let status=|target:Entity|Outcome::AddBuff {target,buff_id:"stun".into(),duration:Fixed64::ONE,payload:serde_json::Value::Null};
+    let status=|target:Entity|Outcome::AddBuff {target,buff_id:"stun".into(),duration:Fixed64::ONE,payload:serde_json::Value::Null.into()};
     assert!(accepts(&[channel.clone()]));
     assert!(accepts(&[status(enemy),channel.clone(),status(hero)]), "statuses on the target and the caster");
     assert!(!accepts(&[channel.clone(),Outcome::ScriptManaGained {entity:enemy,amount:Fixed64::ONE}]), "another unit's mana");

@@ -80,7 +80,7 @@ pub struct DueDelayedEffects(pub Vec<(Entity, Spec)>);
 
 /// The due effects among the rows `BuffStore::tick` expired (already in
 /// canonical (entity, id) order).
-pub fn collect(expired: &[(Entity, String, Value)]) -> Vec<(Entity, Spec)> {
+pub fn collect(expired: &[(Entity, String, super::ability_runtime::payload::Payload)]) -> Vec<(Entity, Spec)> {
     expired.iter().filter_map(|(entity, id, payload)| Spec::from_buff(id, payload).map(|spec| (*entity, spec))).collect()
 }
 

@@ -45,7 +45,7 @@ impl<const N: usize> Ranked<N> {
 }
 
 /// A status of a v3 document as the host BuffStore runs it.
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, PartialEq)]
 pub struct StatusDef {
     /// The v3 id (cues, diagnostics).
     pub id: &'static str,
@@ -187,6 +187,22 @@ pub struct Cx<'a, 'w> {
     pub(crate) when_row: Option<(serde_json::Value, bool)>,
     /// `cancel_cast` in `on_phase_start`: the cast does not go on.
     pub cancelled: bool,
+    /// The rows of the last statuses this run applied: a crowd gets the same ones.
+    known_rows: Vec<StatusRows>,
+}
+
+/// The rows of one status, in the order they go on, and all that decides them.
+struct StatusRows {
+    status: StatusDef,
+    id: String,
+    duration: Fixed64,
+    stats: Vec<(StatKey, i64)>,
+    caster: EntityHandle,
+    rank: u8,
+    stack_count: Option<i64>,
+    pierces: bool,
+    /// Id and content; none: the plain state.
+    rows: Vec<(String, Option<String>)>,
 }
 
 /// A host tether (omoba-core `tether`): when it expires, distance-scaled damage and a root
@@ -298,7 +314,7 @@ const ITEM_SKILL_PREFIX: &str = "item:";
 impl<'a, 'w> Cx<'a, 'w> {
     pub fn new(world: &'a mut GameWorldDyn<'w>, caster: EntityHandle, target: Target, rank: u8) -> Self {
         Self { world, caster, self_unit: caster, target, rank, event_target: EntityHandle::INVALID,
-            event_attacker: EntityHandle::INVALID, event_skill: None, cast_range: None, written: Default::default(), applied: Default::default(), immune_given: Default::default(), upgrading: false, gold_delta: Default::default(),
+            event_attacker: EntityHandle::INVALID, event_skill: None, cast_range: None, written: Default::default(), applied: Default::default(), known_rows: Vec::new(), immune_given: Default::default(), upgrading: false, gold_delta: Default::default(),
             event_amount: Fixed64::ZERO, event_damage_kind: 0, event_instance: 0, damage_edit: DamageEdit::KEEP,
             stack_count: None, when_row: None, cancelled: false }
     }
@@ -854,6 +870,35 @@ impl<'a, 'w> Cx<'a, 'w> {
             self.world.add_stat_buff(to, RStr::from_str(&id), duration, RStr::from_str(&attack_orb::payload(ability).to_string()));
             return Ok(());
         }
+        let pierces = self.status_pierces(to, status);
+        let known = self.when_row.is_none().then(|| self.known_rows.iter().position(|row| row.status == *status && row.id == id
+            && row.duration == duration && row.stats == stats && row.caster == self.caster && row.rank == self.rank
+            && row.stack_count == self.stack_count && row.pierces == pierces)).flatten();
+        let at = match known {
+            Some(at) => at,
+            None => {
+                let reusable = self.when_row.is_none();
+                let rows = self.status_rows(status, &id, duration, stats, pierces)?;
+                if self.known_rows.len() >= 4 { self.known_rows.remove(0); }
+                // One with the time of day in it is only this unit's: no later status has its id.
+                self.known_rows.push(StatusRows { status: *status, id: if reusable { id } else { String::new() }, duration, stats: stats.to_vec(),
+                    caster: self.caster, rank: self.rank, stack_count: self.stack_count, pierces, rows });
+                self.known_rows.len() - 1
+            }
+        };
+        if status.state_buffs.contains(&magic_immunity::BUFF) { self.immune_given.insert((to.id, to.gen)); }
+        for (id, payload) in &self.known_rows[at].rows {
+            match payload {
+                Some(payload) => self.world.add_stat_buff(to, RStr::from_str(id), duration, RStr::from_str(payload)),
+                None => self.world.add_buff(to, RStr::from_str(id), duration),
+            }
+        }
+        Ok(())
+    }
+
+    fn status_rows(&mut self, status: &StatusDef, id: &str, duration: Fixed64, stats: &[(StatKey, i64)], pierces: bool)
+        -> Result<Vec<(String, Option<String>)>, &'static str> {
+        let mut rows = Vec::new();
         let mut payload = serde_json::Map::new();
         for (key, raw) in stats.iter().chain(status.state_payload) { payload.insert(key.as_str().into(), (*raw).into()); }
         if let Some(n) = self.stack_count { payload.insert(STACKS_KEY.into(), n.into()); }
@@ -872,9 +917,7 @@ impl<'a, 'w> Cx<'a, 'w> {
             payload.insert(status_event::KEY.into(), spec.row());
         }
         // A status that is only a host control held under its own id (`stun` as stun) is that control.
-        let host_state = payload.is_empty() && status.state_buffs.contains(&id.as_str());
-        let pierces = self.status_pierces(to, status);
-        if status.state_buffs.contains(&magic_immunity::BUFF) { self.immune_given.insert((to.id, to.gen)); }
+        let host_state = payload.is_empty() && status.state_buffs.contains(&id);
         if pierces { payload.insert(magic_immunity::PIERCE_KEY.into(), 1.into()); }
         if status.ignore_status_resistance {
             payload.insert(omoba_core::runtime::native::rules::status::IGNORE_STATUS_RESISTANCE.into(), true.into());
@@ -885,7 +928,7 @@ impl<'a, 'w> Cx<'a, 'w> {
             // The applier (omoba-core dispel: a `hidden` status goes by who applied it).
             payload.insert("source_entity_id".into(), self.caster.id.into());
             payload.insert("source_entity_gen".into(), self.caster.gen.into());
-            self.world.add_stat_buff(to, RStr::from_str(&id), duration, RStr::from_str(&serde_json::Value::Object(payload).to_string()));
+            rows.push((id.to_owned(), Some(serde_json::Value::Object(payload).to_string())));
         }
         for buff in status.state_buffs {
             if status.ignore_status_resistance || pierces {
@@ -896,9 +939,9 @@ impl<'a, 'w> Cx<'a, 'w> {
                     row.insert("source_entity_id".into(), self.caster.id.into());
                     row.insert("source_entity_gen".into(), self.caster.gen.into());
                 }
-                self.world.add_stat_buff(to, RStr::from_str(buff), duration, RStr::from_str(&serde_json::Value::Object(row).to_string()));
+                rows.push(((*buff).to_owned(), Some(serde_json::Value::Object(row).to_string())));
             } else {
-                self.world.add_buff(to, RStr::from_str(buff), duration);
+                rows.push(((*buff).to_owned(), None));
             }
         }
         // A shared host state (`stun`, `disarm`, `physical_immune`… one key for every status) also leaves
@@ -915,9 +958,9 @@ impl<'a, 'w> Cx<'a, 'w> {
             };
             let mut source = dispel::control_source_payload(&controls);
             if pierces { source[magic_immunity::PIERCE_KEY] = 1.into(); }
-            self.world.add_stat_buff(to, RStr::from_str(&row), duration, RStr::from_str(&source.to_string()));
+            rows.push((row, Some(source.to_string())));
         }
-        Ok(())
+        Ok(rows)
     }
 
     /// Whether the status's rows land through magic immunity on `to`: its entry reaches such units,

@@ -188,7 +188,7 @@ pub enum Outcome {
         buff_id: String,
         duration: Fixed64,
         #[serde(default)]
-        payload: serde_json::Value,
+        payload: crate::runtime::ability_runtime::payload::Payload,
     },
     Explosion {
         pos: SimVec2,

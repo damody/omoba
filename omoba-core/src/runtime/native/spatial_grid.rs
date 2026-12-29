@@ -48,14 +48,15 @@ impl PointGrid {
         }
         // Counting sort: each cell keeps its items in list order.
         self.starts.resize((self.size[0] * self.size[1]) as usize + 1, 0);
-        for point in points { let cell = self.cell_of(*point); self.starts[cell + 1] += 1; }
-        for cell in 1..self.starts.len() { self.starts[cell] += self.starts[cell - 1]; }
+        for point in points { let cell = self.cell_of(*point); self.starts[cell] += 1; }
+        // Where each cell ends, then, filled from its last item back, where it starts.
+        let mut end = 0;
+        for start in &mut self.starts { end += *start; *start = end; }
         self.items.resize(points.len(), 0);
-        let mut next = self.starts.clone();
-        for (index, point) in points.iter().enumerate() {
+        for (index, point) in points.iter().enumerate().rev() {
             let cell = self.cell_of(*point);
-            self.items[next[cell] as usize] = index as u32;
-            next[cell] += 1;
+            self.starts[cell] -= 1;
+            self.items[self.starts[cell] as usize] = index as u32;
         }
     }
 

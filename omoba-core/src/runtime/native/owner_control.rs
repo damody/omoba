@@ -207,7 +207,7 @@ fn set_remaining(buffs: &mut BuffStore, entity: Entity, key: &str, raw: i64, pay
         Some((remaining, _)) if remaining == raw => {}
         Some(_) if raw == 0 => buffs.remove(entity, key),
         current => {
-            let payload = current.map_or_else(payload, |(_, payload)| payload);
+            let payload = current.map_or_else(|| payload().into(), |(_, payload)| payload);
             buffs.remove(entity, key);
             buffs.seed(entity, key, Fixed64::from_raw(raw), payload);
         }

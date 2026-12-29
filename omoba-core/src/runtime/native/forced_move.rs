@@ -64,7 +64,7 @@ mod tests {
         assert!(destination(&json!({ (KEY): [1, 2], "other": 1 })).is_none() && destination(&json!({ (KEY): [1] })).is_none());
         assert!(!super::super::command_restriction::restricted(&world, hero));
         world.write_resource::<Vec<crate::comp::Outcome>>().push(crate::comp::Outcome::AddBuff {
-            target: hero, buff_id: row("a11e_mesmerize"), duration: Fixed64::from_i32(2), payload: payload(to) });
+            target: hero, buff_id: row("a11e_mesmerize"), duration: Fixed64::from_i32(2), payload: payload(to).into() });
         let mut events = crate::runtime::native::events::RuntimeEventVecSink::default();
         crate::runtime::native::game_processor::process_outcomes(&mut world, &mut events).unwrap();
         assert!(super::super::command_restriction::restricted(&world, hero), "the holder refuses orders");

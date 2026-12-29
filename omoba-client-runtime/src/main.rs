@@ -22,6 +22,8 @@ async fn main() -> anyhow::Result<()> {
     let _trace = om_trace::session!("omoba-client-runtime");
     // Keeps the content marker in the binary for the launch preflight (E125).
     log::info!("{}", std::hint::black_box(omoba_template_ids::CONTENT_CATALOG_MARKER));
+    // Every thread of this process on the cores of one die.
+    omoba_core::core_die::of_process(omoba_core::runtime::StateInitializer::ecs_workers_from_env().map_err(anyhow::Error::msg)?).map_err(anyhow::Error::msg)?;
     omoba_core::runtime::dev_map::install_from_env().map_err(anyhow::Error::msg)?;
     let config = ClientRuntimeConfig::from_env_args()?;
     let options = RuntimeOptions::from_env()?;

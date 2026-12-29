@@ -59,6 +59,11 @@ function M.report(dir,units)
     sums.hurt1/#list,sums.hurt2/#list,sums.attacks1/#list,sums.attacks2/#list,sums.died1/#list,sums.died2/#list)
   local bytes={0,0};for _,row in ipairs(list) do for t=1,2 do bytes[t]=math.max(bytes[t],row['content'..t]) end end
   out('最大封包內容 %d / %d 位元組；修補 %s 重建 %s；工作執行緒 %s',bytes[1],bytes[2],summary.repairs,summary.rebases,summary.workers)
+  local cores=type(summary.cores)=='table' and summary.cores or {}
+  if type(cores.die)=='number' then
+    out('晶粒 %d：計算執行緒在 %s，其餘在 %s；同一顆晶粒上別的程式用掉 %s',cores.die,cores.ticking,cores.others,
+      type(cores.others_on_die)=='number' and ('%.2f%%'):format(100*cores.others_on_die) or '（量不到）')
+  elseif summary.cores then out('沒有綁晶粒') end
   out('%-32s %8s %8s %8s %8s','ms','平均','p50','p99','最大')
   local function row(name) local s=spread(list,name);return s,('%-32s %8.3f %8.3f %8.3f %8.3f'):format(name=='elapsed_ns' and '整個 tick' or name,s.mean,s.p50,s.p99,s.max) end
   out('%s   超過 %d ms：%d/%d',select(2,row('elapsed_ns')),M.LIMIT_MS,over,#list)
@@ -119,10 +124,10 @@ function M.run(o)
   for k,v in pairs(o.env or {}) do env[k]=v end
   local lock <close> = not o.hash and not o.no_lock and require('machine_lock').acquire(b.root,'performance',{label='moba tick bench',run=dir,wait_seconds=1200}) or nil
   local result=process.run(path.join(bin,'moba-tick-bench.exe'),{'--out',path.join(dir,'data'),'--ticks',tostring(o.ticks or 1500),
-    '--hash',o.hash and 'on' or 'off','--pace',(o.hash or o.no_pace) and 'off' or 'on','--observer',o.no_observer and 'off' or 'on'},{cwd=path.join(b.root,'omb'),env=env,check=false})
+    '--hash',o.hash and 'on' or 'off','--pace',(o.hash or o.no_pace) and 'off' or 'on','--observer',o.no_observer and 'off' or 'on',o.frames and '--frames' or nil,o.frames and 'on' or nil},{cwd=path.join(b.root,'omb'),env=env,check=false})
   path.write(path.join(dir,'stderr.txt'),result.stderr or '')
   local data=path.join(dir,'data')
-  for _,name in ipairs{'ticks.csv','summary.json','hashes.csv','casts.csv','slow.json'} do
+  for _,name in ipairs{'ticks.csv','summary.json','hashes.csv','casts.csv','slow.json','frames1.bin','frames2.bin','start1.bin','start2.bin'} do
     if path.is_file(path.join(data,name)) then assert(os.rename(path.join(data,name),path.join(dir,name))) end
   end
   if path.is_directory(data) then require('lfs').rmdir(data) end
@@ -133,7 +138,7 @@ end
 
 if ...=='moba_tick_bench' then return M end
 local o,i={},1
-local flags={['--hash']='hash',['--no-observer']='no_observer',['--no-lock']='no_lock',['--no-pace']='no_pace'}
+local flags={['--hash']='hash',['--no-observer']='no_observer',['--no-lock']='no_lock',['--no-pace']='no_pace',['--frames']='frames'}
 local numbers={['--units']='units',['--ticks']='ticks',['--seed']='seed',['--workers']='workers'}
 local texts={['--out']='out',['--scene']='scene',['--recipe']='recipe',['--bin']='bin',['--scripts']='scripts',['--extra']='extra',['--bots']='bots'}
 while i<=#arg do

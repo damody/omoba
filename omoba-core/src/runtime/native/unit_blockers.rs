@@ -86,13 +86,19 @@ pub fn current(regions: &BlockedRegions) -> Option<BTreeMap<Blocker, u32>> {
 /// costs one look at the last region.
 pub fn open_around(regions: &BlockedRegions, at: omoba_sim::Vec2, radius: Fixed64) -> Cow<'_, BlockedRegions> {
     let first = regions.0.iter().rposition(|region| !is_blocker_region(region)).map_or(0, |last| last + 1);
-    let holds = |region: &BlockedRegion| is_blocker_region(region) && Blocker::parse(&region.name).is_some_and(|b| {
+    // Whole map units: a square farther away than this holds nobody.
+    let (x, y, near) = (at.x.raw() as f64 / 1024.0, at.y.raw() as f64 / 1024.0, radius.raw() as f64 / 1024.0 + 1.0);
+    let far = |region: &BlockedRegion| match region.points.as_slice() {
+        [low, _, high, _] => x < f64::from(low.x) - near || y < f64::from(low.y) - near || x > f64::from(high.x) + near || y > f64::from(high.y) + near,
+        _ => false,
+    };
+    let holds = |region: &BlockedRegion| !far(region) && is_blocker_region(region) && Blocker::parse(&region.name).is_some_and(|b| {
         let square = [(-b.r, -b.r), (b.r, -b.r), (b.r, b.r), (-b.r, b.r)]
             .map(|(x, y)| omoba_sim::Vec2::new(Fixed64::from_i32(b.x + x), Fixed64::from_i32(b.y + y)));
         omoba_sim::terrain::swept_circle_hits_polygon(at, at, radius, &square)
     });
-    if !regions.0[first..].iter().any(holds) { return Cow::Borrowed(regions); }
-    Cow::Owned(BlockedRegions::new(regions.0.iter().filter(|region| !holds(region)).cloned().collect()))
+    let open: Vec<u32> = regions.0[first..].iter().enumerate().filter(|(_, region)| holds(region)).map(|(at, _)| (first + at) as u32).collect();
+    if open.is_empty() { Cow::Borrowed(regions) } else { Cow::Owned(regions.opened(open)) }
 }
 
 /// `base` (terrain and trees, no blockers) followed by the blocker squares in canonical order.

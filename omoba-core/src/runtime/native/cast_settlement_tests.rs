@@ -52,8 +52,8 @@ fn mana_drain_serial_grant_rechecks_identity_team_range_and_later_siblings_atomi
         if case==7{spec.source_generation+=1;}
         if case==8{spec.source_id=target.id();spec.source_generation=target.gen().id()as u32;}
         let mut payload=spec.payload();if case==9{payload["unknown"]=json!(true);}if case==13{payload=json!({});}if case==14{payload[KEY]["amount_raw"]=json!(1_024_000_001i64);}
-        let grant=Outcome::AddBuff{target,buff_id:if case==12{"different".into()}else{BUFF.into()},duration:if case==11{Fixed64::from_raw(1025)}else{Fixed64::ONE},payload};
-        if let Outcome::ScriptCastTransaction{outcomes,..}=&mut batch{outcomes.push(grant);if case==10{let mut bad=spec.payload();bad[KEY]["amount_raw"]=json!(-1);outcomes.push(Outcome::AddBuff{target,buff_id:BUFF.into(),duration:Fixed64::ONE,payload:bad});}}
+        let grant=Outcome::AddBuff{target,buff_id:if case==12{"different".into()}else{BUFF.into()},duration:if case==11{Fixed64::from_raw(1025)}else{Fixed64::ONE},payload: payload.into()};
+        if let Outcome::ScriptCastTransaction{outcomes,..}=&mut batch{outcomes.push(grant);if case==10{let mut bad=spec.payload();bad[KEY]["amount_raw"]=json!(-1);outcomes.push(Outcome::AddBuff{target,buff_id:BUFF.into(),duration:Fixed64::ONE,payload:bad.into()});}}
         match case{4=>world.write_storage::<CProperty>().get_mut(target).unwrap().hp=Fixed64::ZERO,
             5=>world.write_storage::<Faction>().get_mut(target).unwrap().team_id=1,
             6=>world.write_storage::<Pos>().get_mut(target).unwrap().0.x+=Fixed64::from_raw(1),_=>{}}
@@ -81,9 +81,9 @@ fn ally_shield_serial_admission_rechecks_target_source_and_later_siblings_atomic
         let mut spec=Spec::checked(caster.id(),caster.gen().id() as u32,Fixed64::from_i32(100),Fixed64::from_i32(600),Fixed64::from_i32(2)).unwrap();
         if case==4 {spec.source_generation+=1;}if case==8{spec.source_id=target.id();spec.source_generation=target.gen().id()as u32;}
         let mut payload=spec.payload();if case==5{payload[KEY]["amount_raw"]=json!(0);}if case==6{payload["unknown"]=json!(1);}
-        let grant=Outcome::AddBuff {target,buff_id:"damage_shield".into(),duration:Fixed64::from_i32(2),payload};
+        let grant=Outcome::AddBuff {target,buff_id:"damage_shield".into(),duration:Fixed64::from_i32(2),payload: payload.into()};
         if let Outcome::ScriptCastTransaction {outcomes,..}=&mut batch {outcomes.push(grant);if case==7 {
-            let mut bad=spec.payload();bad[KEY]["amount_raw"]=json!(-1);outcomes.push(Outcome::AddBuff {target,buff_id:"damage_shield".into(),duration:Fixed64::ONE,payload:bad});}}
+            let mut bad=spec.payload();bad[KEY]["amount_raw"]=json!(-1);outcomes.push(Outcome::AddBuff {target,buff_id:"damage_shield".into(),duration:Fixed64::ONE,payload:bad.into()});}}
         match case {1=>world.write_storage::<CProperty>().get_mut(target).unwrap().hp=Fixed64::ZERO,
             2=>world.write_storage::<Faction>().get_mut(target).unwrap().team_id=2,
             3=>world.write_storage::<Pos>().get_mut(target).unwrap().0.x+=Fixed64::from_raw(1),_=>{}}
@@ -114,8 +114,8 @@ fn ally_cleanse_serial_admission_is_atomic_source_bound_and_preserves_other_buff
         let mut spec=Spec::checked(caster.id(),caster.gen().id()as u32,Fixed64::from_i32(600)).unwrap();
         if case==4{spec.source_generation+=1;}if case==8{spec.source_id=target.id();spec.source_generation=target.gen().id()as u32;}
         let mut payload=spec.payload();if case==5{payload[KEY]["range_raw"]=json!(0);}if case==6{payload["unknown"]=json!(1);}
-        let grant=Outcome::AddBuff {target,buff_id:BUFF.into(),duration:Fixed64::ONE,payload};
-        if let Outcome::ScriptCastTransaction {outcomes,..}=&mut batch {outcomes.push(grant);if case==7{outcomes.push(Outcome::AddBuff {target,buff_id:BUFF.into(),duration:Fixed64::ONE,payload:json!({})});}}
+        let grant=Outcome::AddBuff {target,buff_id:BUFF.into(),duration:Fixed64::ONE,payload: payload.into()};
+        if let Outcome::ScriptCastTransaction {outcomes,..}=&mut batch {outcomes.push(grant);if case==7{outcomes.push(Outcome::AddBuff {target,buff_id:BUFF.into(),duration:Fixed64::ONE,payload:json!({}).into()});}}
         match case {1=>world.write_storage::<CProperty>().get_mut(target).unwrap().hp=Fixed64::ZERO,
             2=>world.write_storage::<Faction>().get_mut(target).unwrap().team_id=2,
             3=>world.write_storage::<Pos>().get_mut(target).unwrap().0.x+=Fixed64::from_raw(1),

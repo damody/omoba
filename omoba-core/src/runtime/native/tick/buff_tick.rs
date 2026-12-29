@@ -14,23 +14,8 @@ use specs::{shred, Read, ReadStorage, SystemData, Write,Entities};
 
 use crate::comp::*;
 use crate::scripting::{ScriptEvent, ScriptEventQueue};
-use omoba_core::runtime::ability_runtime::{BuffStore, UnitStats};
+use omoba_core::runtime::ability_runtime::{BuffStore};
 
-/// 位移類 payload key — 任一存在於過期 buff 的 payload 就要重算 creep 移速並廣播 `creep/S`。
-/// 對應 Dota MOVESPEED_BONUS_* / MOVESPEED_ABSOLUTE / MIN / MAX / LIMIT。
-const MOVESPEED_PAYLOAD_KEYS: &[StatKey] = &[
-    StatKey::MoveSpeedBonus,
-    StatKey::MoveSpeedBonusEquipment,
-    StatKey::MoveSpeedBonusBuff,
-    StatKey::MoveSpeedBaseOverride,
-    StatKey::MoveSpeedBonusPercentage,
-    StatKey::MoveSpeedBonusPercentageUnique,
-    StatKey::MoveSpeedBonusPercentageUnique2,
-    StatKey::MoveSpeedAbsolute,
-    StatKey::MoveSpeedAbsoluteMin,
-    StatKey::MoveSpeedLimit,
-    StatKey::MoveSpeedMax,
-];
 
 #[derive(SystemData)]
 pub struct BuffTickData<'a> {
@@ -38,11 +23,9 @@ pub struct BuffTickData<'a> {
     factions: ReadStorage<'a,Faction>,
     dt: Read<'a, DeltaTime>,
     buffs: Write<'a, BuffStore>,
-    creeps: ReadStorage<'a, Creep>,
     cpropertys: ReadStorage<'a, CProperty>,
     positions: ReadStorage<'a, Pos>,
     radii: ReadStorage<'a, CollisionRadius>,
-    is_buildings: ReadStorage<'a, IsBuilding>,
     script_events: Write<'a, ScriptEventQueue>,
     outcomes: Write<'a, Vec<Outcome>>,
     // Present once the script dispatch has run (it inserts it); worlds without
@@ -142,7 +125,7 @@ impl<'a> System<'a> for Sys {
             }
             if root > zero {
                 data.outcomes.push(Outcome::AddBuff { target: *target, buff_id: omb_script_abi::buff_ids::BuffId::Root.as_str().to_owned(),
-                    duration: root, payload: root_look.map_or(serde_json::Value::Null, |look| serde_json::json!({ "look": look })) });
+                    duration: root, payload: root_look.map_or(serde_json::Value::Null.into(), |look| serde_json::json!({ "look": look })).into() });
                 if root_damage > zero {
                     let (phys, magi, real) = split(root_damage);
                     // The root modifier's own Damage action (C17W C17.txt:109-114) has an
@@ -154,31 +137,13 @@ impl<'a> System<'a> for Sys {
             }
         }
 
-        for (entity, _buff_id, payload) in expired {
+        for (entity, modifier_id, _) in expired {
             // 每條過期 buff push ModifierRemoved 事件，讓腳本的 on_modifier_removed
             // 能 hook 到（例：某 stacking debuff 過期時補一個 refresh buff）。
             data.script_events.push(ScriptEvent::ModifierRemoved {
                 e: entity,
-                modifier_id: _buff_id.clone(),
+                modifier_id,
             });
-
-            // 若 payload 任一 key 屬於位移類 → 對 creep 重算 effective 並廣播 creep/S。
-            // 用 UnitStats 套完整 Dota 公式（而非舊的 clamp 0.01-1.0）。
-            let touches_movespeed = MOVESPEED_PAYLOAD_KEYS
-                .iter()
-                .any(|k| payload.get(k.as_str()).is_some());
-            if touches_movespeed {
-                let is_creep = data.creeps.get(entity).is_some();
-                if is_creep {
-                    if let Some(cp) = data.cpropertys.get(entity) {
-                        let stats = UnitStats::from_refs(
-                            &*data.buffs,
-                            data.is_buildings.get(entity).is_some(),
-                        );
-                        let _ = stats.final_move_speed(cp.msd, entity);
-                    }
-                }
-            }
         }
     }
 }
@@ -385,7 +350,7 @@ mod tests {
         for case in 0..4 {
             let mut payload=original.clone();let duration=match case {0=>Fixed64::from_raw(255),1=>Fixed64::from_i32(31),_=>Fixed64::ONE};
             if case==2 {payload["damage_zone"]["interval"]=json!(0);}if case==3 {payload["damage_taken_bonus"]=json!(-1024);}
-            world.write_resource::<Vec<Outcome>>().push(Outcome::AddBuff{target:source,buff_id:"zone".into(),duration,payload});
+            world.write_resource::<Vec<Outcome>>().push(Outcome::AddBuff{target:source,buff_id:"zone".into(),duration,payload: payload.into()});
             crate::runtime::process_outcomes(&mut world,&mut crate::runtime::RuntimeEventVecSink::default()).unwrap();
             assert_eq!(world.read_resource::<BuffStore>().get(source,"zone").unwrap().payload,original);
             assert_eq!(world.read_resource::<BuffStore>().get(source,"zone").unwrap().remaining,Fixed64::ONE);

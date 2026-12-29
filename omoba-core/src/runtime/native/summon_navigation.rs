@@ -20,6 +20,9 @@ impl PlacementReservations {
 pub(crate) fn placement(requested:Vec2,anchor:Option<Vec2>,radius:Fixed64,
     regions:&BlockedRegions,occupied:&[(Vec2,Fixed64)])->Option<Vec2> {
     let _lap=crate::runtime::span_probe::tally("sp.place");
+    // Only those that a candidate, at most 16 rings off, could touch.
+    let reach=Fixed64::from_i32(16*32)+radius;
+    let occupied:Vec<_>=occupied.iter().filter(|(pos,other)|{let (away,room)=(*pos-requested,reach+*other);away.x.raw().abs()<=room.raw() && away.y.raw().abs()<=room.raw()}).collect();
     let legal=|candidate:Vec2| {
         !path_hits_regions(candidate,candidate,radius,regions)
             && occupied.iter().all(|(pos,other)| {

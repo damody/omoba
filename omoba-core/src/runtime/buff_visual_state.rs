@@ -1,4 +1,5 @@
 //! Catalog/time presentation; versioned optional canonical total, never arbitrary payload or source.
+use crate::runtime::ability_runtime::payload::Icon;
 use omoba_template_ids::{buff_by_name, try_buff_id_str, BuffId};
 pub const SCHEMA_ID: u32 = 0x464f4711;
 pub const MAX_VISUAL_BUFFS: usize = 64;
@@ -17,13 +18,8 @@ impl BuffVisualState {
             let zone=entry.payload.get(KEY).is_some();
             if (zone || name=="ground_damage_zone") && (DamageZoneSpec::from_payload(&entry.payload).is_none()
                 || entry.remaining<=omoba_sim::Fixed64::ZERO || entry.remaining>omoba_sim::Fixed64::from_i32(30)) {return None;}
-            let id = (if let Some(id)=timed {buff_by_name(id)}else if zone {buff_by_name("ground_damage_zone")}else{buff_by_name(name)})
-                .or_else(|| {
-                    let (ability, stat) = omb_script_abi::buff_ids::declarative_buff_source(name)?;
-                    omoba_template_ids::declarative_buff_visual_id(ability, stat)
-                })
-                // A v3 status's own buff, by its runtime id (E218).
-                .or_else(|| omoba_template_ids::status_buff_by_key(name))?
+            let id = (if let Some(id)=timed {buff_by_name(id)}else if zone {buff_by_name("ground_damage_zone")}else{None})
+                .or_else(|| named_icon(name))?
                 .raw();
             let raw = entry.remaining.raw();
             (raw != 0).then_some((id, if raw < 0 { -1 } else { raw }))
@@ -110,13 +106,13 @@ fn arc_height_raw(entry:&crate::runtime::native::ability_runtime::BuffEntry)->Op
     arc_height_valid(raw).then_some(raw)
 }
 fn arc_height_valid(raw:i64)->bool {raw>0&&raw<=i64::from(crate::runtime::native::forced_motion::MAX_HEIGHT)*1024}
-fn is_arc_id(id:u16)->bool {buff_by_name(ARC_STATUS).is_some_and(|known|known.raw()==id)}
+fn is_arc_id(id:u16)->bool {static ID:std::sync::OnceLock<Option<BuffId>>=std::sync::OnceLock::new();ID.get_or_init(||buff_by_name(ARC_STATUS)).is_some_and(|known|known.raw()==id)}
 /// The shared stun carries a mark in the same detail column while the unit holds it only by its own
 /// doing (a cast's follow-through): the name plate then does not call it stunned. Who applied a
 /// stun never crosses. Presentation only: the stun itself is unchanged.
 const STUN:&str="stun";
 const OWN_STUN:i64=1;
-fn is_stun_id(id:u16)->bool {buff_by_name(STUN).is_some_and(|known|known.raw()==id)}
+fn is_stun_id(id:u16)->bool {static ID:std::sync::OnceLock<Option<BuffId>>=std::sync::OnceLock::new();ID.get_or_init(||buff_by_name(STUN)).is_some_and(|known|known.raw()==id)}
 /// Every status holding the stun was put on the unit by itself. Statuses leave a `__ctl:<status>`
 /// row (dispel::CONTROL_SOURCE_PREFIX) next to their own row, which names the applier. A stun that
 /// outlasts all of them, or has no such row, came from elsewhere.
@@ -149,12 +145,116 @@ fn channel_status_valid(name:&str,entry:&crate::runtime::native::ability_runtime
 }
 /// The snapshot another team may see (E216): only the icons whose statuses are all
 /// `reveal = "public"`, with their channel totals; empty when none is. Malformed bytes give None.
-pub fn public_snapshot(bytes: &[u8]) -> Option<Vec<u8>> {
+pub fn public_snapshot(bytes: &[u8]) -> Option<std::borrow::Cow<'_, [u8]>> {
+    use std::borrow::Cow;
+    // Without details, the usual one: the rows as they are, or those that may be seen.
+    if let Some(rows) = bytes.strip_prefix(b"BVS1").filter(|rows| rows.len() >= 2 && (rows.len() - 2) % 10 == 0) {
+        let count = usize::from(u16::from_le_bytes([rows[0], rows[1]]));
+        let id = |row: &[u8]| u16::from_le_bytes([row[0], row[1]]);
+        let rows = rows[2..].chunks_exact(10);
+        let mut previous = 0;
+        if count > MAX_VISUAL_BUFFS || rows.len() != count { return None; }
+        for row in rows.clone() {
+            let raw = i64::from_le_bytes(row[2..].try_into().unwrap());
+            if id(row) <= previous || try_buff_id_str(BuffId(id(row))).is_none() || (raw != -1 && raw <= 0) { return None; }
+            previous = id(row);
+        }
+        let shown = rows.clone().filter(|row| omoba_template_ids::buff_is_public(BuffId(id(row)))).count();
+        if shown == count { return Some(Cow::Borrowed(bytes)); }
+        let mut out = Vec::with_capacity(6 + 10 * shown);
+        out.extend_from_slice(b"BVS1");
+        out.extend_from_slice(&(shown as u16).to_le_bytes());
+        for row in rows.filter(|row| omoba_template_ids::buff_is_public(BuffId(id(row)))) { out.extend_from_slice(row); }
+        return Some(Cow::Owned(out));
+    }
     let mut snapshot = BuffVisualSnapshot::decode(bytes)?;
     snapshot.buffs.0.retain(|(id, _)| omoba_template_ids::buff_is_public(BuffId(*id)));
     let kept = snapshot.buffs.0.clone();
     snapshot.channel_totals.retain(|(id, _)| kept.iter().any(|row| row.0 == *id));
-    snapshot.encode()
+    snapshot.encode().map(Cow::Owned)
+}
+
+/// The part of [`BuffVisualState::from_store`] that a row's id and content decide.
+fn icon(name: &str, payload: &serde_json::Value) -> Icon {
+    use crate::runtime::ability_runtime::{buff_store::AGGREGATION_FAMILY_KEY, damage_zone::KEY};
+    let family = payload.get(AGGREGATION_FAMILY_KEY).and_then(serde_json::Value::as_str);
+    if matches!(name, "movement_boost" | "damage_reduction" | "ground_damage_zone") || name == ARC_STATUS || name == STUN || is_channel_status(name)
+        || matches!(family, Some("item_sprint" | "item_damage_reduce")) || payload.get(KEY).is_some() { return Icon::Depends; }
+    named_icon(name).map_or(Icon::None, |id| Icon::Buff(id.raw()))
+}
+fn named_icon(name: &str) -> Option<BuffId> {
+    buff_by_name(name).or_else(|| {
+        let (ability, stat) = omb_script_abi::buff_ids::declarative_buff_source(name)?;
+        omoba_template_ids::declarative_buff_visual_id(ability, stat)
+    })
+    // A v3 status's own buff, by its runtime id (E218).
+    .or_else(|| omoba_template_ids::status_buff_by_key(name))
+}
+/// The most bytes [`plain_icons`] writes.
+pub const PLAIN_BYTES: usize = 6 + 10 * MAX_VISUAL_BUFFS;
+/// The encoded snapshot of a unit whose rows all show what their id and content say, the usual one,
+/// into `out`: how many bytes. None: ask [`BuffVisualSnapshot::from_store`].
+pub fn plain_icons(store: &crate::runtime::BuffStore, entity: specs::Entity, out: &mut [u8; PLAIN_BYTES]) -> Option<usize> {
+    let (mut rows, mut count) = ([(0u16, 0i64); MAX_VISUAL_BUFFS], 0);
+    for (name, entry) in store.iter_for(entity) {
+        let id = match entry.payload.icon(name, |payload| icon(name, payload)) { Icon::None => continue, Icon::Buff(id) => id, Icon::Depends => return None };
+        let raw = entry.remaining.raw().max(-1);
+        if raw == 0 { continue; }
+        match rows[..count].iter_mut().find(|row| row.0 == id) {
+            Some(row) => row.1 = if row.1 == -1 || raw == -1 { -1 } else { row.1.max(raw) },
+            None => { *rows.get_mut(count)? = (id, raw); count += 1; }
+        }
+    }
+    let rows = &mut rows[..count];
+    rows.sort_unstable();
+    out[..4].copy_from_slice(b"BVS1");
+    out[4..6].copy_from_slice(&(count as u16).to_le_bytes());
+    for ((id, raw), at) in rows.iter().zip(out[6..].chunks_exact_mut(10)) {
+        at[..2].copy_from_slice(&id.to_le_bytes());
+        at[2..].copy_from_slice(&raw.to_le_bytes());
+    }
+    Some(6 + 10 * count)
+}
+
+/// Whether `now` is `last` one step later, when nothing but time happened and nothing ended.
+pub fn ran_to(last: &[u8], now: &[u8], delta_raw: i64) -> bool {
+    if last.len() != now.len() || last.get(..6) != now.get(..6) || delta_raw < 0 { return false; }
+    let width = if last.starts_with(b"BVS2") { 18 } else { 10 };
+    let mut rows = last[6..].chunks_exact(width).zip(now[6..].chunks_exact(width));
+    rows.all(|(last, now)| {
+        let raw = |row: &[u8]| i64::from_le_bytes(row[2..10].try_into().unwrap());
+        last[..2] == now[..2] && last[10..] == now[10..]
+            && match raw(last) { -1 => raw(now) == -1, before => before > delta_raw && raw(now) == before - delta_raw }
+    })
+}
+
+/// Whether an encoded snapshot holds a status that runs out.
+pub fn counts_down(bytes: &[u8]) -> bool {
+    remaining_at(bytes).any(|at| bytes.get(at..at + 8).is_some_and(|raw| i64::from_le_bytes(raw.try_into().unwrap()) > 0))
+}
+/// Where each row's remaining time starts.
+fn remaining_at(bytes: &[u8]) -> impl Iterator<Item = usize> {
+    let width = if bytes.starts_with(b"BVS2") { 18 } else { 10 };
+    (6..bytes.len()).step_by(width).map(|at| at + 2)
+}
+/// The snapshot one step later when nothing but time happens, in place. The team projector and the
+/// replica both run it, so a countdown is sent only where time alone does not explain it.
+/// Malformed bytes stay as they are.
+pub fn advance_encoded(bytes: &mut Vec<u8>, delta_raw: i64) {
+    if delta_raw <= 0 || !counts_down(bytes) { return; }
+    let read = |bytes: &[u8], at: usize| bytes.get(at..at + 8).map(|raw| i64::from_le_bytes(raw.try_into().unwrap()));
+    if remaining_at(bytes).any(|at| read(bytes, at).is_none_or(|raw| raw != -1 && raw <= delta_raw)) {
+        // One ends: its row goes, with its detail.
+        let Some(mut state) = BuffVisualSnapshot::decode(bytes) else { return };
+        state.buffs.0.retain_mut(|(_, raw)| { if *raw > 0 { *raw -= delta_raw; } *raw == -1 || *raw > 0 });
+        let kept = &state.buffs.0;
+        state.channel_totals.retain(|(id, _)| kept.iter().any(|row| row.0 == *id));
+        if let Some(next) = state.encode() { *bytes = next; }
+        return;
+    }
+    for at in remaining_at(bytes) {
+        if let Some(raw) = read(bytes, at).filter(|raw| *raw > 0) { bytes[at..at + 8].copy_from_slice(&(raw - delta_raw).to_le_bytes()); }
+    }
 }
 
 /// Current owner-team snapshot. BVS1 remains an exact legacy codec.
@@ -246,6 +346,44 @@ mod tests {
     fn channel_snapshot(remaining:i64,total:i64)->BuffVisualSnapshot {
         let id=buff_by_name(crate::runtime::native::recovery_channel::STATUS).unwrap().raw();
         BuffVisualSnapshot {buffs:BuffVisualState(vec![(id,remaining)]),channel_totals:vec![(id,total)]}
+    }
+    #[test]
+    fn the_short_ways_give_what_the_long_ones_do() {
+        use omoba_sim::Fixed64;let mut world=specs::World::new();let unit=world.create_entity().build();
+        let slow=|raw|(Fixed64::from_raw(raw),serde_json::json!({}));
+        let rows:[(&str,(Fixed64,serde_json::Value));7]=[("slow",slow(700)),("root",slow(i64::MAX)),("nothing known",slow(9)),("a10w_stun",slow(50)),
+            ("b24r_stun:7:1",slow(80)),("__passive:x",(Fixed64::from_raw(i64::MAX),serde_json::json!({"__passive":true}))),("silence",slow(-1))];
+        let public=|bytes:&[u8]|{
+            let mut long=BuffVisualSnapshot::decode(bytes)?;long.buffs.0.retain(|(id,_)|omoba_template_ids::buff_is_public(BuffId(*id)));
+            let kept=long.buffs.0.clone();long.channel_totals.retain(|(id,_)|kept.iter().any(|row|row.0==*id));long.encode()};
+        for taken in 0..1u32<<rows.len() {
+            let mut store=crate::runtime::BuffStore::default();
+            for (at,(name,(time,payload))) in rows.iter().enumerate() {if taken&(1<<at)!=0 {store.seed(unit,name,*time,payload.clone());}}
+            let mut out=[0;PLAIN_BYTES];let len=plain_icons(&store,unit,&mut out).unwrap();
+            let long=BuffVisualSnapshot::from_store(&store,unit).encode().unwrap();
+            assert_eq!(&out[..len],long,"{taken:b}");assert_eq!(public_snapshot(&long).map(|bytes|bytes.into_owned()),public(&long));
+            for delta in [0,17,50,80] {
+                let mut next=long.clone();advance_encoded(&mut next,delta);
+                if ran_to(&long,&next,delta) {assert_eq!(next.len(),long.len());} else {assert_ne!(next.len(),long.len());}
+            }
+        }
+        let mut store=crate::runtime::BuffStore::default();store.add(unit,"stun",Fixed64::ONE,serde_json::json!({}));
+        assert!(plain_icons(&store,unit,&mut [0;PLAIN_BYTES]).is_none());
+        for bytes in [&b"BVS1\x01\0"[..],b"BVS1\0\0\x01",b"BVS1",b"BVS1\x01\0\xff\xff\x01\0\0\0\0\0\0\0"] {assert!(public_snapshot(bytes).is_none());}
+    }
+    #[test]
+    fn a_countdown_runs_on_by_itself_and_ends_with_its_detail() {
+        let slow=buff_by_name("slow").unwrap().raw();
+        let mut state=channel_snapshot(100,3072);let channel=state.buffs.0[0].0;
+        state.buffs.0.push((slow,-1));state.buffs.0.sort_unstable();
+        let mut bytes=state.encode().unwrap();assert!(counts_down(&bytes));
+        advance_encoded(&mut bytes,0);assert_eq!(BuffVisualSnapshot::decode(&bytes),Some(state.clone()));
+        advance_encoded(&mut bytes,40);let next=BuffVisualSnapshot::decode(&bytes).unwrap();
+        assert!(next.buffs.0.contains(&(channel,60))&&next.buffs.0.contains(&(slow,-1)));assert_eq!(next.channel_totals,vec![(channel,3072)]);
+        advance_encoded(&mut bytes,60);
+        assert_eq!(BuffVisualSnapshot::decode(&bytes),Some(BuffVisualSnapshot {buffs:BuffVisualState(vec![(slow,-1)]),channel_totals:vec![]}));
+        assert!(!counts_down(&bytes)&&!counts_down(NO_ICONS));
+        let mut broken=b"BVS1\x01\0\x07".to_vec();let before=broken.clone();advance_encoded(&mut broken,10);assert_eq!(broken,before);
     }
     #[test]
     fn versioned_buff_snapshot_preserves_legacy_and_strict_channel_bounds() {

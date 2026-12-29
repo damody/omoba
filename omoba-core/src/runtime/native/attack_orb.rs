@@ -194,16 +194,16 @@ pub fn hit_outcomes(hit: &OrbHit, source: Entity, target: Entity, pos: omoba_sim
     let caster = omb_script_abi::types::EntityHandle { id: source.id(), gen: source.gen().id() as u32 };
     if let Some(reduction) = hit.move_slow_raw.filter(|_| duration > zero) {
         outcomes.push(Outcome::AddBuff { target, buff_id: omb_script_abi::buff_ids::generic_slow_buff_id(&hit.ability, caster),
-            duration, payload: json!({"move_speed_bonus": -reduction, "__aggregation_family": "generic_ability_slow"}) });
+            duration, payload: json!({"move_speed_bonus": -reduction, "__aggregation_family": "generic_ability_slow"}).into() });
     }
     if let Some(reduction) = hit.attack_slow_raw.filter(|_| duration > zero) {
         outcomes.push(Outcome::AddBuff { target, buff_id: format!("orb_attack_slow:{}:{}:{}", hit.ability, caster.id, caster.gen),
-            duration, payload: json!({"attack_speed_multiplier": 1024 - reduction}) });
+            duration, payload: json!({"attack_speed_multiplier": 1024 - reduction}).into() });
     }
     if let Some(points) = hit.attack_speed_constant_raw.filter(|_| duration > zero) {
         let key = omb_script_abi::stat_keys::StatKey::AttackSpeedBonusConstant.as_str();
         outcomes.push(Outcome::AddBuff { target, buff_id: format!("orb_attack_speed_slow:{}:{}:{}", hit.ability, caster.id, caster.gen),
-            duration, payload: json!({key: -points, "__aggregation_family": ATTACK_SPEED_SLOW_FAMILY}) });
+            duration, payload: json!({key: -points, "__aggregation_family": ATTACK_SPEED_SLOW_FAMILY}).into() });
     }
     outcomes
 }

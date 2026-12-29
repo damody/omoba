@@ -263,7 +263,7 @@ mod tests {
         let (mut world,source,target)=fixture(0,0);
         world.write_resource::<BuffStore>().grant_damage_shield(target,Fixed64::from_i32(20),Fixed64::ONE);
         let buff=Outcome::AddBuff{target,buff_id:"defense_fixture".into(),duration:Fixed64::ONE,
-            payload:serde_json::json!({"physical_armor_bonus":100*1024,"magical_resistance_bonus":50*1024,"damage_taken_bonus":-512})};
+            payload:serde_json::json!({"physical_armor_bonus":100*1024,"magical_resistance_bonus":50*1024,"damage_taken_bonus":-512}).into()};
         let hit=raw(source,target,100,100,20);
         assert_eq!(hp(&world,target),Fixed64::from_i32(1000));flush(&mut world,vec![buff,hit]);
         assert_eq!(hp(&world,target),Fixed64::from_i32(960));

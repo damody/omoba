@@ -84,7 +84,7 @@ pub fn admitted(buffs: &BuffStore, target: Entity, buff_id: &str, duration: Fixe
 pub fn persisting(buffs: &BuffStore, entity: Entity) -> Vec<(String, Value)> {
     let mut rows: Vec<(String, Value)> = buffs.iter_for(entity)
         .filter(|(id, entry)| Spec::from_buff(id, &entry.payload).is_some_and(|s| s.hero))
-        .map(|(id, entry)| (id.to_owned(), entry.payload.clone()))
+        .map(|(id, entry)| (id.to_owned(), entry.payload.clone().into_value()))
         .collect();
     rows.sort_by(|a, b| a.0.cmp(&b.0));
     rows

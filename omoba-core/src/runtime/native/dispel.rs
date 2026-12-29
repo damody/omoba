@@ -95,6 +95,8 @@ pub struct Registry { exact: HashMap<String, Rule>, patterns: Vec<(String, Rule)
     /// Rows of `status_of` by asked BuffStore key: the registry never changes once built, and
     /// `immune` asks for every status of a unit on every hostile application. Bounded in size.
     status_rows: std::sync::RwLock<HashMap<String, std::sync::Arc<[u32]>>>,
+    /// Which registry this is, for what a thread remembers of it.
+    serial: u64,
     /// Rows of `status_of` and of `patterns` by the beginning of their runtime id.
     status_index: ByPrefix, pattern_index: ByPrefix }
 
@@ -192,7 +194,9 @@ impl Registry {
                 }
             }
         }
-        let mut registry = Registry { by_status, status_of, tags_of, owner_death, ends_on, immune_of, source_tags_of, ..Registry::default() };
+        let mut registry = Registry { by_status, status_of, tags_of, owner_death, ends_on, immune_of, source_tags_of,
+            serial: { static BUILT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(1); BUILT.fetch_add(1, std::sync::atomic::Ordering::Relaxed) },
+            ..Registry::default() };
         for (key, rule) in rules {
             if is_pattern(&key) { registry.patterns.push((key, rule)); } else { registry.exact.insert(key, rule); }
         }
@@ -291,7 +295,7 @@ impl Registry {
     pub fn immune(&self, buffs: &super::BuffStore, entity: specs::Entity, status: &str, states: &[&str]) -> bool {
         if self.immune_of.is_empty() { return false; }
         let tags = self.tags_of.get(status);
-        buffs.iter_for(entity).filter(|(_, entry)| entry.remaining > omoba_sim::Fixed64::ZERO)
+        buffs.iter_for(entity).filter(|(key, entry)| entry.remaining > omoba_sim::Fixed64::ZERO && self.gives_immunity(key))
             .flat_map(|(key, _)| self.status_ids(key)).filter(|holder| *holder != status)
             .filter_map(|holder| self.immune_of.get(holder)).flatten()
             .any(|entry| match entry.strip_prefix("tag:") {
@@ -299,6 +303,20 @@ impl Registry {
                 None => entry == status || matches!(super::rules::vocab::state(entry),
                     Some(super::rules::vocab::StateEffect::Buff(buff)) if states.contains(&buff)),
             })
+    }
+
+    /// Whether the status of a BuffStore key keeps any other away. Hooks ask on every worker for every
+    /// unit of a crowd: each thread remembers for itself.
+    pub(crate) fn gives_immunity(&self, key: &str) -> bool {
+        use super::fast_hash::FastMap;
+        thread_local! { static KNOWN: std::cell::RefCell<(u64, FastMap<String, bool>)> = std::cell::RefCell::default(); }
+        KNOWN.with_borrow_mut(|(serial, known)| {
+            if *serial != self.serial || known.len() >= MAX_STATUS_ROWS { known.clear(); *serial = self.serial; }
+            if let Some(gives) = known.get(key) { return *gives; }
+            let gives = self.status_ids(key).into_iter().any(|holder| self.immune_of.contains_key(holder));
+            known.insert(key.to_owned(), gives);
+            gives
+        })
     }
 
     /// The catalog tags of the status a BuffStore key (or a control-source row's status) belongs to.
@@ -803,6 +821,29 @@ mod tests {
         assert!(!refuses(&buffs, "x_plain", &[]) && !refuses(&buffs, "x_plain", &["root"]));
         assert!(!refuses(&buffs, "x_purify", &[]), "never itself");
         assert!(!Registry::from_catalog(&json!({})).immune(&buffs, hero, "x_wine", &[]));
+    }
+
+    /// The store's quick answer is never wrong: whoever holds a status that keeps others away may refuse.
+    #[test]
+    fn every_status_of_the_content_that_refuses_marks_its_holder() {
+        let registry = registry();
+        let keys: Vec<String> = registry.status_of.iter().filter(|(_, id)| registry.immune_of.contains_key(id))
+            .map(|(runtime, _)| runtime.replace("{caster}", "7:1").replace("{rank}", "1")).collect();
+        assert!(!keys.is_empty());
+        let mut world = World::new();
+        for key in keys {
+            let holders = [world.create_entity().build(), world.create_entity().build(), world.create_entity().build()];
+            let mut buffs = BuffStore::new();
+            buffs.add(holders[0], "x_plain", Fixed64::from_i32(5), json!({}));
+            assert!(!buffs.may_refuse(holders[0]));
+            buffs.add(holders[0], &key, Fixed64::from_i32(5), json!({}));
+            buffs.add_all(holders[1..].iter().map(|holder| (*holder, key.clone(), Fixed64::from_i32(5), json!({}).into())));
+            for holder in holders {
+                assert!(buffs.may_refuse(holder), "{key}");
+                buffs.remove_all_for(holder);
+                assert!(!buffs.may_refuse(holder));
+            }
+        }
     }
 
     #[test]

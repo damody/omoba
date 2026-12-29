@@ -1549,7 +1549,9 @@ struct BaselineWriter { bytes: Vec<u8>, count: u32 }
 
 /// The status icons of a unit; `store` is None for one that carries nothing.
 fn push_status_icons(disclosed: &mut BaselineWriter, store: Option<&crate::runtime::BuffStore>, entity: specs::Entity) {
-    use crate::runtime::buff_visual_state::{BuffVisualSnapshot, NO_ICONS, SCHEMA_ID};
+    use crate::runtime::buff_visual_state::{plain_icons, BuffVisualSnapshot, NO_ICONS, PLAIN_BYTES, SCHEMA_ID};
+    let mut plain = [0; PLAIN_BYTES];
+    if let Some(len) = store.and_then(|store| plain_icons(store, entity, &mut plain)) { disclosed.push((SCHEMA_ID, &plain[..len])); return; }
     match store {
         Some(store) => disclosed.push((SCHEMA_ID, BuffVisualSnapshot::from_store(store, entity).encode().expect("bounded generated buff IDs"))),
         None => disclosed.push((SCHEMA_ID, NO_ICONS)),

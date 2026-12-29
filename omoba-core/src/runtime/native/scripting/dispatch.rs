@@ -296,7 +296,8 @@ fn dispatch_scripts(
             let invocation_entity = event_invocation_entity(&ev);
             // A status that left a unit without a script of its own: no hook hears it.
             if matches!(&ev, ScriptEvent::ModifierRemoved { .. }) && cache.tags.get(invocation_entity).is_none() {
-                visual_events.extend(visual_event_from_script_event(&ev, rng_seed));
+                // Presentation only, which a match's authority has none of.
+                if !enforce_learned_ranks { visual_events.extend(visual_event_from_script_event(&ev, rng_seed)); }
                 continue;
             }
             if releasing {windups.result(invocation_entity,false);}
@@ -951,6 +952,9 @@ fn run_hooks<T: Sync>(world: &World, rows: &[T], run: impl Fn(&T, bool) -> (Opti
     first.into_iter().zip(rows).map(|((outcomes, again), row)| if again { run(row, true).0 } else { outcomes }).collect()
 }
 
+/// The receivers of an aura one call tells.
+const AURA_PART: usize = 128;
+
 fn dispatch_auras(world: &mut World, registry: &ScriptRegistry, rng_seed: u64) {
     let lap = crate::runtime::span_probe::span("au.due");
     let holders = super::super::aura::holders(world);
@@ -968,13 +972,14 @@ fn dispatch_auras(world: &mut World, registry: &ScriptRegistry, rng_seed: u64) {
         let ordinal = streams.next(&cache, pulse.holder, "aura", &pulse.spec.aura);
         (pulse, script, ordinal)
     })).collect();
-    let results = run_hooks(world, &due, |(pulse, script, ordinal), allocation_allowed| {
+    let run = |(pulse, script, ordinal): &(super::super::aura::Pulse, &omb_script_abi::ability::AbilityScript_TO<'static, abi_stable::std_types::RBox<()>>, u64), receivers: &[Entity], drawn: u32, allocation_allowed: bool| {
         let _lap = crate::runtime::span_probe::tally("au.script");
         let handle = ParallelWorldAdapter::entity_to_handle(pulse.holder);
         let receivers: abi_stable::std_types::RVec<EntityHandle> =
-            pulse.receivers.iter().map(|e| ParallelWorldAdapter::entity_to_handle(*e)).collect();
+            receivers.iter().map(|e| ParallelWorldAdapter::entity_to_handle(*e)).collect();
         let mut adapter = ParallelWorldAdapter::new_with_random_ordinal(&cache, pulse.holder, *ordinal);
         adapter.allocation_allowed = allocation_allowed;
+        adapter.draw_after(drawn);
         let mut world_dyn = world_dyn_of(&mut adapter);
         let result = catch_unwind(AssertUnwindSafe(|| script.on_aura(handle, RStr::from_str(&pulse.spec.aura), pulse.spec.level,
             receivers, &mut world_dyn)));
@@ -982,13 +987,49 @@ fn dispatch_auras(world: &mut World, registry: &ScriptRegistry, rng_seed: u64) {
         if result.is_err() {
             log::error!("[scripting] panic in AbilityScript::on_aura of {}", pulse.spec.ability);
             adapter.discard_cast();
-            return (None, false);
+            return (None, 0);
         }
-        let again = adapter.allocation_requested && !allocation_allowed;
-        (Some(adapter.finish()), again)
-    });
-    for ((pulse, ..), outcomes) in due.iter().zip(results) {
-        let Some(outcomes) = outcomes else { continue };
+        // Units are numbered in the rows' order: one that asks for a new unit is told again, whole.
+        let asked = adapter.allocation_requested && !allocation_allowed;
+        let drew = adapter.drawn() - drawn;
+        ((!asked).then(|| adapter.finish()), drew)
+    };
+    // A crowd is told in parts, side by side. Parts that only give statuses are what the whole crowd at
+    // once would have been, each taking its random numbers after those of the parts before it; any
+    // other is told again, whole.
+    let parts: Vec<(usize, &[Entity])> = due.iter().enumerate()
+        .flat_map(|(at, (pulse, ..))| pulse.receivers.chunks(AURA_PART).map(move |part| (at, part))).collect();
+    let mut results: Vec<Option<Option<Vec<crate::comp::Outcome>>>> = vec![Some(Some(Vec::new())); due.len()];
+    let pool = world.try_fetch::<crate::runtime::OwnedEcsPool>().map(|pool| std::sync::Arc::clone(&pool.0));
+    let tell = |rows: &[(usize, u32)]| {
+        let tell = |(part, drawn): &(usize, u32)| { let (at, receivers) = parts[*part]; run(&due[at], receivers, *drawn, false) };
+        match pool.as_ref().filter(|_| rows.len() > 1) {
+            Some(pool) => pool.install(|| rows.par_iter().with_max_len(1).map(tell).collect::<Vec<_>>()),
+            None => rows.iter().map(tell).collect(),
+        }
+    };
+    let mut told = tell(&(0..parts.len()).map(|part| (part, 0)).collect::<Vec<_>>());
+    let mut luck: Vec<(usize, u32)> = Vec::new();
+    let mut drawn = (usize::MAX, 0);
+    for (part, ((at, _), (_, drew))) in parts.iter().zip(&told).enumerate() {
+        if drawn.0 != *at { drawn = (*at, 0); }
+        if *drew > 0 && drawn.1 > 0 { luck.push((part, drawn.1)); }
+        drawn.1 += *drew;
+    }
+    for ((part, _), (outcomes, drew)) in luck.iter().zip(tell(&luck)) {
+        // It took another count of them this time: the next part's place was wrong.
+        told[*part].0 = outcomes.filter(|_| drew == told[*part].1);
+    }
+    for ((at, _), (outcomes, _)) in parts.iter().zip(told) {
+        let whole = due[*at].0.receivers.len() <= AURA_PART;
+        match (&mut results[*at], outcomes) {
+            (Some(Some(all)), Some(outcomes)) if whole || outcomes.iter().all(|outcome| matches!(outcome, crate::comp::Outcome::AddBuff {..})) => all.extend(outcomes),
+            (result, _) => *result = None,
+        }
+    }
+    for (row, outcomes) in due.iter().zip(results) {
+        let pulse = &row.0;
+        let Some(outcomes) = outcomes.unwrap_or_else(|| run(row, &pulse.receivers, 0, true).0) else { continue };
         if let Some(outcomes) = effect_batch(&cache, outcomes) {
             accepted.extend(outcomes);
         } else {
@@ -3158,7 +3199,7 @@ mod effect_batch_tests {
                 faction: Faction::new(FactionType::Player, 1), player_owner: None, duration: Fixed64::ONE };
             (entity, spawn)
         };
-        let buff = |target| Outcome::AddBuff { target, buff_id: "fire_field".into(), duration: Fixed64::ONE, payload: serde_json::Value::Null };
+        let buff = |target| Outcome::AddBuff { target, buff_id: "fire_field".into(), duration: Fixed64::ONE, payload: serde_json::Value::Null.into() };
         let (kept, spawn) = reserve();
         assert_eq!(effect_batch(&cache, vec![spawn, buff(kept)]).map(|rows| rows.len()), Some(2), "spawn, then its status");
         let (refused, spawn) = reserve();

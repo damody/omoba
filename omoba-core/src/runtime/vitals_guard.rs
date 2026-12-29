@@ -49,10 +49,12 @@ impl VitalsGuard {
 
     /// An outcome that changes `target`'s health settles (nothing on the authority, which has no guard).
     pub(crate) fn touch(world: &World, target: Entity, outcome: &'static str) {
-        if let Some(mut guard) = world.try_fetch_mut::<VitalsGuard>() {
-            let kinds = guard.touched.entry(target).or_default();
-            if kinds.len() < RECENT && !kinds.contains(&outcome) { kinds.push(outcome); }
-        }
+        if let Some(mut guard) = world.try_fetch_mut::<VitalsGuard>() { guard.touched(target, outcome); }
+    }
+
+    pub(crate) fn touched(&mut self, target: Entity, outcome: &'static str) {
+        let kinds = self.touched.entry(target).or_default();
+        if kinds.len() < RECENT && !kinds.contains(&outcome) { kinds.push(outcome); }
     }
 
     /// Abilities and items that took effect this tick.

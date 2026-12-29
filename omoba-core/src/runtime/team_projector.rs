@@ -239,7 +239,7 @@ pub struct TeamViewProjector {
     point_view: Option<std::sync::Arc<crate::runtime::visibility::WaveBReadView>>,
     /// Public states of units the replica already holds that this step changed otherwise than by time
     /// (schema, replica id): only these are sent (`VISUAL_STATES`).
-    changed_visuals: Vec<(u32, u64)>,
+    changed_visuals: Vec<(u32, u64, Vec<u8>)>,
     /// The Wave B the expected view was last brought up to (`BaselineChanges::serial`).
     refreshed: Option<u64>,
     /// `TeamInputValidationView::serial` of the last update, and whether that one had graced units.
@@ -953,7 +953,7 @@ impl TeamViewProjector {
     /// `deleted` are the visible units without a baseline.
     pub(crate) fn refresh_committed(&mut self, visible: &BTreeSet<u64>, baselines: &DisclosedBaselines,
         changes: Option<&BaselineChanges>, deleted: &[u64]) {
-        use crate::runtime::attack_visual_state::{self, AttackVisualState};
+        use crate::runtime::{attack_visual_state::{self, AttackVisualState}, buff_visual_state};
         self.graced_deleted.clear();
         self.changed_visuals.clear();
         let delta = self.step_delta_raw.unwrap_or(0);
@@ -975,20 +975,34 @@ impl TeamViewProjector {
             if let Some(mapping) = self.identity.replica_for(unpack_canonical(canonical)) { self.graced_deleted.insert(mapping.replica_id.get()); }
         }
         /// What the tick has to know of a unit beside its new bytes.
-        struct Refreshed { canonical: u64, replica: u64, whole: bool, runs: bool, visuals: u8 }
-        let runs = |bytes: &[u8]| bytes.get(8).is_some_and(|phase| *phase != 0);
+        struct Refreshed { canonical: u64, replica: u64, whole: bool, runs: bool, visuals: Vec<(u32, Vec<u8>)> }
+        // The two states that time alone moves on, on both ends: the attack and the status countdowns.
+        let runs = |schema: u32, bytes: &[u8]| match schema {
+            attack_visual_state::SCHEMA_ID => bytes.get(8).is_some_and(|phase| *phase != 0),
+            buff_visual_state::SCHEMA_ID => buff_visual_state::counts_down(bytes),
+            _ => false,
+        };
+        let run_on = |schema: u32, bytes: &mut Vec<u8>| if schema == attack_visual_state::SCHEMA_ID {
+            AttackVisualState::advance_encoded(bytes, delta);
+        } else { buff_visual_state::advance_encoded(bytes, delta); };
+        const TIMED: [u32; 2] = [attack_visual_state::SCHEMA_ID, buff_visual_state::SCHEMA_ID];
         let identity = &self.identity;
         let refreshed: Vec<Refreshed> = self.hash_entities.rows_mut().par_iter_mut().with_min_len(64).filter_map(|held_row| {
             let replica = held_row.replica;
             let (canonical, mapping) = identity.mapping_of(replica)?;
             let canonical = crate::runtime::combat_controls::pack_canonical_entity_id(canonical);
             let (epoch, kind, held) = &mut held_row.unit;
-            let mut row = Refreshed { canonical, replica, whole: false, runs: false, visuals: 0 };
+            let mut row = Refreshed { canonical, replica, whole: false, runs: false, visuals: Vec::new() };
             let looked_at = changes.is_none() || extra.binary_search(&canonical).is_ok();
             let Some(now) = baselines.get(&canonical) else {
-                // The replica lets its attack run on, too.
-                row.runs = looked_at && visible.contains(&canonical) && held.get(attack_visual_state::SCHEMA_ID).is_some_and(|bytes| runs(&bytes));
-                if row.runs { if let Some(bytes) = held.own_mut().get_mut(&attack_visual_state::SCHEMA_ID) { AttackVisualState::advance_encoded(bytes, delta); } }
+                // The replica lets these run on, too.
+                if looked_at && visible.contains(&canonical) {
+                    for schema in TIMED {
+                        if !held.get(schema).is_some_and(|bytes| runs(schema, &bytes)) { continue; }
+                        row.runs = true;
+                        if let Some(bytes) = held.own_mut().get_mut(&schema) { run_on(schema, bytes); }
+                    }
+                }
                 return row.runs.then_some(row);
             };
             if !looked_at && held.follows(now) { return None; }
@@ -1003,27 +1017,28 @@ impl TeamViewProjector {
             if !visible.contains(&canonical) { return None; }
             let next = Held::committed(team, now.clone());
             row.whole = how.whole || fresh.contains(&canonical);
-            let attacks = running.binary_search(&canonical).is_ok();
+            let ran = running.binary_search(&canonical).is_ok();
             for (at, schema) in WATCHED.iter().enumerate() {
-                let attack = *schema == attack_visual_state::SCHEMA_ID;
-                // An attack runs on by itself, so an unchanged one differs from the expected one.
-                if !row.whole && how.watched & (1 << at) == 0 && !(attack && attacks) { continue; }
+                let timed = TIMED.contains(schema);
+                // It runs on by itself, so an unchanged one differs from the expected one.
+                if !row.whole && how.watched & (1 << at) == 0 && !(timed && ran) { continue; }
                 let Some(bytes) = next.get(*schema) else { continue };
                 if *schema == crate::runtime::DISCLOSED_PROPERTY_COMPONENT_SCHEMA_ID {
                     held_row.property = (&*bytes).try_into().ok();
                     continue;
                 }
-                if attack && runs(&bytes) { row.runs = true; }
+                if runs(*schema, &bytes) { row.runs = true; }
                 let mut last = held.get(*schema);
-                if attack { if let Some(last) = &mut last { if runs(last) { AttackVisualState::advance_encoded(last.to_mut(), delta); } } }
-                if last.as_deref() != Some(&*bytes) { row.visuals |= 1 << at; }
+                if *schema == buff_visual_state::SCHEMA_ID && last.as_deref().is_some_and(|last| buff_visual_state::ran_to(last, &bytes, delta)) { continue; }
+                if let Some(last) = last.as_mut().filter(|last| runs(*schema, last)) { run_on(*schema, last.to_mut()); }
+                if last.as_deref() != Some(&*bytes) { row.visuals.push((*schema, bytes.to_vec())); }
             }
             (*epoch, *kind, *held) = (mapping.disclosure_epoch, 0, next);
-            (row.whole || row.runs || row.visuals != 0).then_some(row)
+            (row.whole || row.runs || !row.visuals.is_empty()).then_some(row)
         }).collect();
         for Refreshed { canonical, replica, whole, runs, visuals } in refreshed {
             if runs { self.running.push(canonical); }
-            self.changed_visuals.extend(WATCHED.iter().enumerate().filter(|(at, _)| visuals & (1 << at) != 0).map(|(_, schema)| (*schema, replica)));
+            self.changed_visuals.extend(visuals.into_iter().map(|(schema, bytes)| (schema, replica, bytes)));
             if whole { note_step_components(&mut self.step_holders, replica, self.hash_entities.get(&replica).map(|unit| &unit.2)); }
         }
         self.running.sort_unstable();
@@ -1771,12 +1786,12 @@ impl TeamViewProjector {
             }
             *shown = now;
         }
-        for &(schema, id) in &self.changed_visuals {
+        for (schema, id, bytes) in std::mem::take(&mut self.changed_visuals) {
             // Gone from this team's sight in this very frame: its transition says so.
-            let Some(bytes) = self.hash_entities.get(&id).and_then(|(_, _, components)| components.get(schema)) else { continue };
+            if !self.hash_entities.contains_key(&id) { continue; }
             let Some((_, kind)) = VISUAL_STATES.iter().find(|(visual, _)| *visual == schema) else { continue };
             public_events.push(TeamPublicEvent { event_kind: *kind as u32, subject: Some(ProtoReplicaEntityId { value: id }),
-                sanitized_payload: bytes.into_owned(), stable_sub_index: 0 });
+                sanitized_payload: bytes, stable_sub_index: 0 });
         }
         advance_flight_cues(&mut self.flight_cues, facts, visible, &self.identity, &mut cues_seen, &mut public_events);
         public_events.sort_by_key(|event| {
@@ -2078,12 +2093,13 @@ fn project_encoded_fact(
     let authority_owned_combat = matches!(&ordered.audience,
         FactAudience::VisibilityPolicy(id)
             if id == omb_script_abi::types::projection_policy_ids::EXTERNAL_DIRECT_COMBAT);
+    // A status is told by the whole status list of its unit (OwnerBuffVisual, the baseline); nobody reads this.
+    if matches!(ordered.fact, ObservableFact::Buff { .. }) { return; }
     let hidden_source_requires_sanitizing = (!source_visible || authority_owned_combat)
         && target_visible
         && matches!(
             ordered.fact,
             ObservableFact::DirectCombat { .. }
-                | ObservableFact::Buff { .. }
                 | ObservableFact::Projectile { .. }
                 | ObservableFact::AreaEffect { .. }
                 | ObservableFact::Collision { .. }
@@ -2465,7 +2481,7 @@ fn team_safe_slices_with_facts(bytes: &[u8], team: u32) -> (BTreeMap<u32, Cow<'_
         components.remove(&crate::runtime::native::owner_script_rows::SCHEMA_ID);
         let schema = crate::runtime::buff_visual_state::SCHEMA_ID;
         match components.get(&schema).map(|bytes| crate::runtime::buff_visual_state::public_snapshot(bytes)) {
-            Some(Some(public)) => { components.insert(schema, Cow::Owned(public)); }
+            Some(Some(public)) => { let public = public.into_owned(); components.insert(schema, Cow::Owned(public)); }
             Some(None) => { components.remove(&schema); }
             None => {}
         }

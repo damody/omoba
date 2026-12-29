@@ -391,6 +391,17 @@ impl SpecsDisclosedWorldStepper {
         environment: &ReplicaEnvironment,
     ) -> Result<Self, String> {
         let thread_pool = crate::runtime::StateInitializer::create_thread_pool_with(environment.ecs_workers)?;
+        Self::open_on(start, component_allowlist, resource_allowlist, environment, thread_pool)
+    }
+
+    /// [`Self::open`] on a pool the caller has.
+    pub fn open_on(
+        start: &TeamGameStart,
+        component_allowlist: BTreeSet<u32>,
+        resource_allowlist: BTreeSet<u32>,
+        environment: &ReplicaEnvironment,
+        thread_pool: std::sync::Arc<rayon::ThreadPool>,
+    ) -> Result<Self, String> {
         let script_registry = environment.scripts.load()?;
         let mut filtered =
             FilteredReplicaWorldBuilder::new(component_allowlist, resource_allowlist).empty_with_pool(start, &thread_pool);
@@ -1973,11 +1984,14 @@ fn apply_disclosed_events(
     world: &mut DisclosedReplicaWorld,
     injections: &StepInjections,
 ) -> Result<(), ReplicaRuntimeError> {
-    // Attacks run on by themselves; an event below corrects the ones that did anything else.
+    // Attacks and status countdowns run on by themselves; an event below corrects the ones that did anything else.
     if let Some(delta) = lane_delta_raw(&injections.public_events) {
         for entity in world.entities.values_mut() {
             if let Some(bytes) = entity.components.get_mut(&crate::runtime::attack_visual_state::SCHEMA_ID) {
                 crate::runtime::attack_visual_state::AttackVisualState::advance_encoded(bytes, delta);
+            }
+            if let Some(bytes) = entity.components.get_mut(&crate::runtime::buff_visual_state::SCHEMA_ID) {
+                crate::runtime::buff_visual_state::advance_encoded(bytes, delta);
             }
         }
     }

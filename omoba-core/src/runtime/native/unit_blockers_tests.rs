@@ -99,3 +99,34 @@ fn trees_are_read_without_the_blocker_squares() {
     let with = compose(super::super::tree_cut::regions(map, &Default::default()), &BTreeMap::from([(b(0, 0, 50), 1)]));
     assert_eq!(super::super::tree_cut::cut_set_of(map, &with), Some(Default::default()));
 }
+
+/// A terrain with some squares open answers as one that never had them, in every search and test.
+#[test]
+fn an_open_square_is_as_good_as_none() {
+    use crate::tick::hero_command_tick::{static_next_waypoint, static_travel_reachable, TerrainIndex};
+    use omoba_sim::Vec2;
+    let mut rows: Vec<BlockedRegion> = (0..60).map(|at| Blocker { x: at % 10 * 300 - 1500, y: at / 10 * 420 - 1200, r: 60 }.region())
+        .map(|mut region| { region.name = "tree".into(); region }).collect();
+    rows.extend((0..14).map(|at| Blocker { x: at * 110 - 700, y: at % 3 * 40, r: 70 }.region()));
+    let regions = BlockedRegions::new(rows);
+    let whole = TerrainIndex::cached(&regions);
+    let mut state = 7u64;
+    let mut roll = |most: i64| { state = state.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407); (state >> 33) as i64 % most };
+    let (mut opened, mut differ) = (0, 0);
+    for _ in 0..600 {
+        let mut point = |x: i64, y: i64| Vec2::new(Fixed64::from_raw((roll(x * 2) - x) * 1024 + roll(1024)), Fixed64::from_raw((roll(y * 2) - y) * 1024 + roll(1024)));
+        let (at, to) = (point(800, 120), point(1600, 1300));
+        let radius = Fixed64::from_i32(20);
+        let open = open_around(&regions, at, radius);
+        let slow = BlockedRegions::new(regions.0.iter().enumerate().filter(|(row, _)| !open.open().contains(&(*row as u32))).map(|(_, region)| region.clone()).collect());
+        opened += usize::from(!open.open().is_empty());
+        assert!(matches!(open_around(&slow, at, radius), std::borrow::Cow::Borrowed(_)), "every square around it is open");
+        assert_eq!(TerrainIndex::cached(&open).hits(at, to, radius), TerrainIndex::new(&slow).hits(at, to, radius));
+        assert_eq!(super::super::tick::hero_move_tick::path_hits_regions(at, to, radius, &open), super::super::tick::hero_move_tick::path_hits_regions(at, to, radius, &slow));
+        let way = static_next_waypoint(at, to, radius, &regions);
+        assert_eq!(way, static_next_waypoint(at, to, radius, &slow));
+        assert_eq!(static_travel_reachable(at, to, radius, &regions), static_travel_reachable(at, to, radius, &slow));
+        differ += usize::from(whole.hits(at, at, radius) && way.is_some());
+    }
+    assert!(opened > 150 && differ > 50, "{opened} {differ}");
+}

@@ -351,7 +351,7 @@ fn schedule_end(world: &mut World, motion: &Motion, at: Vec2) {
     let spec = se::Spec { args, ..template.clone() };
     if world.try_fetch::<Vec<crate::comp::Outcome>>().is_none() { world.insert(Vec::<crate::comp::Outcome>::new()); }
     world.write_resource::<Vec<crate::comp::Outcome>>().push(crate::comp::Outcome::AddBuff {
-        target: motion.source, buff_id: spec.buff_id(), duration: se::GRACE, payload: spec.payload() });
+        target: motion.source, buff_id: spec.buff_id(), duration: se::GRACE, payload: spec.payload().into() });
 }
 
 /// Another living unit that is not a building ahead of `victim` at `at` (moving along

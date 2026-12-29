@@ -25,6 +25,7 @@
 use omb_script_abi::buff_ids::BuffId;
 use omb_script_abi::stat_keys::StatKey;
 use omoba_sim::Fixed64;
+use super::payload::Payload;
 use serde_json::Value;
 use specs::Entity;
 use crate::runtime::native::fast_hash::FastMap;
@@ -112,7 +113,7 @@ pub(crate) fn read_fixed_from_payload(value: &serde_json::Value) -> Fixed64 {
 #[derive(Debug, Clone)]
 pub struct BuffEntry {
     pub remaining: Fixed64,
-    pub payload: Value,
+    pub payload: Payload,
     /// Fraction of one raw damage quantum; owned by this buff lifetime.
     periodic_remainder: i64,
     zone_clock: i64,
@@ -147,13 +148,16 @@ pub struct BuffStore {
     independent_zones:BTreeMap<(Entity,String),super::damage_zone::IndependentDamageZone>,
     next_zone_lease:u64,
     next_applied:u64,
+    /// The units that ever held a status that keeps others away (v3 `immune_to`): few statuses do, and
+    /// every hostile application asks ([`Self::may_refuse`]).
+    refusing: std::collections::HashSet<Entity>,
     /// The rows the last `tick` retired by expiry, (entity, id) sorted.
     just_expired: Vec<(Entity, String)>,
     /// Rows marked for status events (status_event::KEY) that left their holder, with how
     /// (status_event EXPIRED / REMOVED / CLEARED), in the order they left. Drained by the script
     /// dispatch; transient, not part of the replicated state. The last field is the duration the
     /// row had left (zero when it expired).
-    status_ended: Vec<(Entity, String, Value, u8, Fixed64)>,
+    status_ended: Vec<(Entity, String, Payload, u8, Fixed64)>,
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -321,7 +325,8 @@ impl BuffStore {
     /// 策略決定是否覆寫——例如 slow 採單一 instance（buff_id = "slow"），
     /// 由 payload 的 `slow_factor` 欄位驅動「強蓋弱」比較（見上方 Reserved
     /// 負載約定）。
-    pub fn add(&mut self, entity: Entity, buff_id: &str, duration: Fixed64, payload: Value) {
+    pub fn add(&mut self, entity: Entity, buff_id: &str, duration: Fixed64, payload: impl Into<Payload>) {
+        let payload = payload.into();
         // A magic-immune unit keeps hostile debuffs out unless they pierce (magic_immunity, E179).
         if crate::runtime::native::magic_immunity::blocks(self, entity, buff_id, &payload) { return; }
         // Status / slow resistance of the target (damage_immunity::resist).
@@ -332,16 +337,57 @@ impl BuffStore {
             if spec.independent || duration<spec.interval || duration>Fixed64::from_i32(30){return;}
         }
         if !self.independent_zones.is_empty() {self.independent_zones.remove(&(entity,buff_id.to_owned()));}
-        self.insert_buff(entity,buff_id,duration,payload);
+        self.insert_buff(entity,buff_id,duration,payload.into());
+    }
+
+    /// [`Self::add`] for each row in turn. A crowd given one content is indexed at once.
+    pub fn add_all(&mut self, rows: impl Iterator<Item = (Entity, String, Fixed64, Payload)>) {
+        // The rows of one id and content so far; whether anything but the unit's immunity can change one.
+        let mut crowd: Option<(String, Payload, bool, Vec<Entity>)> = None;
+        for (entity, buff_id, duration, payload) in rows {
+            if !crowd.as_ref().is_some_and(|crowd| crowd.0 == buff_id && crowd.1.same(&payload)) {
+                if let Some((id, payload, _, fresh)) = crowd.take() { self.index_crowd(&id, &payload, &fresh, true); }
+                let plain = !crate::runtime::native::damage_immunity::resistible(&buff_id, &payload) && payload.get(super::damage_zone::KEY).is_none();
+                crowd = Some((buff_id.clone(), payload.clone(), plain, Vec::new()));
+            }
+            let (.., plain, fresh) = crowd.as_mut().expect("just set");
+            if !*plain || !self.independent_zones.is_empty() { self.add(entity, &buff_id, duration, payload); continue; }
+            if crate::runtime::native::magic_immunity::blocks(self, entity, &buff_id, &payload) { continue; }
+            let rows = self.buffs.entry(entity).or_default();
+            if rows.contains_key(&buff_id) { self.insert_buff(entity, &buff_id, duration, payload); continue; }
+            rows.insert(buff_id, BuffEntry { remaining: duration, payload, periodic_remainder: 0, zone_clock: 0, applied: self.next_applied,
+                elapsed: Fixed64::ZERO, duration });
+            self.next_applied += 1;
+            fresh.push(entity);
+        }
+        if let Some((id, payload, _, fresh)) = crowd { self.index_crowd(&id, &payload, &fresh, true); }
+    }
+
+    /// [`Self::index_row`] for each of these units.
+    fn index_crowd(&mut self, buff_id: &str, payload: &Payload, crowd: &[Entity], held: bool) {
+        if crowd.is_empty() { return; }
+        if held && crate::runtime::native::dispel::registry().gives_immunity(buff_id) { self.refusing.extend(crowd); }
+        let (keys, named) = Self::index_keys(buff_id, payload);
+        for key in keys.iter().chain(&named) {
+            if held && !self.entities_by_key.contains_key(key) { self.entities_by_key.insert(key.clone(), FastMap::default()); }
+            let Some(holders) = self.entities_by_key.get_mut(key) else { continue };
+            if held { for entity in crowd { *holders.entry(*entity).or_insert(0) += 1; } continue; }
+            for entity in crowd {
+                if let std::collections::hash_map::Entry::Occupied(mut rows) = holders.entry(*entity) {
+                    if *rows.get() <= 1 { rows.remove(); } else { *rows.get_mut() -= 1; }
+                }
+            }
+            if holders.is_empty() { self.entities_by_key.remove(key); }
+        }
     }
 
     /// A row copied as the authority holds it (a replica's new local life, owner_script_rows):
     /// no immunity or resistance applies again.
-    pub(crate) fn seed(&mut self, entity: Entity, buff_id: &str, duration: Fixed64, payload: Value) {
-        self.insert_buff(entity,buff_id,duration,payload);
+    pub(crate) fn seed(&mut self, entity: Entity, buff_id: &str, duration: Fixed64, payload: impl Into<Payload>) {
+        self.insert_buff(entity,buff_id,duration,payload.into());
     }
 
-    fn insert_buff(&mut self, entity: Entity, buff_id: &str, duration: Fixed64, payload: Value) {
+    fn insert_buff(&mut self, entity: Entity, buff_id: &str, duration: Fixed64, payload: Payload) {
         let applied = self.next_applied;
         self.next_applied += 1;
         let entity_buffs = self.buffs.entry(entity).or_default();
@@ -374,24 +420,13 @@ impl BuffStore {
                     // A reused key must never pay an old source/kind's fractional damage.
                     if ["source_entity_id","source_entity_gen","dot_kind","damage_profile"].iter()
                         .any(|key|e.payload.get(*key)!=payload.get(*key)) {e.periodic_remainder=0;}
-                    let old_keys = Self::index_keys(buff_id, &e.payload);
-                    let new_keys = Self::index_keys(buff_id, &payload);
-                    e.payload = payload;
-                    for k in &old_keys {
-                        if !new_keys.contains(k) {
-                            self.index_dec(entity, k);
-                        }
-                    }
-                    for k in &new_keys {
-                        if !old_keys.contains(k) {
-                            self.index_inc(entity, k);
-                        }
-                    }
+                    let old = std::mem::replace(&mut e.payload, payload.clone());
+                    self.index_change(entity, buff_id, &old, &payload);
                 }
                 // should_replace == false: duration 已 refresh, payload 不動, 索引不動
             }
             None => {
-                let new_keys = Self::index_keys(buff_id, &payload);
+                let kept = payload.clone();
                 entity_buffs.insert(
                     buff_id.to_string(),
                     BuffEntry {
@@ -404,9 +439,7 @@ impl BuffStore {
                         duration,
                     },
                 );
-                for k in &new_keys {
-                    self.index_inc(entity, k);
-                }
+                self.index_row(entity, buff_id, &kept, true);
             }
         }
     }
@@ -418,7 +451,7 @@ impl BuffStore {
         }
     }
 
-    fn record_status_end(&mut self, entity: Entity, buff_id: &str, payload: &Value, kind: u8, remaining: Fixed64) {
+    fn record_status_end(&mut self, entity: Entity, buff_id: &str, payload: &Payload, kind: u8, remaining: Fixed64) {
         if payload.get(crate::runtime::native::status_event::KEY).is_some() {
             self.status_ended.push((entity, buff_id.to_owned(), payload.clone(), kind, remaining.max(Fixed64::ZERO)));
         }
@@ -426,7 +459,7 @@ impl BuffStore {
 
     /// The status-event rows that left their holders since the last drain (status_event), with
     /// the duration each had left.
-    pub fn drain_status_ended(&mut self) -> Vec<(Entity, String, Value, u8, Fixed64)> {
+    pub fn drain_status_ended(&mut self) -> Vec<(Entity, String, Payload, u8, Fixed64)> {
         std::mem::take(&mut self.status_ended)
     }
 
@@ -435,10 +468,17 @@ impl BuffStore {
     pub fn any_status_ended(&self) -> bool { !self.status_ended.is_empty() }
 
     fn remove_entry(&mut self, entity: Entity, buff_id: &str) -> Option<BuffEntry> {
+        let (_, entry) = self.take_row(entity, buff_id)?;
+        self.index_row(entity, buff_id, &entry.payload, false);
+        Some(entry)
+    }
+
+    /// The row, out of the store and still in the index.
+    fn take_row(&mut self, entity: Entity, buff_id: &str) -> Option<(String, BuffEntry)> {
         let mut remove_entity = false;
         let entry = match self.buffs.get_mut(&entity) {
             Some(entity_buffs) => {
-                let entry = entity_buffs.remove(buff_id);
+                let entry = entity_buffs.remove_entry(buff_id);
                 remove_entity = entity_buffs.is_empty();
                 entry
             }
@@ -447,16 +487,13 @@ impl BuffStore {
         if remove_entity {
             self.buffs.remove(&entity);
         }
-        if let Some(entry) = &entry {
-            let keys = Self::index_keys(buff_id, &entry.payload);
-            for k in &keys {
-                self.index_dec(entity, k);
-            }
-        }
         entry
     }
 
     /// Whether the unit carries no row at all: every sum is its neutral value, every state is off.
+    /// Whether some status of the unit may keep another away: false is sure.
+    pub fn may_refuse(&self, entity: Entity) -> bool { self.refusing.contains(&entity) }
+
     pub fn is_bare(&self, entity: Entity) -> bool { self.buffs.get(&entity).is_none_or(FastMap::is_empty) }
 
     pub fn has(&self, entity: Entity, buff_id: &str) -> bool {
@@ -480,13 +517,11 @@ impl BuffStore {
 
     /// Replaces the payload of an existing row in place (its duration and clocks stay), keeping
     /// the key index; false without the row (v3 stat `when`, rules::world::sync_when_rows, E508).
-    pub fn rewrite_payload(&mut self, entity: Entity, buff_id: &str, payload: Value) -> bool {
+    pub fn rewrite_payload(&mut self, entity: Entity, buff_id: &str, payload: impl Into<Payload>) -> bool {
+        let payload = payload.into();
         let Some(entry) = self.buffs.get_mut(&entity).and_then(|rows| rows.get_mut(buff_id)) else { return false };
-        let old_keys = Self::index_keys(buff_id, &entry.payload);
-        entry.payload = payload;
-        let new_keys = Self::index_keys(buff_id, &entry.payload);
-        for k in &old_keys { if !new_keys.contains(k) { self.index_dec(entity, k); } }
-        for k in &new_keys { if !old_keys.contains(k) { self.index_inc(entity, k); } }
+        let old = std::mem::replace(&mut entry.payload, payload.clone());
+        self.index_change(entity, buff_id, &old, &payload);
         true
     }
 
@@ -498,19 +533,17 @@ impl BuffStore {
 
     /// 清除 entity 的所有 buff（單位死亡時呼叫）。
     pub fn remove_all_for(&mut self, entity: Entity) {
+        self.refusing.remove(&entity);
         if let Some(entity_buffs) = self.buffs.remove(&entity) {
             let mut ended: Vec<(&String, &BuffEntry)> = entity_buffs.iter()
                 .filter(|(_, entry)| entry.payload.get(crate::runtime::native::status_event::KEY).is_some()).collect();
             ended.sort_by(|a, b| a.0.cmp(b.0));
-            let ended: Vec<(Entity, String, Value, u8, Fixed64)> = ended.into_iter()
+            let ended: Vec<(Entity, String, Payload, u8, Fixed64)> = ended.into_iter()
                 .map(|(id, entry)| (entity, id.clone(), entry.payload.clone(), crate::runtime::native::status_event::CLEARED,
                     entry.remaining.max(Fixed64::ZERO))).collect();
             self.status_ended.extend(ended);
             for (id, entry) in entity_buffs {
-                let keys = Self::index_keys(&id, &entry.payload);
-                for k in &keys {
-                    self.index_dec(entity, k);
-                }
+                self.index_row(entity, &id, &entry.payload, false);
             }
         }
     }
@@ -546,12 +579,39 @@ impl BuffStore {
 
     /// Whether `entity` has a buff whose payload carries `key` (the reverse index, O(1)).
     pub fn entity_has_key(&self, entity: Entity, key: &str) -> bool {
+        debug_assert!(!Self::UNINDEXED.contains(&key));
         self.entities_by_key.get(key).is_some_and(|holders| holders.contains_key(&entity))
     }
 
-    /// What a row is indexed by: its payload's keys, and the unit it names as its source.
-    fn index_keys(buff_id: &str, payload: &Value) -> Vec<String> {
-        let mut keys: Vec<String> = Self::payload_keys(payload).map(String::from).collect();
+    /// What a row is indexed by: its payload's keys and the unit that names as its source, and the unit its
+    /// id names (`None` when the payload already does).
+    fn index_keys<'a>(buff_id: &str, payload: &'a Payload) -> (&'a [String], Option<String>) {
+        let keys = payload.keys(Self::payload_index_keys);
+        let mut parts = buff_id.rsplitn(3, ':');
+        let gen = parts.next().and_then(|gen| gen.parse::<i32>().ok()).map(i64::from);
+        let named = gen.and_then(|gen| Some(Self::source_key(parts.next().and_then(|id| id.parse::<u32>().ok()).map(u64::from)?, gen)));
+        (keys, named.filter(|named| !keys.contains(named)))
+    }
+
+    fn index_row(&mut self, entity: Entity, buff_id: &str, payload: &Payload, held: bool) {
+        if held && crate::runtime::native::dispel::registry().gives_immunity(buff_id) { self.refusing.insert(entity); }
+        let (keys, named) = Self::index_keys(buff_id, payload);
+        for key in keys.iter().chain(&named) { if held { self.index_inc(entity, key); } else { self.index_dec(entity, key); } }
+    }
+
+    /// The row's content is `new` instead of `old`.
+    fn index_change(&mut self, entity: Entity, buff_id: &str, old: &Payload, new: &Payload) {
+        let ((old, was), (new, is)) = (Self::index_keys(buff_id, old), Self::index_keys(buff_id, new));
+        let has = |keys: &[String], named: &Option<String>, key: &String| keys.contains(key) || named.as_ref() == Some(key);
+        for key in old.iter().chain(&was) { if !has(new, &is, key) { self.index_dec(entity, key); } }
+        for key in new.iter().chain(&is) { if !has(old, &was, key) { self.index_inc(entity, key); } }
+    }
+
+    /// Nearly every status carries these, and no one looks units up by them (`holders_of` has the source's own key).
+    const UNINDEXED: [&'static str; 3] = ["source_entity_id", "source_entity_gen", crate::runtime::native::illusion::DURATION_KEY];
+
+    fn payload_index_keys(payload: &Value) -> Vec<String> {
+        let mut keys: Vec<String> = Self::payload_keys(payload).filter(|key| !Self::UNINDEXED.contains(key)).map(String::from).collect();
         let mut name = |id: Option<u64>, gen: Option<i64>| if let (Some(id), Some(gen)) = (id, gen) {
             let key = Self::source_key(id, gen);
             if !keys.contains(&key) { keys.push(key); }
@@ -562,9 +622,6 @@ impl BuffStore {
                 name(row.first().and_then(Value::as_u64), row.get(1).and_then(Value::as_i64));
             }
         }
-        let mut parts = buff_id.rsplitn(3, ':');
-        let gen = parts.next().and_then(|gen| gen.parse::<i32>().ok()).map(i64::from);
-        if gen.is_some() { name(parts.next().and_then(|id| id.parse::<u32>().ok()).map(u64::from), gen); }
         keys
     }
 
@@ -578,8 +635,8 @@ impl BuffStore {
     }
 
     fn index_inc(&mut self, entity: Entity, key: &str) {
-        let inner = self.entities_by_key.entry(key.to_string()).or_default();
-        *inner.entry(entity).or_insert(0) += 1;
+        if let Some(inner) = self.entities_by_key.get_mut(key) { *inner.entry(entity).or_insert(0) += 1; return; }
+        self.entities_by_key.entry(key.to_string()).or_default().insert(entity, 1);
     }
 
     fn index_dec(&mut self, entity: Entity, key: &str) {
@@ -600,6 +657,7 @@ impl BuffStore {
     /// 配合 `regen_tick` / `buff_tick` 的 DoT 掃描，把「對全表 sum_add」
     /// 變成「只對候選 entity sum_add」。返回 iterator，呼叫端可 collect 或 filter。
     pub fn entities_with_key<'a>(&'a self, key: &str) -> impl Iterator<Item = Entity> + 'a {
+        debug_assert!(!Self::UNINDEXED.contains(&key));
         self.entities_by_key
             .get(key)
             .into_iter()
@@ -933,7 +991,7 @@ impl BuffStore {
             || !self.can_schedule_independent_zones(source,&[key]) {return false;}
         let Some(lease)=self.next_zone_lease.checked_add(1)else{return false;};
         self.next_zone_lease=lease;
-        self.insert_buff(source,key,duration,spec.payload());
+        self.insert_buff(source,key,duration,spec.payload().into());
         self.independent_zones.insert((source,key.to_owned()),super::damage_zone::IndependentDamageZone {
             spec,remaining:duration,clock:0,lease,origin,faction,age:Fixed64::ZERO});
         true
@@ -1004,7 +1062,7 @@ impl BuffStore {
         pulses.into_iter().map(|(_,_,_,_,pulse)|pulse).collect()
     }
 
-    pub fn tick(&mut self, dt: Fixed64) -> Vec<(Entity, String, Value)> {
+    pub fn tick(&mut self, dt: Fixed64) -> Vec<(Entity, String, Payload)> {
         self.just_expired.clear();
         if dt<=Fixed64::ZERO {return Vec::new();}
         for entry in self.independent_zones.values_mut(){entry.age+=dt.min(entry.remaining);entry.remaining-=dt.min(entry.remaining);}
@@ -1022,13 +1080,22 @@ impl BuffStore {
             }
         }
         to_drop.sort_by(|(a,ak),(b,bk)|(a.id(),a.gen().id(),ak).cmp(&(b.id(),b.gen().id(),bk)));
-        self.just_expired = to_drop.clone();
-        for (e, id) in to_drop {
-            if let Some(entry) = self.remove_entry(e, &id) {
-                self.record_status_end(e, &id, &entry.payload, crate::runtime::native::status_event::EXPIRED, Fixed64::ZERO);
-                expired.push((e, id, entry.payload));
+        expired.reserve(to_drop.len());
+        // A crowd's rows of one content leave the index at once.
+        let mut crowds: Vec<(String, Payload, Vec<Entity>)> = Vec::new();
+        for (e, id) in &to_drop {
+            if let Some((id, entry)) = self.take_row(*e, id) {
+                match crowds.iter().position(|crowd| crowd.1.same(&entry.payload) && crowd.0 == id) {
+                    Some(at) => crowds[at].2.push(*e),
+                    None if crowds.len() < 16 => crowds.push((id.clone(), entry.payload.clone(), vec![*e])),
+                    None => self.index_row(*e, &id, &entry.payload, false),
+                }
+                self.record_status_end(*e, &id, &entry.payload, crate::runtime::native::status_event::EXPIRED, Fixed64::ZERO);
+                expired.push((*e, id, entry.payload));
             }
         }
+        for (id, payload, crowd) in crowds { self.index_crowd(&id, &payload, &crowd, false); }
+        self.just_expired = to_drop;
         expired
     }
 
@@ -1067,6 +1134,40 @@ fn move_speed_sum_slot<'a>(sums: &'a mut MoveSpeedSums, key: &str) -> Option<&'a
 mod source_index_tests {
     use super::*;
     use specs::{Builder, World, WorldExt};
+
+    /// A crowd's rows come and go as one by one, whatever stands among them.
+    #[test]
+    fn rows_added_all_at_once_are_rows_added_in_turn() {
+        let mut world = World::new();
+        let units: Vec<Entity> = (0..6).map(|_| world.create_entity().build()).collect();
+        let aura = Payload::from(serde_json::json!({"armor": 3, "source_entity_id": 9, "source_entity_gen": 1}));
+        let slow = Payload::from(serde_json::json!({"move_speed_bonus": -200, AGGREGATION_FAMILY_KEY: "generic_ability_slow"}));
+        let quarter = Fixed64::from_raw(256);
+        let mut rows: Vec<(Entity, String, Fixed64, Payload)> = units.iter().map(|unit| (*unit, "aura:9:1".to_owned(), quarter, aura.clone())).collect();
+        rows.push((units[0], "aura:9:1".into(), Fixed64::from_raw(300), aura.clone()));
+        rows.extend(units[1..4].iter().map(|unit| (*unit, "cold:slow".to_owned(), quarter, slow.clone())));
+        rows.push((units[2], "aura:9:1".into(), quarter, serde_json::json!({"armor": 4}).into()));
+        rows.extend(units[3..].iter().map(|unit| (*unit, "bare".to_owned(), Fixed64::from_i32(9), Payload::default())));
+        let (mut one, mut all) = (BuffStore::default(), BuffStore::default());
+        for store in [&mut one, &mut all] {
+            store.add(units[5], "aura:9:1", quarter, serde_json::json!({"armor": 1}));
+            store.add(units[4], crate::runtime::native::magic_immunity::BUFF, quarter, Value::Null);
+        }
+        for (unit, id, time, payload) in rows.clone() { one.add(unit, &id, time, payload); }
+        all.add_all(rows.into_iter());
+        for left in [0, 256, 44, 9000] {
+            if left > 0 {
+                assert_eq!(one.tick(Fixed64::from_raw(left)), all.tick(Fixed64::from_raw(left)));
+                assert_eq!(one.just_expired, all.just_expired);
+            }
+            assert_eq!(one.entities_by_key, all.entities_by_key);
+            for unit in &units {
+                let rows = |store: &BuffStore| { let mut rows: Vec<String> = store.iter_for(*unit).map(|row| format!("{row:?}")).collect(); rows.sort(); rows };
+                assert_eq!(rows(&one), rows(&all));
+            }
+        }
+        assert!(all.is_empty() && all.entities_by_key.is_empty());
+    }
 
     /// The units found by the index are the units a scan of every row finds, however a row names its source.
     #[test]

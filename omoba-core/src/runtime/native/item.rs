@@ -358,7 +358,7 @@ pub fn settle_item_passives(world:&mut specs::World) {
     let mut buffs=world.write_resource::<super::ability_runtime::BuffStore>();
     for (entity,inventory) in (&entities,&inventories).join() {
         let next=item_passives_payload(&ItemStatAggregate::from_inventory(inventory,&registry));
-        if buffs.get(entity,ITEM_PASSIVES_KEY).map(|entry|&entry.payload)==next.as_ref() {continue;}
+        if buffs.get(entity,ITEM_PASSIVES_KEY).map(|entry|&*entry.payload)==next.as_ref() {continue;}
         match next {
             Some(payload)=>buffs.add(entity,ITEM_PASSIVES_KEY,super::ability_runtime::buff_store::PERMANENT_BUFF_DURATION,payload),
             None=>buffs.remove(entity,ITEM_PASSIVES_KEY),

@@ -534,7 +534,15 @@ fn plan_next_waypoint(
 /// Public terrain, quantized once. `hits` returns exactly what
 /// `path_hits_regions` returns for the same regions (any non-finite point
 /// blocks everything); it only skips the per-call quantization and allocation.
+/// Some of its polygons may be open ([`BlockedRegions::opened`]): they stop nobody. Such an index
+/// shares everything else with that of the whole terrain and costs nothing to make.
 pub(crate) struct TerrainIndex {
+    shape: std::sync::Arc<TerrainShape>,
+    open: Vec<u32>,
+    fingerprint: u64,
+}
+
+struct TerrainShape {
     polygons: Vec<Vec<SimVec2>>,
     nonfinite: bool,
     fingerprint: u64,
@@ -552,7 +560,7 @@ const TERRAIN_BUCKET_RAW: i64 = 512 * SCALE;
 /// A query covering more buckets than this scans every polygon instead.
 const TERRAIN_BUCKET_QUERY_LIMIT: i64 = 1024;
 
-impl TerrainIndex {
+impl TerrainShape {
     /// Bounds and buckets of the quantized polygons; the exact test stays
     /// `swept_circle_hits_polygon`, so `hits` answers exactly as a full scan would.
     fn build_broad_phase(&mut self) {
@@ -575,7 +583,7 @@ impl TerrainIndex {
         }
     }
 
-    pub(crate) fn new(regions: &BlockedRegions) -> Self {
+    fn new(regions: &BlockedRegions) -> Self {
         let mut fingerprint: u64 = 0xcbf2_9ce4_8422_2325;
         let mut mix = |value: i64| {
             for byte in value.to_le_bytes() {
@@ -603,12 +611,13 @@ impl TerrainIndex {
         index
     }
 
-    pub(crate) fn hits(&self, from: SimVec2, to: SimVec2, radius: Fixed64) -> bool {
+    /// Whether one of the polygons not in `open` is hit.
+    fn hits(&self, from: SimVec2, to: SimVec2, radius: Fixed64, open: &[u32]) -> bool {
         if self.nonfinite { return true; }
         let max = omoba_sim::terrain::MAX_GEOMETRY_RAW;
         let bounded = |v: SimVec2| v.x.raw().unsigned_abs() <= max as u64 && v.y.raw().unsigned_abs() <= max as u64;
-        let full_scan = || self.polygons.iter()
-            .any(|polygon| omoba_sim::terrain::swept_circle_hits_polygon(from, to, radius, polygon));
+        let full_scan = || self.polygons.iter().enumerate()
+            .any(|(index, polygon)| !open.contains(&(index as u32)) && omoba_sim::terrain::swept_circle_hits_polygon(from, to, radius, polygon));
         // Out-of-range inputs: the exact test decides for every polygon.
         if radius.raw() < 0 || radius.raw() > max || !bounded(from) || !bounded(to) { return full_scan(); }
         let r = radius.raw();
@@ -617,7 +626,7 @@ impl TerrainIndex {
         let cells = [query[0].div_euclid(TERRAIN_BUCKET_RAW), query[1].div_euclid(TERRAIN_BUCKET_RAW),
             query[2].div_euclid(TERRAIN_BUCKET_RAW), query[3].div_euclid(TERRAIN_BUCKET_RAW)];
         if (cells[2] - cells[0] + 1) * (cells[3] - cells[1] + 1) > TERRAIN_BUCKET_QUERY_LIMIT { return full_scan(); }
-        let test = |index: u32| omoba_sim::terrain::swept_circle_hits_polygon(from, to, radius, &self.polygons[index as usize]);
+        let test = |index: u32| !open.contains(&index) && omoba_sim::terrain::swept_circle_hits_polygon(from, to, radius, &self.polygons[index as usize]);
         if self.always.iter().any(|index| test(*index)) { return true; }
         // A polygon outside every bucket the query box touches has bounds disjoint from it, which
         // the exact test's own broad phase rejects; inside, the same inclusive bounds come first.
@@ -633,16 +642,33 @@ impl TerrainIndex {
         }
         false
     }
+}
+
+impl TerrainIndex {
+    pub(crate) fn new(regions: &BlockedRegions) -> Self { Self::of(std::sync::Arc::new(TerrainShape::new(regions)), regions.open()) }
+
+    fn of(shape: std::sync::Arc<TerrainShape>, open: &[u32]) -> Self {
+        let fingerprint = open.iter().fold(shape.fingerprint, |all, index| (all.rotate_left(17) ^ (u64::from(*index) + 1)).wrapping_mul(0x9e37_79b9_7f4a_7c15));
+        Self { shape, open: open.to_vec(), fingerprint }
+    }
+
+    pub(crate) fn hits(&self, from: SimVec2, to: SimVec2, radius: Fixed64) -> bool { self.shape.hits(from, to, radius, &self.open) }
 
     /// The match's terrain index, built once per distinct terrain (E187 §5.6): callers that only
     /// hold `BlockedRegions` share it instead of rebuilding it on every query.
     pub(crate) fn cached(regions: &BlockedRegions) -> std::sync::Arc<TerrainIndex> {
         if let Some(held) = HELD_TERRAIN.with(|held| held.borrow().iter().rev()
-            .find(|(address, _)| *address == std::ptr::from_ref(regions) as usize).map(|(_, index)| index.clone())) {
+            .find(|row| row.address == std::ptr::from_ref(regions) as usize).map(|row| row.index.clone())) {
             return held;
         }
+        if !regions.open().is_empty() {
+            let held = HELD_TERRAIN.with(|held| held.borrow().iter().rev().find(|row| row.regions.same_rows(regions) && row.regions.open().is_empty())
+                .map(|row| row.index.shape.clone()));
+            let shape = held.unwrap_or_else(|| Self::cached(&regions.closed()).shape.clone());
+            return std::sync::Arc::new(Self::of(shape, regions.open()));
+        }
         thread_local! {
-            /// Oldest first; a few, because a unit inside a blocker asks about a terrain of its own.
+            /// Oldest first.
             static CACHE: std::cell::RefCell<Vec<(BlockedRegions, std::sync::Arc<TerrainIndex>)>> = const { std::cell::RefCell::new(Vec::new()) };
         }
         // Reused only for bit-identical points (the exact geometry the index was built from): the very
@@ -655,12 +681,21 @@ impl TerrainIndex {
                 *known = regions.clone();
                 return index.clone();
             }
-            let shape = regions.clone();
-            let _lap = crate::runtime::span_probe::tally("nav.index");
-            let index = std::sync::Arc::new(TerrainIndex::new(regions));
+            // One thread builds it, the others take it.
+            static BUILT: std::sync::Mutex<Vec<(BlockedRegions, std::sync::Arc<TerrainIndex>)>> = std::sync::Mutex::new(Vec::new());
+            let mut built = BUILT.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
+            let known = built.iter().rev().find(|(known, _)| known.same(regions)).or_else(|| built.iter().rev().find(|(known, _)| equal(known))).map(|(_, index)| index.clone());
+            let index = known.unwrap_or_else(|| {
+                let _lap = crate::runtime::span_probe::tally("nav.index");
+                let index = std::sync::Arc::new(TerrainIndex::new(regions));
+                if built.len() >= 8 { built.remove(0); }
+                built.push((regions.clone(), index.clone()));
+                index
+            });
+            drop(built);
             let mut cache = cache.borrow_mut();
             if cache.len() >= 4 { cache.remove(0); }
-            cache.push((shape, index.clone()));
+            cache.push((regions.clone(), index.clone()));
             index
         })
     }
@@ -675,13 +710,15 @@ impl TerrainIndex {
     /// The same on another thread, with the index somebody already found for these very `regions`:
     /// every worker of a parallel section would compare all the points for itself.
     pub(crate) fn hold_as(regions: &BlockedRegions, index: std::sync::Arc<TerrainIndex>) -> HeldTerrain<'_> {
-        HELD_TERRAIN.with(|held| held.borrow_mut().push((std::ptr::from_ref(regions) as usize, index)));
+        HELD_TERRAIN.with(|held| held.borrow_mut().push(HeldRow { address: std::ptr::from_ref(regions) as usize, regions: regions.clone(), index }));
         HeldTerrain { _regions: regions, _thread: std::marker::PhantomData }
     }
 }
 
+struct HeldRow { address: usize, regions: BlockedRegions, index: std::sync::Arc<TerrainIndex> }
+
 thread_local! {
-    static HELD_TERRAIN: std::cell::RefCell<Vec<(usize, std::sync::Arc<TerrainIndex>)>> = const { std::cell::RefCell::new(Vec::new()) };
+    static HELD_TERRAIN: std::cell::RefCell<Vec<HeldRow>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
 /// See [`TerrainIndex::hold`].
@@ -693,7 +730,7 @@ impl Drop for HeldTerrain<'_> {
         let address = std::ptr::from_ref(self._regions) as usize;
         HELD_TERRAIN.with(|held| {
             let mut held = held.borrow_mut();
-            if let Some(at) = held.iter().rposition(|(row, _)| *row == address) { held.remove(at); }
+            if let Some(at) = held.iter().rposition(|row| row.address == address) { held.remove(at); }
         });
     }
 }
@@ -785,6 +822,20 @@ impl NavGrid {
 impl NavMemo {
     const MAX_ENTRIES: usize = 2_000_000;
     const MAX_SEARCHES: usize = 100_000;
+    /// Memos a thread keeps: units inside blockers each ask about a terrain with those open.
+    const TERRAINS: usize = 24;
+
+    /// The memo of this terrain among `memos`, the one asked last at the end; the one not asked for longest makes room.
+    fn of<'a>(memos: &'a mut Vec<Self>, terrain: &TerrainIndex) -> &'a mut Self {
+        let memo = match memos.iter().rposition(|memo| memo.fingerprint == Some(terrain.fingerprint)) {
+            Some(at) if at + 1 == memos.len() => return memos.last_mut().unwrap(),
+            Some(at) => memos.remove(at),
+            None if memos.len() >= Self::TERRAINS => memos.remove(0),
+            None => Self::default(),
+        };
+        memos.push(memo);
+        memos.last_mut().unwrap()
+    }
 
     fn sync(&mut self, terrain: &TerrainIndex) {
         if self.fingerprint != Some(terrain.fingerprint) || self.grids.len() > NavGrid::KEPT || self.cells.len() + self.edges.len() > Self::MAX_ENTRIES {
@@ -801,9 +852,11 @@ impl NavMemo {
         }
     }
 
+    /// The grid of the whole terrain. What it calls clear is clear with some of it open as well; what it
+    /// calls blocked then has to be tested.
     fn grid(&mut self, terrain: &TerrainIndex, radius: Fixed64) -> &std::sync::Arc<NavGrid> {
         let at = self.grids.iter().position(|(held, _)| *held == radius.raw()).unwrap_or_else(|| {
-            self.grids.push((radius.raw(), NavGrid::shared(terrain.fingerprint, radius.raw())));
+            self.grids.push((radius.raw(), NavGrid::shared(terrain.shape.fingerprint, radius.raw())));
             self.grids.len() - 1
         });
         &self.grids[at].1
@@ -811,7 +864,8 @@ impl NavMemo {
 
     fn cell_blocked(&mut self, terrain: &TerrainIndex, radius: Fixed64, key: GridKey) -> bool {
         if let Some(word) = self.grid(terrain, radius).word(key) {
-            return NavGrid::answer(word, 1, 2, || terrain.hits(grid_pos(key), grid_pos(key), radius));
+            let blocked = NavGrid::answer(word, 1, 2, || terrain.shape.hits(grid_pos(key), grid_pos(key), radius, &[]));
+            if !blocked || terrain.open.is_empty() { return blocked; }
         }
         *self.cells.entry((radius.raw(), key))
             .or_insert_with(|| terrain.hits(grid_pos(key), grid_pos(key), radius))
@@ -827,7 +881,8 @@ impl NavMemo {
             return true;
         }
         if let Some(word) = self.grid(terrain, radius).word(from) {
-            return NavGrid::answer(word, 1 << (8 + side), 1 << (16 + side), || terrain.hits(grid_pos(from), grid_pos(to), radius));
+            let blocked = NavGrid::answer(word, 1 << (8 + side), 1 << (16 + side), || terrain.shape.hits(grid_pos(from), grid_pos(to), radius, &[]));
+            if !blocked || terrain.open.is_empty() { return blocked; }
         }
         *self.edges.entry((radius.raw(), from, to))
             .or_insert_with(|| terrain.hits(grid_pos(from), grid_pos(to), radius))
@@ -866,10 +921,10 @@ pub(crate) fn static_next_waypoint(
 ) -> Option<SimVec2> {
     let regions = &*super::super::unit_blockers::open_around(regions, from, radius);
     // The shared index and memo (E187 §5.6): both only cache public terrain answers.
-    thread_local! { static MEMO: std::cell::RefCell<NavMemo> = std::cell::RefCell::new(NavMemo::default()); }
+    thread_local! { static MEMOS: std::cell::RefCell<Vec<NavMemo>> = const { std::cell::RefCell::new(Vec::new()) }; }
     let terrain = TerrainIndex::cached(regions);
-    MEMO.with(|memo| match memo.try_borrow_mut() {
-        Ok(mut memo) => static_next_waypoint_with(from, target, radius, &terrain, &mut memo),
+    MEMOS.with(|memos| match memos.try_borrow_mut() {
+        Ok(mut memos) => static_next_waypoint_with(from, target, radius, &terrain, NavMemo::of(&mut memos, &terrain)),
         Err(_) => static_next_waypoint_with(from, target, radius, &terrain, &mut NavMemo::default()),
     })
 }
@@ -896,9 +951,9 @@ pub(crate) fn static_travel_reachable(
     if (goal.x - start.x).abs() > MAX_PATH_GRID_SPAN || (goal.y - start.y).abs() > MAX_PATH_GRID_SPAN {
         return !terrain.hits(target, target, radius);
     }
-    thread_local! { static MEMO: std::cell::RefCell<NavMemo> = std::cell::RefCell::new(NavMemo::default()); }
-    MEMO.with(|memo| match memo.try_borrow_mut() {
-        Ok(mut memo) => static_next_waypoint_within(from, target, radius, &terrain, &mut memo, TRAVEL_GRID_MARGIN),
+    thread_local! { static MEMOS: std::cell::RefCell<Vec<NavMemo>> = const { std::cell::RefCell::new(Vec::new()) }; }
+    MEMOS.with(|memos| match memos.try_borrow_mut() {
+        Ok(mut memos) => static_next_waypoint_within(from, target, radius, &terrain, NavMemo::of(&mut memos, &terrain), TRAVEL_GRID_MARGIN),
         Err(_) => static_next_waypoint_within(from, target, radius, &terrain, &mut NavMemo::default(), TRAVEL_GRID_MARGIN),
     }).is_some()
 }
@@ -980,6 +1035,8 @@ fn static_next_waypoint_within(
         }
         // Edges touching the exact start or target position stay live.
         let (closed, clear) = if cur == start { (0, 0) } else { grid.known_sides(cur) };
+        // A side the whole terrain closes may be open here.
+        let closed = if terrain.open.is_empty() { closed } else { 0 };
         for (side, next) in neighbors(cur).into_iter().enumerate() {
             if closed >> side & 1 != 0 && next != goal { continue; }
             if next.x < min_x || next.x > max_x || next.y < min_y || next.y > max_y {
@@ -1079,6 +1136,8 @@ pub(crate) fn static_nearest_reachable(
         let here = distance(cur);
         if here < best.0 { best = (here, cur); }
         let (closed, clear) = if cur == start { (0, 0) } else { grid.known_sides(cur) };
+        // A side the whole terrain closes may be open here.
+        let closed = if terrain.open.is_empty() { closed } else { 0 };
         for (side, next) in neighbors(cur).into_iter().enumerate() {
             if closed >> side & 1 != 0 { continue; }
             if next.x < min_x || next.x > max_x || next.y < min_y || next.y > max_y { continue; }

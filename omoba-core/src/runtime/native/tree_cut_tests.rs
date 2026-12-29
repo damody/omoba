@@ -23,7 +23,7 @@ fn fixture(id: &str) -> World {
 fn request_cut(world: &mut World, at: Vec2, radius: i32) {
     let target = world.create_entity().build();
     world.write_resource::<Vec<Outcome>>().push(Outcome::AddBuff { target, buff_id: BUFF.into(), duration: Fixed64::ONE,
-        payload: payload(at, Fixed64::from_i32(radius)) });
+        payload: payload(at, Fixed64::from_i32(radius)).into() });
     process_outcomes(world, &mut RuntimeEventVecSink::default()).unwrap();
     assert!(!world.read_resource::<crate::runtime::BuffStore>().has(target, BUFF), "never stored as a buff");
 }
@@ -194,7 +194,7 @@ fn a_tree_target_snaps_to_one_standing_tree_that_falls_alone_and_regrows_on_requ
     // regrow_trees: every fallen tree is due at once.
     let caster = world.create_entity().build();
     world.write_resource::<Vec<Outcome>>().push(Outcome::AddBuff { target: caster, buff_id: BUFF.into(), duration: Fixed64::ONE,
-        payload: regrow_payload() });
+        payload: regrow_payload().into() });
     process_outcomes(&mut world, &mut RuntimeEventVecSink::default()).unwrap();
     begin_moba_match_tick(&mut world);
     assert!(world.read_resource::<MobaMatch>().trees.is_empty());

@@ -84,7 +84,8 @@ pub(crate) fn path_hits_regions(
     if regions.0.len() > TERRAIN_SCAN_LIMIT {
         return crate::tick::hero_command_tick::TerrainIndex::cached(regions).hits(from, to, radius);
     }
-    for region in &regions.0 {
+    for (at, region) in regions.0.iter().enumerate() {
+        if regions.open().contains(&(at as u32)) { continue; }
         if region.points.iter().any(|p| !p.x.is_finite() || !p.y.is_finite()) { return true; }
         // Legacy map/metadata floats are quantized at the static data boundary.
         // All subsequent geometry and radius comparisons use shared integer math.

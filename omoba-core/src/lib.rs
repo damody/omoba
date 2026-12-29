@@ -12,6 +12,8 @@ pub mod comp;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod config;
 #[cfg(not(target_arch = "wasm32"))]
+pub mod core_die;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod item;
 pub mod lockstep_timing;
 pub mod quant;

@@ -102,7 +102,7 @@ pub fn sync_when_rows(world: &World, now: Fixed64) {
         let stale: Vec<(String, serde_json::Value)> = buffs.iter_for(entity)
             .filter(|(_, entry)| entry.payload.get(WHEN_KEY).and_then(|row| row.get("at")).and_then(serde_json::Value::as_str) != Some(at))
             .filter(|(_, entry)| entry.payload.get(WHEN_KEY).is_some())
-            .map(|(id, entry)| (id.to_owned(), entry.payload.clone())).collect();
+            .map(|(id, entry)| (id.to_owned(), entry.payload.clone().into_value())).collect();
         for (id, payload) in stale {
             let serde_json::Value::Object(mut payload) = payload else { continue };
             if resolve_when(&mut payload, night) { buffs.rewrite_payload(entity, &id, serde_json::Value::Object(payload)); }
@@ -219,7 +219,7 @@ mod tests {
         let hero = world.read_resource::<crate::runtime::MobaMatch>().heroes.iter().find_map(|slot| slot.entity).unwrap();
         assert!(!is_night(&world));
         world.write_resource::<Vec<crate::comp::Outcome>>().push(crate::comp::Outcome::AddBuff { target: hero,
-            buff_id: TIME_OF_DAY_BUFF.into(), duration: Fixed64::ONE, payload: time_of_day_payload(true, Fixed64::from_i32(30)) });
+            buff_id: TIME_OF_DAY_BUFF.into(), duration: Fixed64::ONE, payload: time_of_day_payload(true, Fixed64::from_i32(30)).into() });
         let mut events = crate::runtime::native::events::RuntimeEventVecSink::default();
         crate::runtime::native::game_processor::process_outcomes(&mut world, &mut events).unwrap();
         assert!(is_night(&world));

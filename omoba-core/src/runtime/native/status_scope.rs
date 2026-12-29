@@ -29,7 +29,7 @@ pub struct KeptStatus { pub id: String, pub payload: Value, pub until: Option<Fi
 /// The kept-scope rows of `entity` at match time `now`, in buff id order.
 pub fn persisting(buffs: &BuffStore, entity: Entity, now: Fixed64) -> Vec<KeptStatus> {
     let mut rows: Vec<KeptStatus> = buffs.iter_for(entity).filter(|(_, entry)| kept(&entry.payload))
-        .map(|(id, entry)| KeptStatus { id: id.to_owned(), payload: entry.payload.clone(), body: entity,
+        .map(|(id, entry)| KeptStatus { id: id.to_owned(), payload: entry.payload.clone().into_value(), body: entity,
             until: (entry.remaining < NEVER).then(|| now + entry.remaining.max(Fixed64::ZERO)) })
         .collect();
     rows.sort_by(|a, b| a.id.cmp(&b.id));

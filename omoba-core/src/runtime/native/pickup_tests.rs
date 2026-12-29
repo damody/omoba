@@ -26,7 +26,7 @@ fn gold(world: &World, unit: Entity) -> i32 { world.read_storage::<Gold>().get(u
 
 /// The request as a script's `create_pickup` sends it, settled like any outcome.
 fn drop_pickup(world: &mut World, caster: Entity, spec: Spec) {
-    world.write_resource::<Vec<Outcome>>().push(Outcome::AddBuff { target: caster, buff_id: BUFF.into(), duration: Fixed64::ONE, payload: spec.payload() });
+    world.write_resource::<Vec<Outcome>>().push(Outcome::AddBuff { target: caster, buff_id: BUFF.into(), duration: Fixed64::ONE, payload: spec.payload().into() });
     process_outcomes(world, &mut RuntimeEventVecSink::default()).unwrap();
     assert!(!world.read_resource::<crate::runtime::BuffStore>().has(caster, BUFF), "never stored as a buff");
 }

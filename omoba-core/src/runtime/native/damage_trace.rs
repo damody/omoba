@@ -134,7 +134,7 @@ mod tests {
                 batch.push(Outcome::RawDamage { pos: omoba_sim::Vec2::ZERO, phys: Fixed64::from_i32(20), magi: Fixed64::from_i32(30),
                     real: Fixed64::ZERO, source, target, damage_profile: DamageProfile::NORMAL.bits(), origin: None });
                 batch.push(Outcome::AddBuff { target, buff_id: format!("e458_probe_{index}"), duration: Fixed64::from_i32(3),
-                    payload: serde_json::json!({}) });
+                    payload: serde_json::json!({}).into() });
             }
             world.write_resource::<Vec<Outcome>>().extend(batch);
             let mut events = crate::runtime::native::events::RuntimeEventVecSink::default();
@@ -171,7 +171,7 @@ mod tests {
                 batch.push(Outcome::RawDamage { pos: omoba_sim::Vec2::ZERO, phys: Fixed64::from_i32(20), magi: Fixed64::from_i32(30),
                     real: Fixed64::ZERO, source, target, damage_profile: DamageProfile::NORMAL.bits(), origin: None });
                 batch.push(Outcome::AddBuff { target, buff_id: format!("cue_probe_{index}"), duration: Fixed64::from_i32(3),
-                    payload: serde_json::json!({}) });
+                    payload: serde_json::json!({}).into() });
             }
             world.write_resource::<Vec<Outcome>>().extend(batch);
             let mut events = crate::runtime::native::events::RuntimeEventVecSink::default();

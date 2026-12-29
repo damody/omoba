@@ -819,11 +819,11 @@ pub fn settle_step(world: &mut World, projectile: Entity, from: Vec2, to: Vec2, 
         if let Some((reduction, duration)) = state.spec.slow {
             outcomes.push(Outcome::AddBuff { target: *target,
                 buff_id: omb_script_abi::buff_ids::generic_slow_buff_id(&state.spec.ability, caster), duration,
-                payload: json!({"move_speed_bonus": -reduction.raw(), "__aggregation_family": "generic_ability_slow"}) });
+                payload: json!({"move_speed_bonus": -reduction.raw(), "__aggregation_family": "generic_ability_slow"}).into() });
         }
         if let Some((control, duration)) = state.spec.control {
             outcomes.push(Outcome::AddBuff { target: *target, buff_id: control.as_str().to_owned(), duration,
-                payload: Value::Null });
+                payload: Value::Null.into() });
         }
         if let Some((rate, duration)) = state.spec.dot {
             // Same identity and payload as the declarative DoT, so stacking and
@@ -837,8 +837,8 @@ pub fn settle_step(world: &mut World, projectile: Entity, from: Vec2, to: Vec2, 
                         payload = crate::runtime::ability_runtime::periodic_damage::PeriodicDamageSpec::with_spell(payload);
                     }
                     match state.dot_interval {
-                        Some(interval) => crate::runtime::ability_runtime::periodic_damage::PeriodicDamageSpec::with_interval(payload, interval),
-                        None => payload,
+                        Some(interval) => crate::runtime::ability_runtime::periodic_damage::PeriodicDamageSpec::with_interval(payload, interval).into(),
+                        None => payload.into(),
                     }
                 } });
         }
@@ -846,7 +846,7 @@ pub fn settle_step(world: &mut World, projectile: Entity, from: Vec2, to: Vec2, 
             // Decided at hit settlement: the caster must still carry the rule buff.
             if world.read_resource::<crate::runtime::BuffStore>().has(state.owner, caster_buff) {
                 outcomes.push(Outcome::AddBuff { target: *target, buff_id: super::hit_stack::APPLY_BUFF.to_owned(),
-                    duration: Fixed64::ONE, payload: super::hit_stack::apply_payload(caster.id, caster.gen, caster_buff) });
+                    duration: Fixed64::ONE, payload: super::hit_stack::apply_payload(caster.id, caster.gen, caster_buff).into() });
             }
         }
         if let Some(template) = &state.on_hit {
@@ -860,7 +860,7 @@ pub fn settle_step(world: &mut World, projectile: Entity, from: Vec2, to: Vec2, 
                 unit: omb_script_abi::types::EntityHandle::INVALID, point: pos });
             let instance = template.instance.wrapping_mul(64).wrapping_add((state.hits.len() + ordinal) as u32);
             let spec = se::Spec { instance, args, ..template.clone() };
-            outcomes.push(Outcome::AddBuff { target: state.owner, buff_id: spec.buff_id(), duration: se::GRACE, payload: spec.payload() });
+            outcomes.push(Outcome::AddBuff { target: state.owner, buff_id: spec.buff_id(), duration: se::GRACE, payload: spec.payload().into() });
         }
         if let Some((multiplier, duration)) = state.healing_reduction {
             // BuffStore merges it (and keeps it off a magic-immune unit) like every other grant.
@@ -871,7 +871,7 @@ pub fn settle_step(world: &mut World, projectile: Entity, from: Vec2, to: Vec2, 
             let spec = super::forced_motion::Spec { to: None, source_id: state.owner.id(), source_generation: state.owner.gen().id() as u32,
                 mode, distance, cast_range: Fixed64::from_i32(10_000) };
             outcomes.push(Outcome::AddBuff { target: *target, buff_id: super::forced_motion::BUFF.to_owned(), duration,
-                payload: spec.payload() });
+                payload: spec.payload().into() });
         }
         emit_fact(world, projectile, ordinal as u32 + 1, crate::runtime::FactKind::ProjectileImpact,
             crate::runtime::ObservableFact::ProjectileImpact { target: crate::runtime::canonical_entity_id(*target) });
@@ -920,7 +920,7 @@ pub fn settle_step(world: &mut World, projectile: Entity, from: Vec2, to: Vec2, 
                 unit: omb_script_abi::types::EntityHandle::INVALID, point: end_pos });
             let spec = se::Spec { instance: template.instance.wrapping_mul(64).wrapping_add(63), args, ..template.clone() };
             let dt = world.read_resource::<crate::comp::DeltaTime>().0;
-            outcomes.push(Outcome::AddBuff { target: state.owner, buff_id: spec.buff_id(), duration: se::GRACE + dt, payload: spec.payload() });
+            outcomes.push(Outcome::AddBuff { target: state.owner, buff_id: spec.buff_id(), duration: se::GRACE + dt, payload: spec.payload().into() });
         }
         if let Some(pos) = world.write_storage::<Pos>().get_mut(projectile) { pos.0 = end_pos; }
         emit_fact(world, projectile, hits.len() as u32 + 1, crate::runtime::FactKind::Projectile,

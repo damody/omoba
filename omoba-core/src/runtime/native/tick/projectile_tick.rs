@@ -459,7 +459,7 @@ fn create_projectile_damage(
             target,
             buff_id: "slow".to_string(),
             duration: proj.slow_duration,
-            payload: serde_json::Value::Object(payload),
+            payload: serde_json::Value::Object(payload).into(),
         });
     }
 
@@ -469,7 +469,7 @@ fn create_projectile_damage(
             target,
             buff_id: BuffId::Stun.as_str().to_string(),
             duration: proj.stun_duration,
-            payload: serde_json::Value::Null,
+            payload: serde_json::Value::Null.into(),
         });
     }
 }

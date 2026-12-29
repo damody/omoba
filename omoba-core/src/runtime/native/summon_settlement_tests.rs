@@ -94,7 +94,7 @@ fn an_item_use_commits_its_summon_before_the_effects_on_it_and_a_refused_use_rel
             refund: crate::comp::ItemRefund::default(),
             outcomes: vec![Outcome::SpawnSummoned { entity, pos: at, unit_id: "dummy".into(), owner: hero, faction: faction.clone(),
                 player_owner: Some(pid), duration: Fixed64::from_i32(5) },
-                Outcome::AddBuff { target: entity, buff_id: "fire_field".into(), duration: Fixed64::from_i32(5), payload: serde_json::Value::Null }] })
+                Outcome::AddBuff { target: entity, buff_id: "fire_field".into(), duration: Fixed64::from_i32(5), payload: serde_json::Value::Null.into() }] })
     };
     let (summon, used) = transaction(&world);
     world.write_resource::<Vec<Outcome>>().push(used);

@@ -251,7 +251,14 @@ impl ObserverValidationWorker {
             );
             let handle = thread::Builder::new()
                 .name(format!("team-replica-{team_id}"))
-                .spawn(move || run_team_worker(team_id, rx, mm, cp, met, gp))
+                .spawn(move || {
+                    // One thread each, this one: they share the match's cores, and many hands on a small
+                    // step would only push the tick's own threads aside.
+                    match rayon::ThreadPoolBuilder::new().num_threads(1).use_current_thread().build() {
+                        Ok(pool) => run_team_worker(team_id, rx, mm, cp, met, gp, Arc::new(pool)),
+                        Err(error) => log::error!("team-replica-{team_id}: no thread pool: {error}"),
+                    }
+                })
                 .expect("team worker spawn");
             workers.push(TeamWorkerHandle {
                 team_id,
@@ -315,6 +322,7 @@ fn run_team_worker(
     checkpoint_tx: Sender<ObserverCheckpointReport>,
     metrics: Arc<ObserverValidationMetrics>,
     gaps: Arc<Mutex<Vec<CoverageGap>>>,
+    pool: Arc<rayon::ThreadPool>,
 ) {
     let mut runtime = None;
     let mut stepper: Option<SpecsDisclosedWorldStepper> = None;
@@ -359,11 +367,15 @@ fn run_team_worker(
                     // A session bootstrap is a complete lockstep boundary.
                     // Reusing a prior stepper would retain script/dispatcher
                     // state that a newly joined external runtime never had.
-                    let mut created = SpecsDisclosedWorldStepper::from_start(
-                        &start,
-                        allow,
-                        crate::runtime::secure_replica_resource_allowlist(),
-                    );
+                    let mut created = crate::runtime::filtered_specs::ReplicaEnvironment::from_env()
+                        .and_then(|environment| SpecsDisclosedWorldStepper::open_on(
+                            &start,
+                            allow,
+                            crate::runtime::secure_replica_resource_allowlist(),
+                            &environment,
+                            pool.clone(),
+                        ))
+                        .unwrap_or_else(|error| panic!("{error}"));
                     let specs_result = created.bootstrap_membership(next.world()).map(|_| created);
                     let Ok(specs) = specs_result else {
                         record_gap(&gaps, &metrics, team_id, 0);

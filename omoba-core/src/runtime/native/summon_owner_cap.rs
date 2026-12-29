@@ -227,7 +227,7 @@ mod tests {
         let oldest = summon(&mut w, owner, "saika_gunner", 1);
         let newest = summon(&mut w, owner, "saika_gunner", 2);
         w.write_resource::<Vec<Outcome>>().push(Outcome::AddBuff { target: owner, buff_id: LIMIT_BUFF.into(),
-            duration: Fixed64::ONE, payload: limit_payload("saika_gunner", 1) });
+            duration: Fixed64::ONE, payload: limit_payload("saika_gunner", 1).into() });
         process_outcomes(&mut w, &mut RuntimeEventVecSink::default()).unwrap();
         assert!(w.read_resource::<Vec<Outcome>>().iter().any(|o| matches!(o, Outcome::EntityRemoved { entity } if *entity == oldest)));
         process_outcomes(&mut w, &mut RuntimeEventVecSink::default()).unwrap();

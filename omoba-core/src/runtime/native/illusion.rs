@@ -228,11 +228,11 @@ fn copied_rows(registry: &super::dispel::Registry, buffs: &BuffStore, of: Entity
             entry.payload.get(DURATION_KEY).and_then(Value::as_i64).map_or(entry.remaining, Fixed64::from_raw)
         } else { entry.remaining };
         let key = if statuses.illusion_caster { registry.recast_key(id, from, to) } else { id.to_owned() };
-        rows.push((key, left, if statuses.illusion_caster { recast(&entry.payload, to) } else { entry.payload.clone() }));
+        rows.push((key, left, if statuses.illusion_caster { recast(&entry.payload, to) } else { entry.payload.clone().into_value() }));
         // The controls this status holds, for its time.
         if control_row.is_some() {
             for state in super::dispel::control_states(&entry.payload) {
-                let payload = buffs.get(of, &state).map_or(Value::Null, |entry| entry.payload.clone());
+                let payload = buffs.get(of, &state).map_or(Value::Null, |entry| entry.payload.clone().into_value());
                 rows.push((state, left, payload));
             }
         }

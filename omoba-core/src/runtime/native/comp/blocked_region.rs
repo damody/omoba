@@ -28,26 +28,43 @@ pub struct BlockedRegion {
 pub struct BlockedRegions(pub RegionList);
 
 impl BlockedRegions {
-    pub fn new(regions: Vec<BlockedRegion>) -> Self { Self(RegionList(std::sync::Arc::new(regions))) }
-    pub fn same(&self, other: &Self) -> bool { std::sync::Arc::ptr_eq(&self.0.0, &other.0.0) }
+    pub fn new(regions: Vec<BlockedRegion>) -> Self { Self(RegionList { rows: std::sync::Arc::new(regions), open: Vec::new() }) }
+    pub fn same(&self, other: &Self) -> bool { self.same_rows(other) && self.0.open == other.0.open }
+    /// The same list, whatever of it is open.
+    pub fn same_rows(&self, other: &Self) -> bool { std::sync::Arc::ptr_eq(&self.0.rows, &other.0.rows) }
+    /// The same list with some of its rows open: they stop nobody (`unit_blockers::open_around`).
+    /// Reading the list still shows them; whoever tests against it asks [`Self::open`].
+    pub fn opened(&self, mut open: Vec<u32>) -> Self {
+        open.extend(&self.0.open);
+        open.sort_unstable();
+        open.dedup();
+        Self(RegionList { rows: self.0.rows.clone(), open })
+    }
+    /// The rows that stop nobody, ascending.
+    pub fn open(&self) -> &[u32] { &self.0.open }
+    /// The list with every row counting.
+    pub fn closed(&self) -> Self { Self(RegionList { rows: self.0.rows.clone(), open: Vec::new() }) }
 }
 
 #[derive(Default, Debug, Clone)]
-pub struct RegionList(std::sync::Arc<Vec<BlockedRegion>>);
+pub struct RegionList { rows: std::sync::Arc<Vec<BlockedRegion>>, open: Vec<u32> }
 
 impl std::ops::Deref for RegionList {
     type Target = Vec<BlockedRegion>;
-    fn deref(&self) -> &Vec<BlockedRegion> { &self.0 }
+    fn deref(&self) -> &Vec<BlockedRegion> { &self.rows }
 }
 
 impl std::ops::DerefMut for RegionList {
-    fn deref_mut(&mut self) -> &mut Vec<BlockedRegion> { std::sync::Arc::make_mut(&mut self.0) }
+    fn deref_mut(&mut self) -> &mut Vec<BlockedRegion> {
+        debug_assert!(self.open.is_empty(), "the numbers of the open rows would no longer fit");
+        std::sync::Arc::make_mut(&mut self.rows)
+    }
 }
 
 impl<'a> IntoIterator for &'a RegionList {
     type Item = &'a BlockedRegion;
     type IntoIter = std::slice::Iter<'a, BlockedRegion>;
-    fn into_iter(self) -> Self::IntoIter { self.0.iter() }
+    fn into_iter(self) -> Self::IntoIter { self.rows.iter() }
 }
 
 /// Marker component：標示該 entity 是 region 填充出的 blocker。

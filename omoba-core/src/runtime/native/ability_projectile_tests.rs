@@ -38,7 +38,7 @@ fn settle(w: &mut World) { crate::runtime::process_outcomes(w, &mut crate::runti
 
 fn cast(w: &mut World, caster: Entity, spec: &Spec) {
     w.write_resource::<Vec<Outcome>>().push(Outcome::AddBuff { target: caster, buff_id: BUFF.into(),
-        duration: spec.lifetime, payload: spec.payload() });
+        duration: spec.lifetime, payload: spec.payload().into() });
     settle(w);
 }
 
@@ -463,7 +463,7 @@ fn retarget_on_loss_locks_the_nearest_live_hostile_or_expires() {
 
 fn cast_bounce(w: &mut World, caster: Entity, spec: &Spec, hits: u16, radius: i32) {
     w.write_resource::<Vec<Outcome>>().push(Outcome::AddBuff { target: caster, buff_id: BUFF.into(),
-        duration: spec.lifetime, payload: with_bounce(spec.payload(), hits, Fixed64::from_i32(radius)) });
+        duration: spec.lifetime, payload: with_bounce(spec.payload(), hits, Fixed64::from_i32(radius)).into() });
     settle(w);
 }
 
@@ -507,13 +507,13 @@ fn bounce_chain_ends_early_without_another_unit_and_rejects_bad_rows() {
 
 fn cast_payload(w: &mut World, caster: Entity, spec: &Spec, payload: Value) {
     assert!(Spec::from_payload(BUFF, spec.lifetime, &payload).is_some(), "admitted envelope: {payload}");
-    w.write_resource::<Vec<Outcome>>().push(Outcome::AddBuff { target: caster, buff_id: BUFF.into(), duration: spec.lifetime, payload });
+    w.write_resource::<Vec<Outcome>>().push(Outcome::AddBuff { target: caster, buff_id: BUFF.into(), duration: spec.lifetime, payload: payload.into() });
     settle(w);
 }
 
 fn request_dodge(w: &mut World, unit: Entity) {
     w.write_resource::<Vec<Outcome>>().push(Outcome::AddBuff { target: unit, buff_id: DODGE_BUFF.into(), duration: Fixed64::ONE,
-        payload: dodge_payload(unit.id(), unit.gen().id() as u32) });
+        payload: dodge_payload(unit.id(), unit.gen().id() as u32).into() });
     settle(w);
 }
 
@@ -534,12 +534,12 @@ fn dodge_retires_only_dodgeable_homing_flights_on_the_dodger_without_damage() {
     assert_eq!(live(&w), 4);
     // An enemy's dodge request for the dodger is refused (the sender's side only, E557).
     w.write_resource::<Vec<Outcome>>().push(Outcome::AddBuff { target: dodger, buff_id: DODGE_BUFF.into(), duration: Fixed64::ONE,
-        payload: dodge_payload(caster.id(), caster.gen().id() as u32) });
+        payload: dodge_payload(caster.id(), caster.gen().id() as u32).into() });
     settle(&mut w);
     assert_eq!(live(&w), 4);
     // `dodge_projectiles.of`: the dodger dodges for an ally, whose dodgeable flight retires.
     w.write_resource::<Vec<Outcome>>().push(Outcome::AddBuff { target: other, buff_id: DODGE_BUFF.into(), duration: Fixed64::ONE,
-        payload: dodge_payload(dodger.id(), dodger.gen().id() as u32) });
+        payload: dodge_payload(dodger.id(), dodger.gen().id() as u32).into() });
     settle(&mut w);
     assert_eq!(live(&w), 3);
     request_dodge(&mut w, dodger);
@@ -680,7 +680,7 @@ fn launch_delay_waits_at_the_launch_point_then_flies_the_same_line() {
     let delayed = with_delay(spec.payload(), Fixed64::from_raw(102));
     assert_eq!(delay_of(&delayed), Fixed64::from_raw(102));
     assert_eq!(Spec::from_payload(BUFF, spec.lifetime, &delayed), Some(spec.clone()), "delay is an optional row");
-    w.write_resource::<Vec<Outcome>>().push(Outcome::AddBuff { target: caster, buff_id: BUFF.into(), duration: spec.lifetime, payload: delayed });
+    w.write_resource::<Vec<Outcome>>().push(Outcome::AddBuff { target: caster, buff_id: BUFF.into(), duration: spec.lifetime, payload: delayed.into() });
     settle(&mut w);
     // The caster moving away afterwards does not move the waiting shot.
     w.write_storage::<Pos>().get_mut(caster).unwrap().0 = at(0, 500);

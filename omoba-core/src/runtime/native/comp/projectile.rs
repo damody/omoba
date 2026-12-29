@@ -95,7 +95,7 @@ pub struct ProjectileScriptSource {
     pub faction: Option<super::Faction>,
     pub tower: Option<super::Tower>,
     pub building: bool,
-    pub buffs: Vec<(String, Fixed64, serde_json::Value)>,
+    pub buffs: Vec<(String, Fixed64, crate::runtime::ability_runtime::payload::Payload)>,
     #[serde(default)]
     pub ability_levels: Vec<(String,u8)>,
 }

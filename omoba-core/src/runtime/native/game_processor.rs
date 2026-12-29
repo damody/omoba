@@ -2524,12 +2524,38 @@ pub(crate) fn entity_visible_to_team_in(world: &World, state: Option<&crate::run
 pub(crate) struct TeamSight<'a> {
     world: &'a World,
     team: u32,
-    eyes: std::cell::OnceCell<Vec<(Entity, omoba_sim::Vec2, VisionSource)>>,
+    eyes: std::cell::OnceCell<TeamEyes>,
     occluders: std::cell::OnceCell<crate::runtime::comp::vision_occluder::IndexedVisionOccluders>,
+}
+
+/// The eyes of a team from west to east, and how far the farthest sees.
+struct TeamEyes { rows: Vec<(Entity, omoba_sim::Vec2, VisionSource)>, reach: Fixed64 }
+
+impl TeamEyes {
+    fn of(mut rows: Vec<(Entity, omoba_sim::Vec2, VisionSource)>) -> Self {
+        rows.sort_by_key(|(entity, pos, _)| (pos.x, entity.id()));
+        let reach = rows.iter().map(|(_, _, source)| source.radius).max().unwrap_or(Fixed64::ZERO).max(Fixed64::ZERO);
+        Self { rows, reach }
+    }
+    /// Those that may be near enough to see `at`.
+    fn about(&self, at: omoba_sim::Vec2) -> &[(Entity, omoba_sim::Vec2, VisionSource)] {
+        let from = self.rows.partition_point(|(_, pos, _)| pos.x < at.x - self.reach);
+        let rows = &self.rows[from..];
+        &rows[..rows.partition_point(|(_, pos, _)| pos.x <= at.x + self.reach)]
+    }
 }
 
 impl<'a> TeamSight<'a> {
     pub(crate) fn new(world: &'a World, team: u32) -> Self { Self { world, team, eyes: Default::default(), occluders: Default::default() } }
+
+    /// What the team sees through those of these units that are its eyes.
+    pub(crate) fn through(world: &'a World, team: u32, units: impl Iterator<Item = Entity>) -> Self {
+        let sight = Self::new(world, team);
+        let (sources, positions) = (world.read_storage::<VisionSource>(), world.read_storage::<Pos>());
+        let eyes = units.filter_map(|unit| Some((unit, positions.get(unit)?.0, sources.get(unit).filter(|source| source.team == team).copied()?))).collect();
+        let _ = sight.eyes.set(TeamEyes::of(eyes));
+        sight
+    }
 
     /// [`item_entity_visible_to_team`].
     pub(crate) fn sees_now(&self, target: Entity) -> bool {
@@ -2564,7 +2590,15 @@ impl<'a> TeamSight<'a> {
     if scope_kind == ReplicationScopeKind::OwnerTeam && owner_team == Some(viewer_team) {
         return true;
     }
-    let (target_pos, origins) = {
+    let occluders = self.occluders.get_or_init(|| world.try_fetch::<VisionOccluderSet>().map(|set| set.committed()).unwrap_or_default());
+    let brushes = world.try_fetch::<crate::runtime::brush_vision::BrushVisionRegions>();
+    let brush_revealed=override_kind==Some(VisibilityOverrideKind::RevealBrush)
+        || state.is_some_and(|state|
+            state.brush_reveal_teams(target).any(|team|team==viewer_team)
+                && world.read_storage::<CProperty>().get(target).is_some_and(|p|p.hp>Fixed64::ZERO));
+    // A team never loses its own units to high ground.
+    let high_ground = world.try_fetch::<crate::runtime::comp::vision_occluder::HighGround>()
+        .filter(|_| team != viewer_team).map_or_else(Default::default, |ground| *ground);
         let positions = world.read_storage::<Pos>();
         let Some(target_pos) = positions.get(target).map(|pos| pos.0) else { return false; };
         let profile = world.read_storage::<StealthProfile>().get(target).map(|profile| profile.stealth_level).unwrap_or(0);
@@ -2577,40 +2611,22 @@ impl<'a> TeamSight<'a> {
         let eyes = self.eyes.get_or_init(|| {
             let sources = world.read_storage::<VisionSource>();
             let entities = world.entities();
-            (&entities, &positions, &sources).join().filter(|(_, _, source)| source.team == viewer_team)
-                .map(|(entity, pos, source)| (entity, pos.0, *source)).collect()
+            TeamEyes::of((&entities, &positions, &sources).join().filter(|(_, _, source)| source.team == viewer_team)
+                .map(|(entity, pos, source)| (entity, pos.0, *source)).collect())
         });
-        // Each origin with whether it sees up to high ground (flyers and reveal zones; same rule as Wave B).
-        let mut origins: Vec<(omoba_sim::Vec2, bool)> = eyes.iter().filter_map(|&(entity, pos, source)| {
-            if source.detection_level < stealth {
-                return None;
-            }
-            let delta = target_pos - pos;
-            (delta.length_squared() <= source.radius * source.radius)
-                .then(|| (pos, buffs.as_ref().is_some_and(|buffs| super::rules::world::flying_sight(buffs, entity))))
-        }).collect();
-        if provided { origins.push((target_pos, true)); }
-        // True-sight zones detect every stealth level (same rule as Wave B).
-        if let Some(zones) = world.try_fetch::<super::reveal_zone::RevealZones>() {
-            origins.extend(zones.sources().filter(|(_, zone)| zone.team == viewer_team && zone.detection_level >= stealth
-                && (target_pos - zone.center).length_squared() <= zone.radius * zone.radius).map(|(_, zone)| (zone.center, true)));
-        }
-        (target_pos, origins)
-    };
-    let occluders = self.occluders.get_or_init(|| world.try_fetch::<VisionOccluderSet>().map(|set| set.committed()).unwrap_or_default());
-    let brushes = world.try_fetch::<crate::runtime::brush_vision::BrushVisionRegions>();
-    let brush_revealed=override_kind==Some(VisibilityOverrideKind::RevealBrush)
-        || state.is_some_and(|state|
-            state.brush_reveal_teams(target).any(|team|team==viewer_team)
-                && world.read_storage::<CProperty>().get(target).is_some_and(|p|p.hp>Fixed64::ZERO));
-    // A team never loses its own units to high ground.
-    let high_ground = world.try_fetch::<crate::runtime::comp::vision_occluder::HighGround>()
-        .filter(|_| team != viewer_team).map_or_else(Default::default, |ground| *ground);
-    origins.into_iter().any(|(origin, sees_high_ground)| {
+    // An origin and whether it sees up to high ground (flyers and reveal zones; same rule as Wave B).
+    let clear = |origin: omoba_sim::Vec2, sees_high_ground: bool| {
         (brush_revealed || brushes.as_ref().is_none_or(|regions| crate::runtime::brush_vision::brush_allows_vision(regions, origin, target_pos)))
             && (sees_high_ground || !high_ground.hides(origin, target_pos))
             && occluders.line_of_sight(origin, target_pos) == crate::runtime::comp::vision_occluder::LosResult::Clear
-    })
+    };
+    eyes.about(target_pos).iter().any(|&(entity, pos, source)| source.detection_level >= stealth
+            && (target_pos - pos).length_squared() <= source.radius * source.radius
+            && clear(pos, buffs.as_ref().is_some_and(|buffs| super::rules::world::flying_sight(buffs, entity))))
+        || (provided && clear(target_pos, true))
+        // True-sight zones detect every stealth level (same rule as Wave B).
+        || world.try_fetch::<super::reveal_zone::RevealZones>().is_some_and(|zones| zones.sources().any(|(_, zone)| zone.team == viewer_team
+            && zone.detection_level >= stealth && (target_pos - zone.center).length_squared() <= zone.radius * zone.radius && clear(zone.center, true)))
     }
 }
 
@@ -2825,7 +2841,7 @@ fn commit_targeted_item_use(
             if projectile.dodgeable {payload=flight::with_dodgeable(payload);}
             if projectile.vision>Fixed64::ZERO {payload=flight::with_vision(payload,projectile.vision);}
             if let Some(reduction)=healing_reduction {payload=flight::with_healing_reduction(payload,reduction.multiplier,reduction.duration);}
-            world.write_resource::<Vec<Outcome>>().push(Outcome::AddBuff {target:hero_entity,buff_id:flight::BUFF.to_owned(),duration:spec.lifetime,payload});
+            world.write_resource::<Vec<Outcome>>().push(Outcome::AddBuff {target:hero_entity,buff_id:flight::BUFF.to_owned(),duration:spec.lifetime,payload: payload.into()});
             continue;
         }
         let hit = match active { ActiveEffect::UnitHex {hit,..} | ActiveEffect::PointNova {hit,..} => *hit, _ => Default::default() };
@@ -2878,7 +2894,7 @@ fn commit_targeted_item_use(
     if let (ActiveEffect::PointNova { hit: ItemHit { vision: Some((radius, duration)), .. }, .. }, Some(point)) = (active, target_pos) {
         if let Some(payload) = super::reveal_zone::sight_payload(hero_entity.id(), hero_entity.gen().id() as u32, point, *radius, false, None) {
             world.write_resource::<Vec<Outcome>>().push(Outcome::AddBuff { target: hero_entity,
-                buff_id: super::reveal_zone::BUFF.to_owned(), duration: *duration, payload });
+                buff_id: super::reveal_zone::BUFF.to_owned(), duration: *duration, payload: payload.into() });
         }
     }
     {
@@ -3525,6 +3541,22 @@ pub fn process_outcomes(
     // The units whose statuses already heard their death this batch (scripting::owner_death).
     let mut death_heard: Vec<Entity> = Vec::new();
     while let Some(outcome) = pending.pop_front() {
+        // An aura gives a crowd plain rows, one after another: they all go in at once.
+        if matches!(&outcome, Outcome::AddBuff {buff_id, payload, ..} if plain_buff(buff_id, payload))
+            && damage_tag.is_none() && instant_hit.is_none() && damage_credit.is_none() && !credit_set {
+            let _lap = crate::runtime::span_probe::tally("AddBuff*");
+            let mut guard = world.try_fetch_mut::<crate::runtime::vitals_guard::VitalsGuard>();
+            let mut buffs = world.write_resource::<BuffStore>();
+            let mut first = Some(outcome);
+            buffs.add_all(std::iter::from_fn(|| {
+                let next = first.take().or_else(|| pending.pop_front_if(|next| matches!(next, Outcome::AddBuff {buff_id, payload, ..} if plain_buff(buff_id, payload))))?;
+                let Outcome::AddBuff {target, buff_id, duration, payload} = next else { unreachable!("only rows are taken") };
+                next_ordinal += 1;
+                if let Some(guard) = &mut guard { guard.touched(target, "AddBuff"); }
+                Some((target, buff_id, duration, payload))
+            }));
+            continue;
+        }
         let _lap = crate::runtime::span_probe::tally(outcome_kind(&outcome));
         // A tag only belongs to the outcome right after it.
         let tag_now = damage_tag.take();
@@ -4510,36 +4542,7 @@ fn observable_fact_from_outcome(
                 radius_mm: radius.raw().max(0) as u64,
             },
         ),
-        Outcome::AddBuff {
-            target, buff_id, ..
-        } => {
-            let target = entity_id(*target);
-            (
-                target,
-                FactKind::Buff,
-                policy::BUFF_DEBUFF,
-                ObservableFact::Buff {
-                    source: target,
-                    target,
-                    effect_id: text_id(buff_id),
-                    active: true,
-                },
-            )
-        }
-        Outcome::ScriptRemoveBuff { target, buff_id } => {
-            let target = entity_id(*target);
-            (
-                target,
-                FactKind::Buff,
-                policy::BUFF_DEBUFF,
-                ObservableFact::Buff {
-                    source: target,
-                    target,
-                    effect_id: text_id(buff_id),
-                    active: false,
-                },
-            )
-        }
+        // A status is told by the whole status list of its unit (buff_visual_state): coming and going is no fact.
         _ => return None,
     };
     Some(OrderedFact {
@@ -4893,7 +4896,7 @@ fn handle_projectile(
                 target: target_entity,
                 buff_id: omb_script_abi::buff_ids::BuffId::Stun.as_str().to_string(),
                 duration: stun_duration_roll,
-                payload: if attack_stun.pierces_magic_immunity {super::magic_immunity::pierce_payload()} else {serde_json::Value::Null},
+                payload: if attack_stun.pierces_magic_immunity {super::magic_immunity::pierce_payload().into()} else {serde_json::Value::Null.into()},
             });
             Fixed64::ZERO
         } else {
@@ -7413,7 +7416,7 @@ fn handle_add_buff(
     target: Entity,
     buff_id: String,
     duration: Fixed64,
-    payload: serde_json::Value,
+    payload: super::ability_runtime::payload::Payload,
 ) -> Result<(), failure::Error> {
     if plain_buff(&buff_id, &payload) {
         world.write_resource::<BuffStore>().add(target, &buff_id, duration, payload);
@@ -8090,7 +8093,9 @@ fn handle_damage(
         (hit || (total_damage > Fixed64::ZERO && alive), dealt)
     };
     let applied = pipeline::apply(world, target, dealt);
-    if let Some(applied) = applied {
+    let told = |applied: &pipeline::Applied| log::log_enabled!(log::Level::Debug)
+        || (applied.died && applied.max_hp > Fixed64::from_i32(100) && log::log_enabled!(log::Level::Info));
+    if let Some(applied) = applied.filter(told) {
         let (source_name, target_name) = get_entity_names(world, source, target);
         log::debug!(
             "{} attacked {} | damage {:.1} | HP {:.1} -> {:.1}/{:.1}",

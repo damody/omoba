@@ -677,6 +677,8 @@ fn every_hidden_cross_boundary_effect_is_sanitized() {
             )
             .unwrap();
         let effects = frame.frame.step.unwrap().external_effects;
+        // A status is told by the whole status list of its unit, never as an effect of its own.
+        if kind == FactKind::Buff { assert!(effects.is_empty()); continue; }
         assert_eq!(effects.len(), 1, "missing sanitized effect for {kind:?}");
         assert_eq!(effects[0].visible_target.as_ref().unwrap().value, 1);
         assert!(!effects[0]

@@ -90,9 +90,14 @@ fn is_ability_slow(payload: &Value) -> bool {
 }
 fn is_ability_dot(buff_id: &str) -> bool { buff_id.starts_with("generic_dot:") }
 
+/// Whether [`resist`] may change such a row.
+pub fn resistible(buff_id: &str, payload: &Value) -> bool { is_ability_slow(payload) || is_control(buff_id) || is_ability_dot(buff_id) }
+
 /// Status and slow resistance of `entity` applied to a debuff about to land.
 /// Returns the duration and payload to store; anything else passes unchanged.
-pub fn resist(buffs: &BuffStore, entity: Entity, buff_id: &str, duration: Fixed64, mut payload: Value) -> (Fixed64, Value) {
+pub fn resist(buffs: &BuffStore, entity: Entity, buff_id: &str, duration: Fixed64, payload: impl Into<super::ability_runtime::payload::Payload>)
+    -> (Fixed64, super::ability_runtime::payload::Payload) {
+    let mut payload = payload.into();
     let slow = is_ability_slow(&payload);
     if !(slow || is_control(buff_id) || is_ability_dot(buff_id)) { return (duration, payload); }
     let scale = |value: i64, resistance: Fixed64| -> i64 {

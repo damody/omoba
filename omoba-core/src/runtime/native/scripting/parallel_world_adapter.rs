@@ -186,7 +186,8 @@ impl<'a> ParallelAdapterCache<'a> {
             .retain(|entity,_|world.entities().is_alive(*entity));
         let faction=world.read_storage::<Faction>();
         let mut team_keys=HashMap::new();
-        for f in (&faction).join() {team_keys.entry(f.team_id).or_insert_with(||format!("team:{}",f.team_id));}
+        let mut teams:Vec<i32>=Vec::new();
+        for f in (&faction).join() {if !teams.contains(&f.team_id) {teams.push(f.team_id);team_keys.insert(f.team_id,format!("team:{}",f.team_id));}}
         Self {
             team_keys,
             field: Default::default(),
@@ -299,6 +300,9 @@ pub struct ParallelWorldAdapter<'a> {
     projectile_team_key: Option<String>,
     capture_cast_areas: bool,
     cues_emitted: u32,
+    /// The last contents a hook gave, newest last: as text, whether it is an upgrade's, and read. A
+    /// status goes on in as many rows as it has states.
+    last_payloads: Vec<(String, bool, crate::runtime::ability_runtime::payload::Payload)>,
     cast_areas: Vec<(Vec2, Fixed64, Fixed64)>,
     pub(crate) allocation_allowed: bool,
     pub(crate) allocation_requested: bool,
@@ -797,6 +801,7 @@ impl<'a> ParallelWorldAdapter<'a> {
             projectile_team_key: None,
             capture_cast_areas: false,
             cues_emitted: 0,
+            last_payloads: Vec::new(),
             cast_areas: Vec::new(),
             allocation_allowed: true,
             allocation_requested: false,
@@ -1276,6 +1281,11 @@ impl<'a> ParallelWorldAdapter<'a> {
 
     /// Each queued event owns a fresh adapter. Failed managed casts discard
     /// both unit pre-hooks and ability outcomes, including their local overlays.
+    /// The random numbers of this hook, those before it in the same stream included.
+    pub(crate) fn drawn(&self) -> u32 { self.invocation_rng_op }
+    /// The hook goes on in a stream that `before` numbers were taken from.
+    pub(crate) fn draw_after(&mut self, before: u32) { self.invocation_rng_op = before; }
+
     pub fn discard_cast(&mut self) {
         for entity in self.reserved_entities.drain(..) {
             self.cache.summon_placements.release(entity);
@@ -1604,7 +1614,7 @@ impl<'a> GameWorld for ParallelWorldAdapter<'a> {
                 target: ent,
                 buff_id: buff_id.as_str().to_string(),
                 duration,
-                payload: serde_json::Value::Null,
+                payload: serde_json::Value::Null.into(),
             });
         }
     }
@@ -1634,9 +1644,16 @@ impl<'a> GameWorld for ParallelWorldAdapter<'a> {
     ) {
         let _lap = crate::runtime::span_probe::tally("wa.add_buff");
         if let Some(ent) = Self::handle_to_entity(target) {
-            let mut payload =
-                serde_json::from_str(modifiers_json.as_str()).unwrap_or(serde_json::Value::Null);
-            let of_upgrade = payload.as_object_mut().is_some_and(|row| row.remove(super::super::scheduled_effect::OF_UPGRADE).is_some());
+            // One hook gives a whole crowd the same content.
+            let known = self.last_payloads.iter().position(|last| last.0 == modifiers_json.as_str());
+            if known.is_none() {
+                let mut payload: serde_json::Value = serde_json::from_str(modifiers_json.as_str()).unwrap_or(serde_json::Value::Null);
+                let of_upgrade = payload.as_object_mut().is_some_and(|row| row.remove(super::super::scheduled_effect::OF_UPGRADE).is_some());
+                if self.last_payloads.len() >= 4 { self.last_payloads.remove(0); }
+                self.last_payloads.push((modifiers_json.as_str().to_owned(), of_upgrade, payload.into()));
+            }
+            let (_, of_upgrade, payload) = &self.last_payloads[known.unwrap_or(self.last_payloads.len() - 1)];
+            let (of_upgrade, payload) = (*of_upgrade, payload.clone());
             if of_upgrade && self.relearning { return; }
             // A blink landing moves its caster at once for the rest of this event (FC-168): the
             // same pure landing serial settlement computes, from the position the script sees.
@@ -2111,7 +2128,7 @@ impl<'a> GameWorld for ParallelWorldAdapter<'a> {
             if amount>Fixed64::ZERO {
                 let Some(spec)=SetSpec::checked(pool.current()).and_then(|spec|spec.relative_to(seen)) else {return false;};
                 self.mana_views.insert(entity,pool);
-                self.outcomes.push(Outcome::AddBuff {target:entity,buff_id:SET_BUFF.into(),duration:Fixed64::ONE,payload:spec.payload()});
+                self.outcomes.push(Outcome::AddBuff {target:entity,buff_id:SET_BUFF.into(),duration:Fixed64::ONE,payload:spec.payload().into()});
             }
             return true;
         }
@@ -2145,7 +2162,7 @@ impl<'a> GameWorld for ParallelWorldAdapter<'a> {
             let Some(seen)=self.cache.hero.get(entity).and_then(|hero|hero.mana_pool.as_ref()).map(|pool|pool.current()) else {return;};
             if amount<=Fixed64::ZERO {return;}
             let Some(spec)=SetSpec::checked(seen+amount).and_then(|spec|spec.relative_to(seen)) else {return;};
-            self.outcomes.push(Outcome::AddBuff {target:entity,buff_id:SET_BUFF.into(),duration:Fixed64::ONE,payload:spec.payload()});
+            self.outcomes.push(Outcome::AddBuff {target:entity,buff_id:SET_BUFF.into(),duration:Fixed64::ONE,payload:spec.payload().into()});
             return;
         }
         let Some(entity)=self.managed_mana_entity(e) else {return;};
@@ -2267,7 +2284,7 @@ impl<'a> GameWorld for ParallelWorldAdapter<'a> {
             (op::STATUS_IMMUNE, [A::Unit(unit), A::Str(status), states @ ..]) => {
                 let mut held = Vec::with_capacity(states.len());
                 for state in states { let A::Str(state) = state else { return RErr("STATUS_IMMUNE: states are strings".into()) }; held.push(state.as_str()); }
-                ROk(V::Bool(Self::handle_to_entity(*unit).is_some_and(|entity|
+                ROk(V::Bool(Self::handle_to_entity(*unit).filter(|entity| self.source_buffs(*entity).may_refuse(*entity)).is_some_and(|entity|
                     super::super::dispel::registry().immune(self.source_buffs(entity), entity, status.as_str(), &held))))
             }
             (op::TREE_ALIVE, [A::Point(p)]) => ROk(V::Bool(super::super::tree_cut::standing_tree_near(&self.cache.blocked,

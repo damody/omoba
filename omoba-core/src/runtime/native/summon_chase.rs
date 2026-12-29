@@ -99,6 +99,7 @@ fn advance_with(world: &World, dt: Fixed64, seed: u64, lookup: Lookup<'_>) -> Ve
             .collect()
     };
     let mut reaches = Vec::new();
+    let mut fields: BTreeMap<u32, SeekField> = BTreeMap::new();
     for (entity, chase, range, template, owner) in rows {
         let Some(pos) = world.read_storage::<Pos>().get(entity).map(|p| p.0) else { continue };
         let Some(mut state) = world.read_storage::<ChaseState>().get(entity).copied() else { continue };
@@ -110,7 +111,7 @@ fn advance_with(world: &World, dt: Fixed64, seed: u64, lookup: Lookup<'_>) -> Ve
         let mut facing = world.read_storage::<Facing>().get(entity).map_or(Angle::ZERO, |f| f.0);
         let mut at = pos;
         // Settle the mode, then fly one step toward its goal.
-        if state.mode == ChaseMode::Seek { state.mode = seek(world, entity, chase, range, anchor, state.owner_target, &mut rng); }
+        if state.mode == ChaseMode::Seek { state.mode = seek(world, &mut fields, entity, chase, range, anchor, state.owner_target, &mut rng); }
         if let ChaseMode::Chase(target) = state.mode {
             let alive = world.entities().is_alive(target) && world.read_storage::<CProperty>().get(target).is_some_and(|p| p.hp > Fixed64::ZERO);
             if !alive || (at - anchor).length() > chase.max_distance { state.mode = ChaseMode::Return; }
@@ -147,26 +148,55 @@ fn advance_with(world: &World, dt: Fixed64, seed: u64, lookup: Lookup<'_>) -> Ve
     reaches
 }
 
-/// A target for a seeking summon, else a wander point.
-fn seek(world: &World, entity: Entity, chase: &omoba_template_ids::SummonChaseConst, range: Fixed64, anchor: Vec2,
-    owner_target: Option<Entity>, rng: &mut SimRng) -> ChaseMode {
-    let team = world.read_storage::<Faction>().get(entity).map_or(0, |f| f.team_id.max(0) as u32);
-    let candidates: Vec<Entity> = {
-        let entities = world.entities();
-        let positions = world.read_storage::<Pos>();
-        let properties = world.read_storage::<CProperty>();
-        let factions = world.read_storage::<Faction>();
+/// What the seeking summons of one team ask alike in a tick, in which only the chase summons themselves
+/// move: the others' places, and which of them the team's other eyes see.
+struct SeekField<'a> {
+    others: Vec<(Entity, Vec2)>,
+    movers: Vec<Entity>,
+    /// Every chase summon with a place, whosever it is.
+    chasers: Vec<Entity>,
+    sight: super::game_processor::TeamSight<'a>,
+    seen: super::fast_hash::FastMap<Entity, bool>,
+}
+
+impl<'a> SeekField<'a> {
+    fn of(world: &'a World, team: u32) -> Self {
+        let states = world.read_storage::<ChaseState>();
+        let (positions, properties, factions) = (world.read_storage::<Pos>(), world.read_storage::<CProperty>(), world.read_storage::<Faction>());
         let buffs = world.read_resource::<BuffStore>();
-        let mut found: Vec<Entity> = (&entities, &positions, &properties, &factions).join()
-            .filter(|(other, pos, property, faction)| *other != entity && property.hp > Fixed64::ZERO
-                && faction.team_id.max(0) as u32 != team && (pos.0 - anchor).length() <= range
-                && !buffs.has(*other, super::rules::vocab::state::INVULNERABLE) && !buffs.has(*other, "unselectable"))
-            .map(|(other, ..)| other).collect();
+        let (mut others, mut movers) = (Vec::new(), Vec::new());
+        for (other, pos, property, faction) in (&world.entities(), &positions, &properties, &factions).join() {
+            if property.hp <= Fixed64::ZERO || faction.team_id.max(0) as u32 == team
+                || buffs.has(other, super::rules::vocab::state::INVULNERABLE) || buffs.has(other, "unselectable") { continue; }
+            if states.get(other).is_some() { movers.push(other); } else { others.push((other, pos.0)); }
+        }
+        let entities = world.entities();
+        let still = (&entities, &world.read_storage::<super::comp::VisionSource>()).join().map(|(unit, _)| unit).filter(|unit| states.get(*unit).is_none()).collect::<Vec<_>>();
+        Self { others, movers, chasers: (&entities, &states).join().map(|(unit, _)| unit).collect(),
+            sight: super::game_processor::TeamSight::through(world, team, still.into_iter()), seen: Default::default() }
+    }
+
+    /// The other teams' units within `range` of `anchor` that the team sees now, in the order of their ids.
+    fn visible(&mut self, world: &World, team: u32, anchor: Vec2, range: Fixed64) -> Vec<Entity> {
+        let within = |at: Vec2| { let away = at - anchor; away.x.raw().abs() <= range.raw() && away.y.raw().abs() <= range.raw() && away.length() <= range };
+        let positions = world.read_storage::<Pos>();
+        let moving = super::game_processor::TeamSight::through(world, team, self.chasers.iter().copied());
+        let (sight, seen) = (&self.sight, &mut self.seen);
+        let mut found: Vec<Entity> = self.others.iter().filter(|(_, at)| within(*at)).map(|(other, _)| *other)
+            .filter(|other| *seen.entry(*other).or_insert_with(|| sight.sees_now(*other)) || moving.sees_now(*other)).collect();
+        found.extend(self.movers.iter().copied().filter(|other| positions.get(*other).is_some_and(|at| within(at.0))
+            && (sight.sees_now(*other) || moving.sees_now(*other))));
         found.sort_by_key(|other| (other.id(), other.gen().id()));
         found
-    };
-    let sight = super::game_processor::TeamSight::new(world, team);
-    let visible: Vec<Entity> = candidates.into_iter().filter(|other| sight.sees_now(*other)).collect();
+    }
+}
+
+/// A target for a seeking summon, else a wander point.
+#[allow(clippy::too_many_arguments)]
+fn seek<'a>(world: &'a World, fields: &mut BTreeMap<u32, SeekField<'a>>, entity: Entity, chase: &omoba_template_ids::SummonChaseConst, range: Fixed64, anchor: Vec2,
+    owner_target: Option<Entity>, rng: &mut SimRng) -> ChaseMode {
+    let team = world.read_storage::<Faction>().get(entity).map_or(0, |f| f.team_id.max(0) as u32);
+    let visible = fields.entry(team).or_insert_with(|| SeekField::of(world, team)).visible(world, team, anchor, range);
     if visible.is_empty() {
         // The ring radius/2 ..= radius around the anchor.
         let angle = Angle::from_ticks(rng.range(0, TAU_TICKS));

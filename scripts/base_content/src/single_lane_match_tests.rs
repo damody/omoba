@@ -3117,7 +3117,7 @@ fn attack_visual_state_authority_60hz_uses_resolved_speed_and_publishes_visible_
     let (mut w, mut driver, caster, target) = mana_cast_fixture(90);
     let mut payload = serde_json::Map::new();
     payload.insert(StatKey::AttackSpeedBonusConstant.as_str().into(), serde_json::json!(100 * 1024));
-    w.write_resource::<BuffStore>().add(caster, "private_animation_speed_fixture", Fixed64::from_i32(30), payload.into());
+    w.write_resource::<BuffStore>().add(caster, "private_animation_speed_fixture", Fixed64::from_i32(30), serde_json::Value::Object(payload));
     let base = w.read_storage::<TAttack>().get(caster).unwrap().asd.v;
     w.write_storage::<TAttack>().get_mut(caster).unwrap().asd_count = Fixed64::from_i32(10);
     let input = (1, PlayerInput { action: Some(PlayerInputEnum::AttackTarget(AttackTarget { target_id: target.id(), queued: false })) });
@@ -8758,7 +8758,7 @@ fn single_lane_recall_control_60hz_rejects_start_and_cancels_damage_free_final_t
         // Use the production deferred AddBuff path, with no damage or movement:
         // this isolates control cancellation from the existing damage interrupt.
         w.write_resource::<Vec<Outcome>>().push(Outcome::AddBuff {target:hero,
-            buff_id:status.into(),duration:Fixed64::from_raw(128),payload:serde_json::json!({})});
+            buff_id:status.into(),duration:Fixed64::from_raw(128),payload:serde_json::json!({}).into()});
         driver.step(&mut w,[]).unwrap();
         assert!(w.read_resource::<BuffStore>().has(hero,status));
         assert_eq!(w.read_storage::<CProperty>().get(hero).unwrap().hp,hp,"control is not damage");
@@ -8900,7 +8900,7 @@ fn ground_zone_formal_60hz_earlier_source_death_retires_later_pulse_without_ghos
         let make=|x|DamageZoneSpec {end:None,grow:None,linger:None,independent:false,center:sim_point(x,y),radius:Fixed64::from_i32(100),amount:Fixed64::from_i32(40),
             interval:Fixed64::from_raw(512),kind:DamageKind::Magical,profile:DamageProfile::FIRE.bits()};
         let admit=|w:&mut World,source,key:&str,spec:DamageZoneSpec| {
-            w.write_resource::<Vec<Outcome>>().push(Outcome::AddBuff {target:source,buff_id:key.into(),duration:Fixed64::from_i32(3),payload:spec.payload()});
+            w.write_resource::<Vec<Outcome>>().push(Outcome::AddBuff {target:source,buff_id:key.into(),duration:Fixed64::from_i32(3),payload:spec.payload().into()});
             process_outcomes(w,&mut RuntimeEventVecSink::default()).unwrap();
         };
         // Explicit native-clock fixture setup: neither zone has pulsed yet.
@@ -8944,7 +8944,7 @@ fn ground_zone_formal_60hz_first_lethal_uses_due_time_then_canonical_source() {
         let center=sim_point(400,y);let make=|interval|DamageZoneSpec {end:None,grow:None,linger:None,independent:false,center,radius:Fixed64::from_i32(100),
             amount:Fixed64::from_i32(40),interval:Fixed64::from_raw(interval),kind:DamageKind::Magical,profile:DamageProfile::FIRE.bits()};
         let admit=|w:&mut World,source,key:&str,spec:DamageZoneSpec| {
-            w.write_resource::<Vec<Outcome>>().push(Outcome::AddBuff {target:source,buff_id:key.into(),duration:Fixed64::from_i32(3),payload:spec.payload()});
+            w.write_resource::<Vec<Outcome>>().push(Outcome::AddBuff {target:source,buff_id:key.into(),duration:Fixed64::from_i32(3),payload:spec.payload().into()});
             process_outcomes(w,&mut RuntimeEventVecSink::default()).unwrap();
         };
         // Prime native clocks while the victim is outside the area. The tested
@@ -15341,7 +15341,7 @@ pub(crate) mod live_soak_replica_parity {
                 m.die_and_return();
                 if how!=How::Join {m.connect();}
                 m.hold(&["strength_ingot","moon_mirror"]);m.run(30);
-                {let buffs=m.authority.read_resource::<BuffStore>();let row=&buffs.get(m.hero().unwrap(),"__attributes").unwrap().payload;
+                {let buffs=m.authority.read_resource::<BuffStore>();let row=&*buffs.get(m.hero().unwrap(),"__attributes").unwrap().payload;
                     assert!(row["health_bonus"].as_i64().unwrap()>0,"the passive's strength adds max HP: {row}");}
                 let count=|m:&Match|m.replica.as_ref().and_then(|(_,stepper)|stepper.filtered.world.try_fetch::<VitalsGuard>().map(|guard|(guard.total,guard.rows.clone()))).unwrap_or_default();
                 if wounded {let own=m.hero().unwrap();let mut p=m.authority.write_storage::<CProperty>();let p=p.get_mut(own).unwrap();p.hp=p.mhp/Fixed64::from_i32(2);}
@@ -15816,7 +15816,7 @@ pub(crate) mod live_soak_replica_parity {
             // Generated statuses also leave control-source rows (dispel::CONTROL_SOURCE_PREFIX) a handler never
             // made; the comparison is of the controls themselves.
             let mut rows:Vec<_>=buffs.iter_for(entity).filter(|(name,_)|!name.starts_with(omoba_core::runtime::native::dispel::CONTROL_SOURCE_PREFIX))
-                .map(|(name,b)|format!("{id}:{gen} buff {name} {} {}",b.remaining.raw(),b.payload)).collect();
+                .map(|(name,b)|format!("{id}:{gen} buff {name} {} {}",b.remaining.raw(),*b.payload)).collect();
             rows.sort();out.extend(rows);
         }
         out
@@ -17385,7 +17385,7 @@ mod scripted_item_use {
         // independent: its rows are `<runtime id>#<n>`
         fn rows(w: &World, hero: specs::Entity, status: &str) -> Vec<serde_json::Value> {
             w.read_resource::<BuffStore>().stat_rows(hero).filter(|(id, _)| id.starts_with(status))
-                .map(|(_, entry)| entry.payload.clone()).collect()
+                .map(|(_, entry)| (*entry.payload).clone()).collect()
         }
         const POOL: &str = "magic_defence_boots_pool";
         const SPEED: &str = "magic_defence_boots_unique_ms";

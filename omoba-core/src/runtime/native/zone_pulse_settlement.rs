@@ -55,7 +55,7 @@ fn expand_checked(world:&World,source:Entity,spec:DamageZoneSpec,faction:Faction
             let caster=omb_script_abi::types::EntityHandle {id:source.id(),gen:source.gen().id() as u32};
             let payload=PeriodicDamageSpec::with_interval(PeriodicDamageSpec::payload(spec.amount/spec.interval,caster,spec.kind),spec.interval);
             targets.into_iter().map(|(target,_)|Outcome::AddBuff {target,
-                buff_id:omb_script_abi::buff_ids::generic_dot_buff_id("ground_damage_zone",caster),duration:linger,payload:payload.clone()}).collect()
+                buff_id:omb_script_abi::buff_ids::generic_dot_buff_id("ground_damage_zone",caster),duration:linger,payload:payload.clone().into()}).collect()
         }
         None=>targets.into_iter().map(|(target,pos)|Outcome::RawDamage {
             pos,phys,magi,real,source,target,damage_profile:spec.profile,origin:origin.clone()}).collect(),
@@ -126,7 +126,7 @@ mod tests {
         let faction=Faction::new(FactionType::Player,1);
         let mut origin=crate::runtime::moba_match::capture_projectile_origin(&w,source).unwrap();origin.script=None;
         for n in 0..7 {assert!(w.write_resource::<BuffStore>().schedule_independent_zone(source,&format!("k{n}"),Fixed64::ONE,s,origin.clone(),faction.clone()));}
-        let effects:Vec<_>=["new-a","new-b"].into_iter().map(|key|Outcome::AddBuff{target:source,buff_id:key.into(),duration:Fixed64::ONE,payload:s.payload()}).collect();
+        let effects:Vec<_>=["new-a","new-b"].into_iter().map(|key|Outcome::AddBuff{target:source,buff_id:key.into(),duration:Fixed64::ONE,payload:s.payload().into()}).collect();
         assert!(super::super::cast_settlement::admit(&w,source,"fixture",0,Some(&faction),None,None,&effects[..1],0));
         let frozen=w.read_resource::<BuffStore>().damage_zone_diagnostic();
         assert!(!super::super::cast_settlement::admit(&w,source,"fixture",0,Some(&faction),None,None,&effects,0));

@@ -218,7 +218,7 @@ fn hero_commands_settle_cooldowns_levels_and_health_at_once() {
     let (mut world, mut driver, hero, id) = driven(calls.clone());
     driver.step(&mut world, []).unwrap();
     let send = |world: &mut specs::World, cmd: Command| world.write_resource::<Vec<crate::comp::Outcome>>().push(
-        crate::comp::Outcome::AddBuff { target: hero, buff_id: BUFF.into(), duration: Fixed64::ONE, payload: cmd.payload() });
+        crate::comp::Outcome::AddBuff { target: hero, buff_id: BUFF.into(), duration: Fixed64::ONE, payload: cmd.payload().into() });
     send(&mut world, Command::CooldownStart { ability: id.clone(), seconds: Fixed64::from_i32(5) });
     driver.step(&mut world, []).unwrap();
     let cd = |world: &specs::World| world.read_storage::<Hero>().get(hero).unwrap().get_cooldown(&id);

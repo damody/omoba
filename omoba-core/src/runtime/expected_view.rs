@@ -36,7 +36,7 @@ impl Viewer {
             DISCLOSED_GOLD_COMPONENT_SCHEMA_ID | DISCLOSED_INVENTORY_COMPONENT_SCHEMA_ID | DISCLOSED_ITEM_EFFECTS_COMPONENT_SCHEMA_ID =>
                 !self.gold || self.owns,
             // Another team sees only the public statuses' icons (v3 `reveal = "public"`, E216); the owner team sees all.
-            buff_visual_state::SCHEMA_ID if !self.owns => return buff_visual_state::public_snapshot(bytes).map(Cow::Owned),
+            buff_visual_state::SCHEMA_ID if !self.owns => return buff_visual_state::public_snapshot(bytes),
             _ => true,
         };
         shown.then_some(Cow::Borrowed(bytes))

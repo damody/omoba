@@ -314,7 +314,7 @@ impl StateInitializer {
         Self::create_thread_pool_with(workers).expect("Failed to create thread pool")
     }
 
-    /// `OM_ECS_WORKER_THREADS`, or every logical CPU.
+    /// `OM_ECS_WORKER_THREADS`, or every logical CPU; no more than one process may use.
     pub fn ecs_workers_from_env() -> Result<usize, String> {
         let requested = std::env::var("OM_ECS_WORKER_THREADS");
         ecs_worker_count(num_cpus::get(), match &requested {
@@ -322,6 +322,7 @@ impl StateInitializer {
             Err(std::env::VarError::NotPresent) => None,
             Err(std::env::VarError::NotUnicode(_)) => return Err("OM_ECS_WORKER_THREADS must be Unicode decimal".into()),
         })
+        .map(|workers| workers.min(crate::core_die::MAX_CORES))
         .map_err(str::to_owned)
     }
 
