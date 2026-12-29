@@ -1643,11 +1643,15 @@ fn committed_view(world: &World, tick: u64) -> CommittedView {
             let canonical_id = ((entity.gen().id() as u32 as u64) << 32) | u64::from(entity.id());
             // Most units carry no status: what the store would answer for them is known.
             let own = buffs.as_deref().filter(|store| !store.is_bare(entity));
+            let faction = factions.get(entity);
+            let unit = units.get(entity);
+            let property = properties.get(entity);
+            let alive = property.is_some_and(|p| p.hp > Fixed64::ZERO);
             // Ability projectiles carry their launch team; flight state stays private.
             let flight = ability_projectiles.as_ref().and_then(|rows| rows.0.get(&entity));
             // A mind-controlled unit renders on its own team (mind_control.rs).
             let team = flight.map(|state| state.team).unwrap_or_else(|| controls.as_ref().and_then(|controls| controls.home_team(entity))
-                .or_else(|| factions.get(entity).map(|faction| faction.team_id))
+                .or_else(|| faction.map(|faction| faction.team_id))
                 .map_or(0, |team| team.max(0) as u32));
             let scope = scopes.get(entity).copied().unwrap_or(ReplicationScope {
                 kind: ReplicationScopeKind::Vision,
@@ -1661,10 +1665,10 @@ fn committed_view(world: &World, tick: u64) -> CommittedView {
                     crate::runtime::native::ability_projectile::RENDER_KIND
                 } else if heroes.get(entity).is_some() {
                     1
-                } else if units.get(entity).is_some_and(|unit|matches!(unit.unit_type,UnitType::Summon)) {
+                } else if unit.is_some_and(|unit| matches!(unit.unit_type, UnitType::Summon)) {
                     4
-                } else if units.get(entity).is_some() {
-                    if factions.get(entity).is_some_and(|f| f.faction_id == FactionType::HostileNeutral) { 3 } else { 2 }
+                } else if unit.is_some() {
+                    if faction.is_some_and(|f| f.faction_id == FactionType::HostileNeutral) { 3 } else { 2 }
                 } else {
                     0
                 },
@@ -1694,17 +1698,16 @@ fn committed_view(world: &World, tick: u64) -> CommittedView {
                     disclosed.push((DISCLOSED_PRESENTATION_IDENTITY_SCHEMA_ID, bytes));
                 }
             }
-            if moba && flight.is_none() && units.get(entity).is_some()
-                && factions.get(entity).is_some_and(|faction| opposing_team(faction.team_id.max(0) as u32).is_some()) {
-                side = factions.get(entity).map(|faction| faction.team_id.max(0) as u32);
+            if moba && flight.is_none() && unit.is_some()
+                && faction.is_some_and(|faction| opposing_team(faction.team_id.max(0) as u32).is_some()) {
+                side = faction.map(|faction| faction.team_id.max(0) as u32);
                 let seen = enemy_sight.as_ref().is_some_and(|sight| sight.0.contains(&canonical_id));
                 disclosed.push((DISCLOSED_ENEMY_SIGHT_COMPONENT_SCHEMA_ID, [1, u8::from(seen)]));
             }
-            if let Some(faction) = factions.get(entity) {
+            if let Some(faction) = faction {
                 if let Some(faction_kind) = faction_kind_discriminant(&faction.faction_id) {
-                    let alive = properties.get(entity).is_some_and(|property| property.hp > Fixed64::ZERO);
-                    let attackable = match match_state.as_ref() {
-                        Some(state) => alive && state.current_match_target_attackable(entity),
+                    let attackable = match npcs.as_ref() {
+                        Some(npcs) => alive && npcs.attackable(entity),
                         None => disclosed_attackable(
                             alive,
                             structures.get(&canonical_id).map(|state| state[1] == 1),
@@ -1750,7 +1753,7 @@ fn committed_view(world: &World, tick: u64) -> CommittedView {
                     disclosed.push((DISCLOSED_WARD_BODY_COMPONENT_SCHEMA_ID, bytes));
                 }
             }
-            if let Some(property) = properties.get(entity) {
+            if let Some(property) = property {
                 disclosed.push((
                     DISCLOSED_PROPERTY_COMPONENT_SCHEMA_ID,
                     property_bytes(property),
@@ -1807,7 +1810,7 @@ fn committed_view(world: &World, tick: u64) -> CommittedView {
             // An illusion shows the unit it copies to every team (illusion.rs `look`).
             let presentation_id = own.and_then(|own| crate::runtime::native::illusion::look(own, entity))
                 .or_else(|| script_tags.get(entity).map(|tag| tag.unit_id.as_str()).filter(|id| !id.is_empty()))
-                .or_else(|| units.get(entity).map(|unit| unit.id.as_str()));
+                .or_else(|| unit.map(|unit| unit.id.as_str()));
             if let Some(id) = presentation_id.filter(|id| disclosed_presentation_id(id)) {
                 disclosed.push_parts(DISCLOSED_PRESENTATION_IDENTITY_SCHEMA_ID, &[&[1, id.len() as u8], id.as_bytes()]);
             }
@@ -1882,7 +1885,7 @@ fn committed_view(world: &World, tick: u64) -> CommittedView {
             let mut entity_overrides:Vec<_>=overrides.get(entity).map(|rule|CommittedVisibilityOverride {
                 team:rule.team,kind:rule.kind,priority:rule.priority,stable_rule_id:rule.stable_rule_id,
             }).into_iter().collect();
-            if properties.get(entity).is_some_and(|p|p.hp>Fixed64::ZERO) {
+            if alive {
                 if let Some(state)=match_state.as_ref() {
                     entity_overrides.extend(state.brush_reveal_teams(entity).map(|team|CommittedVisibilityOverride {
                         team:Some(team),kind:VisibilityOverrideKind::RevealBrush,priority:0,stable_rule_id:canonical_id,
@@ -1957,12 +1960,14 @@ fn committed_view(world: &World, tick: u64) -> CommittedView {
 /// death reaches the replica as usual and ends the windup on both sides.
 fn windup_target_grace(world: &World, view: &WaveBReadView) -> Vec<(u32, u64)> {
     let Some(windups) = world.try_fetch::<crate::runtime::native::cast_windup::AbilityWindups>() else { return Vec::new(); };
-    let team_of: BTreeMap<u64, u32> = view.entities.iter().map(|entity| (entity.canonical_id, entity.team)).collect();
+    // Committed rows are already ordered by canonical ID, including generation.
+    let team_of = |id| view.entities.binary_search_by_key(&id, |row| row.canonical_id)
+        .ok().map(|at| view.entities[at].team);
     windups.0.iter().filter_map(|(caster, cast)| {
         let crate::runtime::native::scripting::SkillTarget::Entity(target) = &cast.target else { return None; };
         let target = crate::runtime::canonical_entity_id(*target);
-        team_of.contains_key(&target).then_some(())?;
-        Some((*team_of.get(&crate::runtime::canonical_entity_id(*caster))?, target))
+        team_of(target)?;
+        Some((team_of(crate::runtime::canonical_entity_id(*caster))?, target))
     }).collect()
 }
 

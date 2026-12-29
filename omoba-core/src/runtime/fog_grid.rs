@@ -410,16 +410,20 @@ impl AuthorityFogGrid {
         // A revealed attacker exposes its own cell, never the entire brush or
         // another occupant. Reuse disclosure precedence/range/detection/LOS.
         for entity in view.entities.iter().filter(|entity|
-            super::visibility::has_brush_reveal(entity,self.snapshot.team)
-                && super::visibility::entity_visible_with_brush(entity,self.snapshot.team,
-                    &view.vision_sources,&view.vision_occluders,&view.brush_regions)) {
+            super::visibility::has_brush_reveal(entity,self.snapshot.team)) {
             let g=self.snapshot.geometry;
             let x=i128::from(entity.position.x.raw())-i128::from(g.origin_x_raw);
             let y=i128::from(entity.position.y.raw())-i128::from(g.origin_y_raw);
             if x>=0 && y>=0 {
                 let column=x/i128::from(g.cell_size_raw);let row=y/i128::from(g.cell_size_raw);
                 if column<i128::from(g.columns) && row<i128::from(g.rows) {
-                    self.snapshot.cells[row as usize*usize::from(g.columns)+column as usize]=2;
+                    let cell = &mut self.snapshot.cells[row as usize * usize::from(g.columns) + column as usize];
+                    // A reveal can only light its own cell. Skip the source scan
+                    // when terrain sampling or another attacker already lit it.
+                    if *cell != 2 && super::visibility::entity_visible_with_brush(entity, self.snapshot.team,
+                        &view.vision_sources, &view.vision_occluders, &view.brush_regions) {
+                        *cell = 2;
+                    }
                 }
             }
         }

@@ -1375,9 +1375,15 @@ impl MobaMatch {
     }
 
     pub fn current_match_target_attackable(&self, target: Entity) -> bool {
+        self.target_attackable_with(target, || {
+            self.jungle_camps.iter().any(|camp| camp.invulnerable() && camp.contains(target))
+        })
+    }
+
+    fn target_attackable_with(&self, target: Entity, protected_camp: impl FnOnce() -> bool) -> bool {
         self.phase == MobaMatchPhase::Playing
             && !self.invulnerable_summons.contains(&(target.id(), target.gen().id()))
-            && !self.jungle_camps.iter().any(|camp| camp.contains(target) && camp.invulnerable())
+            && !protected_camp()
             && self.units.get(&entity_key(target)).is_none_or(|unit| self.structure_unlocked(unit))
     }
     /// Registers an invulnerable summon; dead or replaced lives are pruned here.
@@ -1406,7 +1412,10 @@ impl MobaMatch {
     }
     /// The lane and jungle bodies' public attack state, asked one unit at a time.
     pub(crate) fn disclosed_npcs(&self) -> DisclosedNpcs<'_> {
-        DisclosedNpcs { state: self, camps: self.jungle_camps.iter().flat_map(|camp| std::iter::once(camp).chain(camp.members.iter()))
+        // Protection belongs to the whole camp, including its secondary bodies.
+        let protected = self.jungle_camps.iter().filter(|camp| camp.invulnerable())
+            .flat_map(|camp| camp.entities()).collect();
+        DisclosedNpcs { state: self, protected, camps: self.jungle_camps.iter().flat_map(|camp| std::iter::once(camp).chain(camp.members.iter()))
             .filter_map(|body| Some((body.entity?, body))).collect() }
     }
     /// Build once per public snapshot, rather than scanning camps per entity.
@@ -3396,9 +3405,17 @@ impl MobaMatch {
 }
 
 /// [`MobaMatch::disclosed_unit_attack_states`] and [`MobaMatch::disclosed_npc_attack_ranges`] for one unit.
-pub(crate) struct DisclosedNpcs<'a> { state: &'a MobaMatch, camps: std::collections::HashMap<Entity, &'a jungle::MobaJungleCamp> }
+pub(crate) struct DisclosedNpcs<'a> {
+    state: &'a MobaMatch,
+    camps: std::collections::HashMap<Entity, &'a jungle::MobaJungleCamp>,
+    protected: std::collections::HashSet<Entity>,
+}
 
 impl DisclosedNpcs<'_> {
+    pub(crate) fn attackable(&self, target: Entity) -> bool {
+        self.state.target_attackable_with(target, || self.protected.contains(&target))
+    }
+
     fn unit(&self, entity: Entity) -> Option<&LaneUnit> {
         self.state.units.get(&entity_key(entity)).filter(|unit| unit.entity == entity
             && matches!(unit.role, LaneRole::Creep | LaneRole::Tower | LaneRole::NexusTower))
