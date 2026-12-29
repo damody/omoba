@@ -1040,7 +1040,9 @@ fn dispatch_auras(world: &mut World, registry: &ScriptRegistry, rng_seed: u64) {
     for ((at, _), (outcomes, _)) in parts.iter().zip(told) {
         let whole = due[*at].0.receivers.len() <= AURA_PART;
         match (&mut results[*at], outcomes) {
-            (Some(Some(all)), Some(outcomes)) if whole || outcomes.iter().all(|outcome| matches!(outcome, crate::comp::Outcome::AddBuff {..})) => all.extend(outcomes),
+            (Some(Some(all)), Some(outcomes)) if whole || outcomes.iter().all(|outcome| matches!(outcome, crate::comp::Outcome::AddBuff {..})) => {
+                if all.is_empty() { *all = outcomes; } else { all.extend(outcomes); }
+            }
             (result, _) => *result = None,
         }
     }
@@ -1048,7 +1050,7 @@ fn dispatch_auras(world: &mut World, registry: &ScriptRegistry, rng_seed: u64) {
         let pulse = &row.0;
         let Some(outcomes) = outcomes.unwrap_or_else(|| run(row, &pulse.receivers, 0, true).0) else { continue };
         if let Some(outcomes) = effect_batch(&cache, outcomes) {
-            accepted.extend(outcomes);
+            if accepted.is_empty() { accepted = outcomes; } else { accepted.extend(outcomes); }
         } else {
             log::warn!("[scripting] aura '{}' of '{}' tried to charge; dropped", pulse.spec.aura, pulse.spec.ability);
         }

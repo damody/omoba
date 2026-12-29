@@ -753,8 +753,12 @@ impl<'a> ParallelWorldAdapter<'a> {
     /// theirs differently, so an entity id picked different units among equally near lane creeps
     /// (靈都宮燈, W13's seeds 1107 and 1202).
     fn unit_order(&self, of: Entity, entity: Entity) -> (i64, i64, u64, u32, i32) {
+        self.order_for_faction(self.source_faction(of), entity)
+    }
+
+    fn order_for_faction(&self, faction: Option<&Faction>, entity: Entity) -> (i64, i64, u64, u32, i32) {
         let at = self.cache.pos.get(entity).map_or((0, 0), |pos| (pos.0.x.raw(), pos.0.y.raw()));
-        let shared = self.cache.shared_id(self.source_faction(of), entity);
+        let shared = self.cache.shared_id(faction, entity);
         (at.0, at.1, shared.unwrap_or(u64::MAX), entity.id(), entity.gen().id())
     }
 
@@ -1480,24 +1484,21 @@ impl<'a> GameWorld for ParallelWorldAdapter<'a> {
             found.sort_by_key(|(order,_)|*order);
             return found.into_iter().map(|(_,e)|Self::entity_to_handle(e)).collect::<Vec<_>>().into();
         }
-        let my_team = match self.source_faction(of_ent) {
-            Some(f) => f.team_id,
-            None => return RVec::new(),
-        };
+        let Some(source) = self.source_faction(of_ent) else { return RVec::new() };
         let r2 = radius * radius;
         let source_tower = self.source_tower(of_ent);
-        let mut out = Vec::new();
-        for ent in self.cache.near(center, radius) {
-            let (Some(pos), Some(fac)) = (self.cache.pos.get(ent), self.cache.faction.get(ent)) else { continue };
-            let camo_visible = match (source_tower, self.cache.creep.get(ent)) {
+        let mut out = self.cache.near(center, radius);
+        out.retain(|&ent| {
+            let (Some(pos), Some(fac)) = (self.cache.pos.get(ent), self.cache.faction.get(ent)) else { return false };
+            if fac.team_id == source.team_id || !self.listed(ent) || pos.0.distance_squared(center) > r2 {
+                return false;
+            }
+            match (source_tower, self.cache.creep.get(ent)) {
                 (Some(tower), Some(creep)) => tower_can_target_creep(tower, creep),
                 _ => true,
-            };
-            if self.listed(ent) && fac.team_id != my_team && pos.0.distance_squared(center) <= r2 && camo_visible {
-                out.push(ent);
             }
-        }
-        out.sort_by_cached_key(|ent| self.unit_order(of_ent, *ent));
+        });
+        out.sort_by_cached_key(|ent| self.order_for_faction(Some(source), *ent));
         out.into_iter().map(Self::entity_to_handle).collect::<Vec<_>>().into()
     }
 
@@ -4087,8 +4088,13 @@ impl omb_script_abi::world::DisclosureQuery for CastDisclosureQuery<'_> {
                 && disclosure.allows(Some(faction), crate::runtime::selective::CanonicalEntityKey {
                     id: entity.id(), generation: entity.gen().id() as u32 }))
             .map(|(entity, ..)| entity).collect();
-        rows.sort_by_key(|entity| (entity.id(), entity.gen().id()));
-        rows.truncate(usize::from(cap.min(256)));
+        let limit = usize::from(cap.min(256));
+        let key = |entity: &Entity| (entity.id(), entity.gen().id());
+        if rows.len() > limit {
+            rows.select_nth_unstable_by_key(limit, key);
+            rows.truncate(limit);
+        }
+        rows.sort_unstable_by_key(key);
         rows.into_iter().map(ParallelWorldAdapter::entity_to_handle).collect()
     }
 }

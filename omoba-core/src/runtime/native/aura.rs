@@ -137,25 +137,49 @@ pub fn pulses(world: &World, holders: Vec<Entity>) -> Vec<Pulse> {
         (world.entities(), world.read_storage::<CProperty>(), world.read_storage::<Pos>(), world.read_storage::<Faction>());
     let alive = |e: Entity| entities.is_alive(e) && props.get(e).is_some_and(|p| p.hp > Fixed64::ZERO);
     let mut out = Vec::new();
+    let mut nearby = Vec::new();
     for holder in holders {
         if !alive(holder) { continue; }
         let (Some(center), Some(own)) = (positions.get(holder).map(|p| p.0), factions.get(holder)) else { continue };
         // stat_rows: a broken holder's passive emitters are left out.
-        let mut specs: Vec<(String, Spec)> = buffs.stat_rows(holder)
+        let mut specs: Vec<(&str, Spec)> = buffs.stat_rows(holder)
             .filter(|(id, entry)| id.starts_with(PREFIX) && entry.remaining > Fixed64::ZERO)
-            .filter_map(|(id, entry)| Spec::from_payload(&entry.payload).filter(|spec| spec.buff_id() == id).map(|spec| (id.to_owned(), spec)))
+            .filter_map(|(id, entry)| Spec::from_payload(&entry.payload).filter(|spec| spec.buff_id() == id).map(|spec| (id, spec)))
             .filter(|(_, spec)| spec.requires.as_deref().is_none_or(|key| buffs.has(holder, key)))
             .collect();
-        specs.sort_by(|a, b| a.0.cmp(&b.0));
+        let Some(widest) = specs.iter().map(|(_, spec)| spec.radius).max() else { continue };
+        specs.sort_unstable_by_key(|(id, _)| *id);
+        // All emitters on this holder read the same world before any hook runs.
+        // A narrower disk is a prefix of the same distance-ordered snapshot.
+        let _scan = crate::runtime::span_probe::tally("au.receivers");
+        let limit = widest * widest;
+        let accepts = |spec: &Spec, entity: Entity, ally: bool| {
+            let matches = match spec.team { Team::Ally => ally, Team::Enemy => !ally, Team::Both => true };
+            matches && (entity != holder || spec.include_self)
+        };
+        let single = specs.len() == 1;
+        nearby.clear();
+        for (entity, pos, faction) in (&entities, &positions, &factions).join() {
+            let ally = faction.team_id == own.team_id;
+            if single && !accepts(&specs[0].1, entity, ally) { continue; }
+            if !alive(entity) { continue; }
+            let distance = pos.0.distance_squared(center);
+            if distance <= limit {
+                nearby.push((distance, entity, ally));
+            }
+        }
+        nearby.sort_unstable_by_key(|(distance, entity, _)| (distance.raw(), entity.id()));
         for (_, spec) in specs {
             let r2 = spec.radius * spec.radius;
-            let mut receivers: Vec<(i64, u32, Entity)> = (&entities, &positions, &factions).join()
-                .filter(|(e, pos, faction)| (*e != holder || spec.include_self) && alive(*e)
-                    && pos.0.distance_squared(center) <= r2
-                    && match spec.team { Team::Ally => faction.team_id == own.team_id, Team::Enemy => faction.team_id != own.team_id, Team::Both => true })
-                .map(|(e, pos, _)| (pos.0.distance_squared(center).raw(), e.id(), e)).collect();
-            receivers.sort_by_key(|(d, id, _)| (*d, *id));
-            out.push(Pulse { holder, spec, receivers: receivers.into_iter().map(|(_, _, e)| e).collect() });
+            let receivers = if single {
+                nearby.iter().map(|row| row.1).collect()
+            } else {
+                let end = nearby.partition_point(|(distance, ..)| *distance <= r2);
+                nearby[..end].iter().filter_map(|&(_, entity, ally)| {
+                    accepts(&spec, entity, ally).then_some(entity)
+                }).collect()
+            };
+            out.push(Pulse { holder, spec, receivers });
         }
     }
     out
