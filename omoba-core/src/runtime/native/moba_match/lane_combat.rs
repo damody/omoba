@@ -141,10 +141,14 @@ fn choose(state: &MobaMatch, index: &Index, unit: &LaneUnit, from: Vec2, range: 
     let foes = &index.sides[1 - usize::from(unit.team)];
     let distance = |foe: &Foe| (foe.at - from).length_squared();
     // Aggro stays centre to centre; a tower's aggro is its attack range, so it also admits its edge reach (E555).
+    let aggro_squared = aggro * aggro;
+    let in_range = |foe: &Foe, squared: Fixed64| {
+        squared <= aggro_squared || within_attack_reach(from, foe.at, range, radius, foe.radius)
+    };
     let admits = |foe: &Foe| {
         (!unit.role.is_tower() || matches!(foe.role, LaneRole::Hero | LaneRole::Creep))
             && (matches!(foe.role, LaneRole::Hero | LaneRole::Base | LaneRole::NexusTower) || foe.lane == unit.lane)
-            && (distance(foe) <= aggro * aggro || within_attack_reach(from, foe.at, range, radius, foe.radius))
+            && in_range(foe, distance(foe))
     };
     // Whoever attacked a champion of ours nearby comes before everybody; there are few of them.
     let rank = |role: LaneRole| match role { LaneRole::Creep => 0, LaneRole::Hero => 1,
@@ -169,8 +173,10 @@ fn choose(state: &MobaMatch, index: &Index, unit: &LaneUnit, from: Vec2, range: 
     foes.grid.each_outward(from, reach.raw(), |at| {
         let (foe, open) = &foes.creeps[at as usize];
         if !open || foe.lane != unit.lane { return; }
-        let row = (distance(foe).raw(), foe.key, at);
-        if nearest.get().is_none_or(|best| row < best) && admits(foe) { nearest.set(Some(row)); }
+        // This grid contains only creeps and the lane was checked above.
+        let squared = distance(foe);
+        let row = (squared.raw(), foe.key, at);
+        if nearest.get().is_none_or(|best| row < best) && in_range(foe, squared) { nearest.set(Some(row)); }
     }, |bound| nearest.get().is_none_or(|(best, _, _)| {
         let bound = Fixed64::from_raw(bound);
         (bound * bound).raw() <= best
@@ -204,7 +210,8 @@ fn scanned(state: &MobaMatch, units: &[LaneUnit], field: &Field, unit: &LaneUnit
         .map(|(other, _, protects)| (other.entity, protects))
 }
 
-fn decide(state: &MobaMatch, index: &Index, field: &Field, at: usize, unit: &LaneUnit, dt: Fixed64) -> Option<Decision> {
+fn decide(state: &MobaMatch, index: &Index, field: &Field, at: usize, unit: &LaneUnit, dt: Fixed64,
+    near: &mut Vec<Body>) -> Option<Decision> {
     if !matches!(unit.role, LaneRole::Creep | LaneRole::Tower | LaneRole::NexusTower) || !field.living(unit.entity) { return None; }
     let creep = unit.role == LaneRole::Creep;
     let stats = crate::runtime::UnitStats::from_refs(field.buffs, false);
@@ -261,12 +268,12 @@ fn decide(state: &MobaMatch, index: &Index, field: &Field, at: usize, unit: &Lan
     let to = if mapped {
         let own = Fixed64::from_i32(CREEP_BODY_RADIUS);
         let friends = &index.sides[usize::from(unit.team)];
-        let mut near = Vec::new();
+        near.clear();
         friends.grid.each_near(from, (own + own).raw(), |at| {
             let friend = &friends.creeps[at as usize].0;
             if friend.lane == unit.lane { near.push(Body { at: friend.at, radius: own, order: friend.key }); }
         });
-        slip_past(Body { at: from, radius: own, order: entity_key(unit.entity) }, to, near.into_iter(), field.regions)
+        slip_past(Body { at: from, radius: own, order: entity_key(unit.entity) }, to, near.drain(..), field.regions)
     } else { to };
     decision(Act::Walk { to, waypoint })
 }
@@ -280,7 +287,14 @@ pub(super) fn decisions(state: &MobaMatch, units: &[LaneUnit], field: &Field, dt
     let terrain = crate::tick::hero_command_tick::TerrainIndex::cached(field.regions);
     let job = |(first, units): (usize, &[LaneUnit])| {
         let _terrain = crate::tick::hero_command_tick::TerrainIndex::hold_as(field.regions, terrain.clone());
-        units.iter().enumerate().filter_map(|(at, unit)| decide(state, &index, field, first + at, unit, dt)).collect::<Vec<_>>()
+        let mut near = Vec::new();
+        let mut decisions = Vec::with_capacity(units.len());
+        for (at, unit) in units.iter().enumerate() {
+            if let Some(row) = decide(state, &index, field, first + at, unit, dt, &mut near) {
+                decisions.push(row);
+            }
+        }
+        decisions
     };
     if units.len() <= JOB { return job((0, units)); }
     let run = || {
@@ -289,5 +303,7 @@ pub(super) fn decisions(state: &MobaMatch, units: &[LaneUnit], field: &Field, dt
         units.par_chunks(size).enumerate().map(|(chunk, units)| job((chunk * size, units))).collect::<Vec<_>>()
     };
     let rows = match pool { Some(pool) => pool.install(run), None => run() };
-    rows.into_iter().flatten().collect()
+    let mut decisions = Vec::with_capacity(rows.iter().map(Vec::len).sum());
+    for chunk in rows { decisions.extend(chunk); }
+    decisions
 }

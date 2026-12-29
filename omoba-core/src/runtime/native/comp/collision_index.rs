@@ -283,8 +283,17 @@ impl CollisionIndex {
     /// radius returns nothing. A positive non-finite radius queries a large
     /// finite envelope so a huge fixed range is not dropped at the f32 cast.
     pub fn entities_in_radius(&self, pos: Vec2<f32>, radius: f32) -> Vec<Entity> {
+        let mut entities = Vec::new();
+        self.append_candidates(pos, radius, &mut entities);
+        entities.sort_unstable_by_key(|entity| (entity.id(), entity.gen().id()));
+        entities.dedup();
+        entities
+    }
+
+    /// Append in index order. Multi-index callers sort and deduplicate the union once.
+    pub(crate) fn append_candidates(&self, pos: Vec2<f32>, radius: f32, out: &mut Vec<Entity>) {
         if !pos.x.is_finite() || !pos.y.is_finite() || !(radius >= 0.0) {
-            return Vec::new();
+            return;
         }
         let query_radius = if radius.is_finite() {
             Self::conservative_query_radius(pos, radius)
@@ -295,20 +304,17 @@ impl CollisionIndex {
             // Match SAP's inclusive axis windows and rounded distance at the rim.
             let min = pos - Vec2::broadcast(query_radius);
             let max = pos + Vec2::broadcast(query_radius);
-            return self.points.iter().filter_map(|&(entity, point)| {
+            out.extend(self.points.iter().filter_map(|&(entity, point)| {
                 (point.x >= min.x && point.x <= max.x && point.y >= min.y && point.y <= max.y
                     && point.distance(pos) <= query_radius).then_some(entity)
-            }).collect();
+            }));
+            return;
         }
-        let mut entities: Vec<Entity> = self
+        out.extend(self
             .tree()
             .query_in_range(pos, query_radius)
             .into_iter()
-            .map(|entry| entry.id)
-            .collect();
-        entities.sort_by_key(|entity| (entity.id(), entity.gen().id()));
-        entities.dedup();
-        entities
+            .map(|entry| entry.id));
     }
 }
 

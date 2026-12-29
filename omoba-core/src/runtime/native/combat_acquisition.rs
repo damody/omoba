@@ -266,15 +266,15 @@ fn gather_local(
     // drops a row the exact edge-to-edge test accepts (E555).
     let radius = attack_reach(range, source_radius, Fixed64::ZERO).to_f32_for_render() + MAX_COLLISION_RADIUS;
     let mut found = Vec::new();
-    found.extend(view.searcher.hero.entities_in_radius(center, radius));
-    found.extend(view.searcher.creep.entities_in_radius(center, radius));
-    found.extend(view.searcher.tower.entities_in_radius(center, radius));
+    view.searcher.hero.append_candidates(center, radius, &mut found);
+    view.searcher.creep.append_candidates(center, radius, &mut found);
+    view.searcher.tower.append_candidates(center, radius, &mut found);
     if let Some(state) = view.match_state {
-        found.extend(retained_ward_candidates(view, state, source, range, source_radius));
+        retained_ward_candidates(view, state, source, range, source_radius, &mut found);
     } else if let Some(index) = view.disclosed_wards {
-        found.extend(disclosed_ward_candidates(view, index, source, range, source_radius));
+        disclosed_ward_candidates(view, index, source, range, source_radius, &mut found);
     }
-    found.sort_by_key(|entity| (entity.id(), entity.gen().id()));
+    found.sort_unstable_by_key(|entity| (entity.id(), entity.gen().id()));
     found.dedup();
     found
 }
@@ -287,8 +287,8 @@ fn retained_ward_candidates(
     source: SimVec2,
     range: Fixed64,
     source_radius: Fixed64,
-) -> Vec<Entity> {
-    let mut found = Vec::new();
+    found: &mut Vec<Entity>,
+) {
     for slot in &state.heroes {
         for record in slot.trinket.placements() {
             let entity = view.entities.entity(record.entity_id);
@@ -303,7 +303,6 @@ fn retained_ward_candidates(
             }
         }
     }
-    found
 }
 
 /// Filtered wards are not units. Each row must still match the live replica identity and body.
@@ -313,8 +312,8 @@ fn disclosed_ward_candidates(
     source: SimVec2,
     range: Fixed64,
     source_radius: Fixed64,
-) -> Vec<Entity> {
-    let mut found = Vec::new();
+    found: &mut Vec<Entity>,
+) {
     for (entity, row) in &index.rows {
         if !view.entities.is_alive(*entity) {
             continue;
@@ -338,7 +337,6 @@ fn disclosed_ward_candidates(
             found.push(*entity);
         }
     }
-    found
 }
 
 /// At most one legal target. Errors and an invalid explicit row are `None`,
@@ -357,6 +355,7 @@ pub fn acquire(view: &CombatAcquisitionView<'_, '_>, request: AcquisitionRequest
         return None;
     }
 
+    let source_radius = view.radius(request.source);
     let mut rows = Vec::new();
     // Something of ordinary priority in reach, whoever it belongs to.
     let mut ordinary = false;
@@ -371,35 +370,43 @@ pub fn acquire(view: &CombatAcquisitionView<'_, '_>, request: AcquisitionRequest
     } else {
         // Range 0 is melee contact (E555).
         if request.range.raw() >= 0 {
-            for entity in gather_local(view, source_position, request.range, view.radius(request.source)) {
+            let source_faction = view.factions.get(request.source);
+            for entity in gather_local(view, source_position, request.range, source_radius) {
                 if entity == request.source || !ward_auto_ok(view, entity) {
                     continue;
                 }
                 // Jungle camps require an explicit attack. Idle/A-move must
                 // not repeatedly pull and reset a camp while crossing a lane.
                 // The same public faction is available in filtered replicas.
-                if view.factions.get(entity).is_some_and(|f|
+                let faction = view.factions.get(entity);
+                if faction.is_some_and(|f|
                     f.faction_id == crate::comp::FactionType::HostileNeutral) {
                     continue;
                 }
                 let low = view.buffs.is_some_and(|buffs| super::rules::vocab::low_attack_priority(buffs, entity));
+                if ordinary && low { continue; }
                 // An ally is never picked: that it stands there is all there is to know of it.
-                let hostile = view.factions.get(request.source).zip(view.factions.get(entity)).is_some_and(|(own, other)| own.is_hostile_to(other));
-                if !hostile {
-                    ordinary |= !low && view.positions.get(entity).is_some() && view.health.get(entity).is_some();
-                    continue;
+                let hostile = source_faction.zip(faction).is_some_and(|(own, other)| own.is_hostile_to(other));
+                let candidate = if hostile {
+                    let Some(row) = read_candidate(view, request.source, entity) else { continue };
+                    Some(row)
+                } else {
+                    if low || ordinary || view.positions.get(entity).is_none() || view.health.get(entity).is_none() {
+                        continue;
+                    }
+                    None
+                };
+                // Until the first ordinary body, the buffer contains only
+                // low-priority enemies. An ordinary ally also displaces them.
+                if !low && !ordinary {
+                    rows.clear();
+                    ordinary = true;
                 }
-                if let Some(row) = read_candidate(view, request.source, entity) {
-                    ordinary |= !low;
-                    rows.push((row, low));
-                }
+                if let Some(row) = candidate { rows.push(row); }
             }
         }
-        // low_attack_priority (rules::vocab): picked only when nothing else is in reach
-        if ordinary { rows.retain(|(_, low)| !low); }
         None
     };
-    let rows: Vec<AttackCandidate> = rows.into_iter().map(|(row, _)| row).collect();
 
     let ranked = select_attack_target_with_policy(
         policy_for(view, request.source),
@@ -408,7 +415,7 @@ pub fn acquire(view: &CombatAcquisitionView<'_, '_>, request: AcquisitionRequest
             source_position,
             command_point: request.command_point,
             range: request.range,
-            source_radius: view.radius(request.source),
+            source_radius,
             intent: request.intent,
             explicit_target: explicit,
             candidates: &rows,

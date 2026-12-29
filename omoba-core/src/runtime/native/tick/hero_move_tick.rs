@@ -118,16 +118,14 @@ pub fn advance_with_collision(
     regions: &BlockedRegions,
 ) -> (SimVec2, bool) {
     if step <= Fixed64::ZERO { return (pos, false); }
-    let regions = &*super::super::unit_blockers::open_around(regions, pos, radius);
     let diff = target - pos;
-    let distance = diff.length();
-    // 0.5 = 固定64::from_raw(512)
-    let arrived_eps = Fixed64::from_raw(512);
-    if distance < arrived_eps {
-        return if !path_hits_regions(pos,target,radius,regions) { (target,true) } else { (pos,false) };
-    }
-    // Normalized() 在內部處理零—但我們已經提前確定了距離 < 0.5。
-    let direction = diff.normalized();
+    advance_measured(pos, target, diff, diff.length(), step, radius, regions)
+}
+
+fn advance_measured(pos: SimVec2, target: SimVec2, diff: SimVec2, distance: Fixed64,
+    step: Fixed64, radius: Fixed64, regions: &BlockedRegions) -> (SimVec2, bool) {
+    if step <= Fixed64::ZERO { return (pos, false); }
+    let regions = &*super::super::unit_blockers::open_around(regions, pos, radius);
     // step.max(1.0) → 如果step < 1，則將閾值視為1.0
     let one = Fixed64::ONE;
     let snap_threshold = if step > one { step } else { one };
@@ -137,15 +135,18 @@ pub fn advance_with_collision(
         }
         return (pos, false);
     }
+    // Above the snap threshold distance is positive. Reuse the same fixed-point
+    // length and divide each axis before multiplying, as Vec2::normalized does.
+    let direction = SimVec2::new(diff.x / distance, diff.y / distance);
     let full = pos + direction * step;
     if !path_hits_regions(pos, full, radius, regions) {
         return (full, false);
     }
-    let only_x = SimVec2::new(pos.x + direction.x * step, pos.y);
+    let only_x = SimVec2::new(full.x, pos.y);
     if only_x != pos && !path_hits_regions(pos, only_x, radius, regions) {
         return (only_x, false);
     }
-    let only_y = SimVec2::new(pos.x, pos.y + direction.y * step);
+    let only_y = SimVec2::new(pos.x, full.y);
     if only_y != pos && !path_hits_regions(pos, only_y, radius, regions) {
         return (only_y, false);
     }
@@ -217,14 +218,10 @@ impl<'a> System<'a> for Sys {
                 },
                 |_guard, (entity, _hero, property, pos, move_target, facing)| {
                     let position_before = pos.0;
-                    // 廣播值（傳統 f32 有線格式）。
-                    let pos_x_f = pos.0.x.to_f32_for_render();
-                    let pos_y_f = pos.0.y.to_f32_for_render();
-                    let facing_rad_out = angle_to_rad_f32(facing.0);
-
                     // Root / stun 狀態：完全凍結（不轉向、不位移、不消耗 MoveTarget）
                     if tr.buff_store.is_rooted(entity) {
-                        return (None, None, (entity.id(), pos_x_f, pos_y_f, facing_rad_out));
+                        return (None, None, (entity.id(), pos.0.x.to_f32_for_render(),
+                            pos.0.y.to_f32_for_render(), angle_to_rad_f32(facing.0)));
                     }
 
                     let target = move_target.0;
@@ -276,16 +273,9 @@ impl<'a> System<'a> for Sys {
                                 .filter(|plan|plan.tick==tr.tick.0).and_then(|plan|plan.directions.get(&entity)).copied();
                             let (new_pos, reached) = if let Some(direction)=planned_direction {
                                 (advance_direction_with_collision(pos.0,direction,step,radius,regions),false)
-                            } else { advance_with_collision(
-                                pos.0,
-                                target,
-                                step,
-                                radius,
-                                &tr.searcher,
-                                &tr.radii,
-                                entity,
-                                regions,
-                            ) };
+                            } else {
+                                advance_measured(pos.0, target, diff, distance, step, radius, regions)
+                            };
                             pos.0 = new_pos;
                             if reached {
                                 arrived_entity = Some(entity);
