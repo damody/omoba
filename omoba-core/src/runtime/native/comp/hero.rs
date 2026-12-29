@@ -596,17 +596,18 @@ impl Hero {
     /// Re-derive every charge ability from its generated rank data. Cheap: four
     /// slots, no allocation unless an ability actually declares charges.
     pub fn sync_authored_charges(&mut self) {
-        for slot in 0..self.abilities.len() {
-            let rank = self.get_ability_level(&self.abilities[slot]);
+        for id in &self.abilities {
+            let rank = self.get_ability_level(id);
             let content = u8::try_from(rank).ok().filter(|rank| *rank > 0).and_then(|rank|
-                omoba_template_ids::ability_by_name(&self.abilities[slot])
+                omoba_template_ids::ability_by_name(id)
                     .and_then(omoba_template_ids::active_ability_const).map(|content| (content, rank)));
             let spec = content.and_then(|(content, rank)| content.charges_at(rank));
-            let policy = content.map_or(ChargeRankUp::GrantNewUses, |(content, rank)| ChargeRankUp::authored(content, rank));
-            if spec.is_some() || self.ability_charges.contains_key(&self.abilities[slot]) {
-                let id = self.abilities[slot].clone();
-                self.sync_charges_with(&id, spec, policy);
+            if spec.is_none() {
+                self.ability_charges.remove(id);
+                continue;
             }
+            let policy = content.map_or(ChargeRankUp::GrantNewUses, |(content, rank)| ChargeRankUp::authored(content, rank));
+            Self::sync_charge_state(&mut self.ability_charges, id, spec, policy);
         }
     }
 
@@ -650,12 +651,19 @@ impl Hero {
     /// `KeepCountRestart`: a higher maximum adds no uses; when not full the
     /// recharge cycle restarts at the full per-use time (source B01E).
     pub fn sync_charges_with(&mut self, ability_id: &str, spec: Option<(u16, Fixed64)>, policy: ChargeRankUp) {
+        Self::sync_charge_state(&mut self.ability_charges, ability_id, spec, policy);
+    }
+
+    fn sync_charge_state(charges: &mut std::collections::BTreeMap<String, AbilityChargeState>,
+        ability_id: &str, spec: Option<(u16, Fixed64)>, policy: ChargeRankUp) {
         let Some((max, recharge)) = spec.filter(|(max, recharge)| *max > 0 && *recharge > Fixed64::ZERO) else {
-            self.ability_charges.remove(ability_id);
+            charges.remove(ability_id);
             return;
         };
-        let state = self.ability_charges.entry(ability_id.to_owned())
-            .or_insert(AbilityChargeState { charges: max, max, recharge, remaining: Fixed64::ZERO });
+        let Some(state) = charges.get_mut(ability_id) else {
+            charges.insert(ability_id.to_owned(), AbilityChargeState { charges: max, max, recharge, remaining: Fixed64::ZERO });
+            return;
+        };
         let raised = max > state.max;
         if raised && policy == ChargeRankUp::GrantNewUses { state.charges = state.charges.saturating_add(max - state.max); }
         state.max = max;

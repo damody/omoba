@@ -354,7 +354,21 @@ impl BuffStore {
             if !*plain || !self.independent_zones.is_empty() { self.add(entity, &buff_id, duration, payload); continue; }
             if crate::runtime::native::magic_immunity::blocks(self, entity, &buff_id, &payload) { continue; }
             let rows = self.buffs.entry(entity).or_default();
-            if rows.contains_key(&buff_id) { self.insert_buff(entity, &buff_id, duration, payload); continue; }
+            if let Some(current) = rows.get_mut(&buff_id) {
+                // Plain rows cannot reset a zone clock. Identical content only
+                // refreshes duration and application order, even for a slow.
+                if current.payload.same(&payload) {
+                    current.applied = self.next_applied;
+                    self.next_applied += 1;
+                    if duration > current.remaining {
+                        current.remaining = duration;
+                        current.duration = duration;
+                    }
+                } else {
+                    self.insert_buff(entity, &buff_id, duration, payload);
+                }
+                continue;
+            }
             rows.insert(buff_id, BuffEntry { remaining: duration, payload, periodic_remainder: 0, zone_clock: 0, applied: self.next_applied,
                 elapsed: Fixed64::ZERO, duration });
             self.next_applied += 1;
@@ -779,6 +793,7 @@ impl BuffStore {
     /// 透過「read_fixed_from_payload」後備接受。
     pub fn product_mult(&self, entity: Entity, stat: StatKey) -> Fixed64 {
         let key = stat.as_str();
+        if !self.entity_has_key(entity, key) { return Fixed64::ONE; }
         let mut product = Fixed64::ONE;
         let mut family_values: BTreeMap<&str, Fixed64> = BTreeMap::new();
         let mut latest: BTreeMap<&str, (u64, Fixed64)> = BTreeMap::new();
@@ -935,10 +950,14 @@ impl BuffStore {
         let mut result=Vec::new();
         for target in entities {
             let Some(entries)=self.buffs.get_mut(&target) else {continue;};
-            let mut keys:Vec<_>=entries.keys().cloned().collect();keys.sort();
-            for key in keys {
-                let entry=entries.get_mut(&key).unwrap();
-                let Some(spec)=PeriodicDamageSpec::from_payload(&entry.payload) else {continue;};
+            // Keep the original per-target ID order. Only valid damage rows
+            // need sorting, and their clocks can be updated through the borrow.
+            let mut dots: Vec<_> = entries.iter_mut().filter_map(|(id, entry)| {
+                let spec = PeriodicDamageSpec::from_payload(&entry.payload)?;
+                Some((id, entry, spec))
+            }).collect();
+            dots.sort_unstable_by(|a, b| a.0.cmp(b.0));
+            for (_, entry, spec) in dots {
                 let elapsed=dt.min(entry.remaining).max(Fixed64::ZERO);
                 if let (Some(interval),Some(pulse))=(spec.interval,spec.pulse_amount()) {
                     // Discrete ticks: the remainder is this buff's raw clock since its last
@@ -1065,10 +1084,14 @@ impl BuffStore {
     pub fn tick(&mut self, dt: Fixed64) -> Vec<(Entity, String, Payload)> {
         self.just_expired.clear();
         if dt<=Fixed64::ZERO {return Vec::new();}
-        for entry in self.independent_zones.values_mut(){entry.age+=dt.min(entry.remaining);entry.remaining-=dt.min(entry.remaining);}
+        for entry in self.independent_zones.values_mut() {
+            let elapsed = dt.min(entry.remaining);
+            entry.age += elapsed;
+            entry.remaining -= elapsed;
+        }
         let mut expired = Vec::new();
         // 先收集 expired，避免 retain 內動態借 self（index_dec 也要 &mut self）
-        let mut to_drop: Vec<(Entity, String)> = Vec::new();
+        let mut to_drop = std::mem::take(&mut self.just_expired);
         for (e, entity_buffs) in self.buffs.iter_mut() {
             for (id, v) in entity_buffs.iter_mut() {
                 v.elapsed += dt;
@@ -1079,7 +1102,8 @@ impl BuffStore {
                 }
             }
         }
-        to_drop.sort_by(|(a,ak),(b,bk)|(a.id(),a.gen().id(),ak).cmp(&(b.id(),b.gen().id(),bk)));
+        // Each (entity, buff ID) occurs once. No equal keys need stable sorting.
+        to_drop.sort_unstable_by(|(a,ak),(b,bk)|(a.id(),a.gen().id(),ak).cmp(&(b.id(),b.gen().id(),bk)));
         expired.reserve(to_drop.len());
         // A crowd's rows of one content leave the index at once.
         let mut crowds: Vec<(String, Payload, Vec<Entity>)> = Vec::new();
