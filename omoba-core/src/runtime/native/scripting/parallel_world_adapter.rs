@@ -92,7 +92,7 @@ impl ScriptErrorLog {
 }
 
 pub struct ParallelAdapterCache<'a> {
-    team_keys:HashMap<i32,String>,
+    other_team_keys: std::sync::OnceLock<HashMap<i32, String>>,
     pub entities: Entities<'a>,
     pub tattack: ReadStorage<'a, TAttack>,
     pub pos: ReadStorage<'a, Pos>,
@@ -185,11 +185,8 @@ impl<'a> ParallelAdapterCache<'a> {
         summon_placements.0.lock().unwrap_or_else(|p|p.into_inner())
             .retain(|entity,_|world.entities().is_alive(*entity));
         let faction=world.read_storage::<Faction>();
-        let mut team_keys=HashMap::new();
-        let mut teams:Vec<i32>=Vec::new();
-        for f in (&faction).join() {if !teams.contains(&f.team_id) {teams.push(f.team_id);team_keys.insert(f.team_id,format!("team:{}",f.team_id));}}
         Self {
-            team_keys,
+            other_team_keys: Default::default(),
             field: Default::default(),
             summon_placements,
             entities: world.entities(),
@@ -1435,8 +1432,25 @@ impl<'a> GameWorld for ParallelWorldAdapter<'a> {
         if self.retired_source(entity).is_some() {
             return self.projectile_team_key.as_deref().map_or(RNone,|key|RSome(RStr::from_str(key)));
         }
-        self.cache.faction.get(entity).and_then(|f|self.cache.team_keys.get(&f.team_id))
-            .map_or(RNone,|key|RSome(RStr::from_str(key)))
+        let Some(faction) = self.cache.faction.get(entity) else { return RNone };
+        // Most dispatches only need these three borrowed ABI strings.
+        let key = match faction.team_id {
+            0 => "team:0",
+            1 => "team:1",
+            2 => "team:2",
+            team => {
+                let keys = self.cache.other_team_keys.get_or_init(|| {
+                    let mut keys = HashMap::new();
+                    for row in (&self.cache.faction).join() {
+                        keys.entry(row.team_id).or_insert_with(|| format!("team:{}", row.team_id));
+                    }
+                    keys
+                });
+                let Some(key) = keys.get(&team) else { return RNone };
+                key.as_str()
+            }
+        };
+        RSome(RStr::from_str(key))
     }
 
     fn unit_id_of(&self, e: EntityHandle) -> ROption<RStr<'_>> {

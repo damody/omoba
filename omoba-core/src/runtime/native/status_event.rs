@@ -130,8 +130,15 @@ impl Spec {
     }
     /// Strict: the [`KEY`] row of a payload, if it is exactly what this module writes.
     pub fn from_payload(payload: &Value) -> Option<Self> {
+        Self::matching(payload, ALL)
+    }
+
+    /// Reject unrelated events before allocating the ability and status names.
+    pub(crate) fn matching(payload: &Value, required: u32) -> Option<Self> {
         let row = payload.get(KEY)?.as_object()?;
         if row.len() != 5 { return None; }
+        let mask = u32::try_from(row.get("mask")?.as_u64()?).ok()?;
+        if mask & required == 0 { return None; }
         let source = row.get("source")?.as_array()?;
         if source.len() != 2 { return None; }
         Self {
@@ -139,11 +146,15 @@ impl Spec {
             level: u8::try_from(row.get("level")?.as_u64()?).ok()?,
             status: row.get("status")?.as_str()?.to_owned(),
             source: EntityHandle { id: u32::try_from(source[0].as_u64()?).ok()?, gen: u32::try_from(source[1].as_u64()?).ok()? },
-            mask: u32::try_from(row.get("mask")?.as_u64()?).ok()?,
+            mask,
         }.checked()
     }
     pub fn listens(&self, kind: u8) -> bool {
-        let bit = match kind {
+        self.mask & Self::event_bit(kind) != 0
+    }
+
+    pub(crate) fn event_bit(kind: u8) -> u32 {
+        match kind {
             EXPIRED | REMOVED | CLEARED => ON_END,
             ATTACK_HIT => ON_ATTACK_HIT,
             ATTACKED => ON_ATTACKED,
@@ -166,8 +177,7 @@ impl Spec {
             OWNER_DEATH => ON_OWNER_DEATH,
             RESPAWN => ON_RESPAWN,
             _ => 0,
-        };
-        self.mask & bit != 0
+        }
     }
     /// The event for the BuffStore row `row` (its independent instance, if any, rides along).
     pub fn event(&self, row: &str, kind: u8, other: EntityHandle, amount: Fixed64, damage_kind: u8) -> StatusEvent {
@@ -182,8 +192,9 @@ pub fn instance_of(row: &str) -> u32 {
 
 /// Whether some status on `holder` listens to `kind` (a damage event is queued only then).
 pub fn listening(buffs: &crate::runtime::BuffStore, holder: specs::Entity, kind: u8) -> bool {
-    buffs.stat_rows(holder).any(|(_, entry)| entry.payload.get(KEY).is_some()
-        && Spec::from_payload(&entry.payload).is_some_and(|spec| spec.listens(kind)))
+    let bit = Spec::event_bit(kind);
+    buffs.entity_has_key(holder, KEY)
+        && buffs.stat_rows(holder).any(|(_, entry)| Spec::matching(&entry.payload, bit).is_some())
 }
 
 /// A hit that landed, for on_take_damage / on_deal_damage (`amount`: the hp it took); `killer`:

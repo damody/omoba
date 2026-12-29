@@ -781,16 +781,24 @@ pub fn settle_step(world: &mut World, projectile: Entity, from: Vec2, to: Vec2, 
             // Widening flights test this step at the radius reached by its end.
             let radius = state.hit_radius();
             let _scan = crate::runtime::span_probe::tally("flight.scan");
-            let mut rows: Vec<_> = (&entities, &positions, &world.read_storage::<Faction>()).join()
-                .filter(|(target, _, other)| *target != state.owner
-                    && state.only.map_or_else(|| state.faction.is_hostile_to(other), |only| *target == only)
-                    && !state.hits.contains(&identity(*target)))
-                .filter_map(|(target, pos, _)| {
-                    let reach = radius + radii.get(target).map_or(Fixed64::ZERO, |r| r.0.max(Fixed64::ZERO));
-                    omoba_sim::terrain::swept_circle_contact_q32(pos.0, from, to, reach).map(|contact| (contact, target))
-                })
-                .collect();
-            drop((entities, positions, radii));
+            let factions = world.read_storage::<Faction>();
+            let contact = |target: Entity, pos: &Pos| {
+                if target == state.owner || state.hits.contains(&identity(target)) { return None; }
+                let reach = radius + radii.get(target).map_or(Fixed64::ZERO, |r| r.0.max(Fixed64::ZERO));
+                omoba_sim::terrain::swept_circle_contact_q32(pos.0, from, to, reach).map(|time| (time, target))
+            };
+            let mut rows: Vec<_> = if let Some(target) = state.only {
+                // The designated body may be friendly. Preserve all three join requirements.
+                positions.get(target)
+                    .filter(|_| entities.is_alive(target) && factions.get(target).is_some())
+                    .and_then(|pos| contact(target, pos)).into_iter().collect()
+            } else {
+                (&entities, &positions, &factions).join()
+                    .filter(|(_, _, other)| state.faction.is_hostile_to(other))
+                    .filter_map(|(target, pos, _)| contact(target, pos))
+                    .collect()
+            };
+            drop((entities, positions, radii, factions));
             drop(_scan);
             rows.retain(|(_, target)| if state.only.is_some() { reachable_body(world, *target, removed) }
                 else { hittable(world, &state.faction, *target, removed, false) });

@@ -39,7 +39,7 @@ pub fn with_scripts<T>(world: &mut World, scripts: &mut ScriptRegistry, f: impl 
 fn rows(buffs: &BuffStore, holder: specs::Entity, bit: u32) -> Vec<(String, Spec)> {
     if !buffs.entity_has_key(holder, se::KEY) { return Vec::new(); }
     let mut rows: Vec<(String, Spec)> = buffs.iter_for(holder)
-        .filter_map(|(id, b)| Spec::from_payload(&b.payload).filter(|s| s.mask & bit != 0).map(|s| (id.to_owned(), s)))
+        .filter_map(|(id, b)| Spec::matching(&b.payload, bit).map(|s| (id.to_owned(), s)))
         .collect();
     rows.sort_by(|a, b| a.0.cmp(&b.0));
     rows

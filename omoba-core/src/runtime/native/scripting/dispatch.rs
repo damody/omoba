@@ -1467,9 +1467,11 @@ fn dispatch_status_events(world: &mut World, registry: &ScriptRegistry, rng_seed
         let buffs = world.read_resource::<crate::runtime::BuffStore>();
         let mut on_holder = |holder: Entity, kind: u8, other: Option<Entity>, amount: Fixed64, dk: u8| {
             // v3 break: a broken holder's learned passives do not hear events.
+            if !buffs.entity_has_key(holder, se::KEY) { return; }
+            let bit = se::Spec::event_bit(kind);
             let mut rows: Vec<(String, se::Spec)> = buffs.stat_rows(holder)
-                .filter_map(|(id, b)| se::Spec::from_payload(&b.payload).map(|s| (id.to_owned(), s)))
-                .filter(|(_, s)| s.listens(kind)).collect();
+                .filter_map(|(id, b)| se::Spec::matching(&b.payload, bit).map(|s| (id.to_owned(), s)))
+                .collect();
             rows.sort_by(|a, b| a.0.cmp(&b.0));
             for (id, s) in rows { calls.push((holder, id, s, kind, handle_of(other), amount, dk, executing.get(), raw_damage.get(), landed_hit.get())); }
         };
