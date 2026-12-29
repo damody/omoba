@@ -899,6 +899,11 @@ function M.launch(plan,editor,process,time,lock)
     assert(path.is_file(spec.exe),'missing executable: '..spec.exe)
     local stdout=path.join(plan.output,label..'.stdout.log')
     local stderr=path.join(plan.output,label..'.stderr.log')
+    -- One die for each process: OMOBA_SERVER_DIE, OMOBA_RUNTIME_DIE and OMOBA_CLIENT_DIE become the
+    -- OMOBA_CORE_DIE of that process alone. Without them every process picks (or not) by itself.
+    local role=label=='server' and 'SERVER' or label:match('^runtime') and 'RUNTIME' or 'CLIENT'
+    local die=os.getenv('OMOBA_'..role..'_DIE')
+    if die then spec.env=spec.env or {};spec.env.OMOBA_CORE_DIE=die end
     local pid,record=process.spawn_owned(spec.exe,spec.args,{cwd=spec.cwd,env=spec.env,stdout=stdout,stderr=stderr})
     record=process.validate_owned(record)
     assert(record.pid==pid,'match spawn identity mismatch')
