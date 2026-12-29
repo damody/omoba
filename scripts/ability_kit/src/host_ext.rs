@@ -887,11 +887,16 @@ impl Cx<'_, '_> {
             .filter(|e| select.include_invulnerable || !self.world.has_buff(*e, RStr::from_str("invulnerable")))
             .filter(|e| select.include_hidden || !crate::codegen::hidden_excluded(*e))
             .collect();
-        let caster_faction: Option<String> = self.world.faction_of(caster).into_option().map(|f| f.as_str().to_owned());
-        units.retain(|e| {
-            let enemy = match (caster_faction.as_deref(), self.world.faction_of(*e).into_option()) { (Some(a), Some(b)) => a != b.as_str(), _ => false };
-            !enemy || select.include_magic_immune || !self.is_magic_immune(*e)
-        });
+        // Only an enemy rejected for magic immunity needs this second filter.
+        // Team selection already happened in units_in_range.
+        if !select.include_magic_immune {
+            if let Some(team) = self.world.faction_of(caster).into_option() {
+                units.retain(|e| {
+                    let enemy = self.world.faction_of(*e).into_option().is_some_and(|other| team.as_str() != other.as_str());
+                    !enemy || !self.is_magic_immune(*e)
+                });
+            }
+        }
         self.in_unit_order(&mut units);
         units
     }

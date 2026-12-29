@@ -195,6 +195,8 @@ pub struct Cx<'a, 'w> {
 
 /// The rows of one status, in the order they go on, and all that decides them.
 struct StatusRows {
+    // Only a reusable non-instance row holds the exact expanded base name.
+    base_name: bool,
     status: StatusDef,
     id: String,
     duration: Fixed64,
@@ -812,8 +814,7 @@ impl<'a, 'w> Cx<'a, 'w> {
 
     pub fn apply_status(&mut self, to: EntityHandle, status: &StatusDef, duration: Fixed64, stats: &[(StatKey, i64)]) -> Res {
         if !to.is_valid() { return Ok(()); }
-        let id = self.runtime_id(status);
-        self.apply_status_keyed(to, status, id, duration, stats)
+        self.apply_status_keyed(to, status, None, duration, stats)
     }
 
     /// The BuffStore id of the row a status trigger runs for: the independent instance
@@ -849,7 +850,7 @@ impl<'a, 'w> Cx<'a, 'w> {
         self.world.add_stat_buff(to, RStr::from_str(&buff), Self::FOREVER, RStr::from_str(&cached.1));
         self.written.insert((to.id, to.gen, spec.key), Some(spec.value));
         let instance = u32::try_from(n.raw() >> 10).map_err(|_| "v3: status instance count out of range")?;
-        self.apply_status_keyed(to, status, format!("{base}#{instance}"), duration, stats)?;
+        self.apply_status_keyed(to, status, Some(format!("{base}#{instance}")), duration, stats)?;
         Ok(instance)
     }
 
@@ -876,12 +877,22 @@ impl<'a, 'w> Cx<'a, 'w> {
         self.world.has_buff(u, RStr::from_str(&format!("{}#{n}", self.runtime_id(status))))
     }
 
-    fn apply_status_keyed(&mut self, to: EntityHandle, status: &StatusDef, id: String, duration: Fixed64, stats: &[(StatKey, i64)]) -> Res {
+    fn apply_status_keyed(&mut self, to: EntityHandle, status: &StatusDef, instance_id: Option<String>, duration: Fixed64, stats: &[(StatKey, i64)]) -> Res {
         // v3 `immune_to` on the holder (E445): none of the status's rows go on.
         if self.status_immune(to, status) { return Ok(()); }
-        self.applied.insert((to.id, to.gen, id.clone()), true);
+        let base_name = instance_id.is_none() && self.when_row.is_none();
+        let id = instance_id.unwrap_or_else(|| {
+            if status.runtime_id.contains('{') {
+                if let Some(row) = self.known_rows.iter().find(|row| row.base_name
+                    && row.status.runtime_id == status.runtime_id && row.caster == self.caster && row.rank == self.rank) {
+                    return row.id.clone();
+                }
+            }
+            self.runtime_id(status)
+        });
         // An attack orb (`attack_orb:<ability>`): the host attack orb settles its hits (content `attack_orb`).
         if let Some(ability) = id.strip_prefix("attack_orb:") {
+            self.applied.insert((to.id, to.gen, id.clone()), true);
             let duration = if duration == Self::FOREVER { Fixed64::from_raw(i64::from(i32::MAX)) } else { duration };
             self.world.add_stat_buff(to, RStr::from_str(&id), duration, RStr::from_str(&attack_orb::payload(ability).to_string()));
             return Ok(());
@@ -891,13 +902,17 @@ impl<'a, 'w> Cx<'a, 'w> {
             && row.duration == duration && row.stats == stats && row.caster == self.caster && row.rank == self.rank
             && row.stack_count == self.stack_count && row.pierces == pierces)).flatten();
         let at = match known {
-            Some(at) => at,
+            Some(at) => {
+                self.applied.insert((to.id, to.gen, id), true);
+                at
+            }
             None => {
+                self.applied.insert((to.id, to.gen, id.clone()), true);
                 let reusable = self.when_row.is_none();
                 let rows = self.status_rows(status, &id, duration, stats, pierces)?;
                 if self.known_rows.len() >= 4 { self.known_rows.remove(0); }
                 // One with the time of day in it is only this unit's: no later status has its id.
-                self.known_rows.push(StatusRows { status: *status, id: if reusable { id } else { String::new() }, duration, stats: stats.to_vec(),
+                self.known_rows.push(StatusRows { base_name, status: *status, id: if reusable { id } else { String::new() }, duration, stats: stats.to_vec(),
                     caster: self.caster, rank: self.rank, stack_count: self.stack_count, pierces, rows });
                 self.known_rows.len() - 1
             }
