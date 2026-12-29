@@ -131,7 +131,7 @@ pub struct ParallelAdapterCache<'a> {
     attack_gate: Option<Read<'a, crate::runtime::filtered_specs::DisclosedAttackabilityGate>>,
     pub(crate) filtered: bool,
     /// Every unit with a place, by where it stands: made at the first range query (`Self::near`).
-    field: std::sync::OnceLock<(Vec<Entity>, super::super::spatial_grid::PointGrid)>,
+    field: LazyField,
     summon_placements: super::super::summon_navigation::PlacementReservations,
     /// Test worlds with a `DamageTrace`: scripts tag their damage (ext DAMAGE_TAG).
     damage_trace: bool,
@@ -151,6 +151,29 @@ pub struct ParallelAdapterCache<'a> {
     scripted_multipliers: Option<Read<'a, super::super::rules::attack::ScriptedAttackMultipliers>>,
 }
 
+// Reuse storage only. Hooks in the next dispatch phase may see a different
+// world, even within the same tick. Nested caches always own separate buffers.
+#[derive(Default)]
+struct LazyField(std::sync::OnceLock<QueryField>);
+
+impl Drop for LazyField {
+    fn drop(&mut self) {
+        if let Some(field) = self.0.take() {
+            let _ = SPARE_FIELD.try_with(|slot| slot.set(Some(field)));
+        }
+    }
+}
+
+#[derive(Default)]
+struct QueryField {
+    units: Vec<Entity>,
+    points: Vec<Vec2>,
+    grid: super::super::spatial_grid::PointGrid,
+}
+
+thread_local! {
+    static SPARE_FIELD: std::cell::Cell<Option<QueryField>> = const { std::cell::Cell::new(None) };
+}
 impl<'a> ParallelAdapterCache<'a> {
     /// A non-hero unit's mana (unit_mana).
     pub fn unit_mana(&self, entity: Entity) -> Option<&super::super::unit_mana::UnitMana> {
@@ -162,13 +185,20 @@ impl<'a> ParallelAdapterCache<'a> {
     fn near(&self, center: Vec2, radius: Fixed64) -> Vec<Entity> {
         // A squared distance loses less than two raw units.
         const SLACK_RAW: i64 = 64;
-        let (units, grid) = self.field.get_or_init(|| {
+        let field = self.field.0.get_or_init(|| {
             let _lap = crate::runtime::span_probe::tally("wa.field");
-            let (units, points): (Vec<Entity>, Vec<Vec2>) = (&self.entities, &self.pos).join().map(|(entity, pos)| (entity, pos.0)).unzip();
-            (units, super::super::spatial_grid::PointGrid::new(&points))
+            let mut field = SPARE_FIELD.take().unwrap_or_default();
+            field.units.clear();
+            field.points.clear();
+            for (entity, pos) in (&self.entities, &self.pos).join() {
+                field.units.push(entity);
+                field.points.push(pos.0);
+            }
+            field.grid.rebuild(&field.points);
+            field
         });
         let mut near = Vec::new();
-        grid.each_near(center, radius.raw().saturating_abs().saturating_add(SLACK_RAW), |at| near.push(units[at as usize]));
+        field.grid.each_near(center, radius.raw().saturating_abs().saturating_add(SLACK_RAW), |at| near.push(field.units[at as usize]));
         near
     }
 
@@ -182,14 +212,15 @@ impl<'a> ParallelAdapterCache<'a> {
         let _lap = crate::runtime::span_probe::tally("wa.cache");
         let summon_placements=world.try_fetch::<super::super::summon_navigation::PlacementReservations>()
             .map(|ledger|(*ledger).clone()).unwrap_or_default();
+        let entities = world.entities();
         summon_placements.0.lock().unwrap_or_else(|p|p.into_inner())
-            .retain(|entity,_|world.entities().is_alive(*entity));
+            .retain(|entity,_|entities.is_alive(*entity));
         let faction=world.read_storage::<Faction>();
         Self {
             other_team_keys: Default::default(),
             field: Default::default(),
             summon_placements,
-            entities: world.entities(),
+            entities,
             tattack: world.read_storage::<TAttack>(),
             pos: world.read_storage::<Pos>(),
             move_targets: world.has_value::<specs::storage::MaskedStorage<MoveTarget>>()
