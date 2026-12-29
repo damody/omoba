@@ -144,16 +144,14 @@ impl ReplicaStepWindow {
 
     pub fn observe_completed(&mut self, step_ns: u128) -> Option<String> {
         self.window.record(step_ns).map(|closed| {
-            format!(
-                "OM_PERF {}",
-                time_summary(
-                    "client_runtime",
-                    "replica_step",
-                    SCOPE_REPLICA_STEP,
-                    &closed,
-                    Some(self.player_id),
-                    Some(self.team_id),
-                )
+            time_summary(
+                "client_runtime",
+                "replica_step",
+                SCOPE_REPLICA_STEP,
+                &closed,
+                None,
+                Some(self.player_id),
+                Some(self.team_id),
             )
         })
     }
@@ -315,10 +313,7 @@ pub fn format_tick_compute_enable() -> String {
 }
 
 pub fn format_tick_compute(closed: &PerfWindowClosed) -> String {
-    format!(
-        "OM_PERF {}",
-        time_summary("server", "tick_compute", SCOPE_STATE_TICK, closed, None, None)
-    )
+    time_summary("server", "tick_compute", SCOPE_STATE_TICK, closed, None, None, None)
 }
 
 fn time_summary(
@@ -326,10 +321,11 @@ fn time_summary(
     metric: &'static str,
     scope: &'static str,
     closed: &PerfWindowClosed,
+    phase: Option<&'static str>,
     player_id: Option<u32>,
     team_id: Option<u32>,
 ) -> String {
-    let mut fields = vec![
+    let fields = [
         num("v", 1u64),
         string("component", component),
         string("metric", metric),
@@ -344,13 +340,11 @@ fn time_summary(
         string("not_a_statistic", NOT_A_STATISTIC),
         num("window_duration_ns", closed.window_duration_ns),
     ];
-    if let Some(player_id) = player_id {
-        fields.push(num("player_id", player_id));
-    }
-    if let Some(team_id) = team_id {
-        fields.push(num("team_id", team_id));
-    }
-    json_object(fields)
+    let ordered = phase.map(|name| string("phase", name)).into_iter()
+        .chain(fields)
+        .chain(player_id.map(|id| num("player_id", id)))
+        .chain(team_id.map(|id| num("team_id", id)));
+    json_line("OM_PERF ", 512, ordered)
 }
 
 enum JsonField {
@@ -485,12 +479,11 @@ impl TickPhaseWindows {
 
 /// Server-side observer replica step for one team (`observer_step`).
 pub fn format_observer_step(team_id: u32, closed: &PerfWindowClosed) -> String {
-    format!("OM_PERF {}", time_summary("server", "observer_step", SCOPE_REPLICA_STEP, closed, None, Some(team_id)))
+    time_summary("server", "observer_step", SCOPE_REPLICA_STEP, closed, None, None, Some(team_id))
 }
 
 pub fn format_tick_phase(phase: &'static str, closed: &PerfWindowClosed) -> String {
-    let summary = time_summary("server", "tick_phase", SCOPE_TICK_PHASE, closed, None, None);
-    format!("OM_PERF {{\"phase\":\"{phase}\",{}", &summary[1..])
+    time_summary("server", "tick_phase", SCOPE_TICK_PHASE, closed, Some(phase), None, None)
 }
 
 /// Per-system time over `window_ticks` formal ticks, from cumulative

@@ -43,8 +43,12 @@ pub(crate) fn resume_sequence_after_committed(
 }
 
 fn evidence_sentinel_metadata(team_id: u32) -> Vec<DeterministicMetadata> {
-    let name = format!("OMOBA_TEAM_{team_id}_SENTINEL_HEX");
-    let Some(value) = std::env::var(name).ok().and_then(|hex| decode_hex_16(&hex)) else {
+    let name = match team_id {
+        1 => Cow::Borrowed("OMOBA_TEAM_1_SENTINEL_HEX"),
+        2 => Cow::Borrowed("OMOBA_TEAM_2_SENTINEL_HEX"),
+        _ => Cow::Owned(format!("OMOBA_TEAM_{team_id}_SENTINEL_HEX")),
+    };
+    let Some(value) = std::env::var(&*name).ok().and_then(|hex| decode_hex_16(&hex)) else {
         return Vec::new();
     };
     vec![
@@ -804,24 +808,30 @@ pub fn run_team_projection_after_wave_b(
     Ok(())
 }
 
+pub(super) fn evidence_dir(team_id: u32) -> Option<std::path::PathBuf> {
+    let mut dir = std::path::PathBuf::from(std::env::var("OMOBA_FOG_EVIDENCE_DIR").ok()?);
+    dir.push("server");
+    match team_id {
+        1 => dir.push("team-1"),
+        2 => dir.push("team-2"),
+        _ => dir.push(format!("team-{team_id}")),
+    }
+    Some(dir)
+}
+
 fn record_expected_component_evidence(
     team_id: u32,
     replica_tick: u64,
     // Built only when the evidence is wanted: every disclosed byte as hex, milliseconds a team.
     rows: impl FnOnce() -> Vec<crate::runtime::DisclosedComponentDigest>,
 ) {
-    let Ok(root) = std::env::var("OMOBA_FOG_EVIDENCE_DIR") else {
-        return;
-    };
-    let dir = std::path::Path::new(&root)
-        .join("server")
-        .join(format!("team-{team_id}"));
+    let Some(mut dir) = evidence_dir(team_id) else { return; };
     if std::fs::create_dir_all(&dir).is_err() {
         return;
     }
-    let path = dir.join(format!("expected-components-{replica_tick}.json"));
+    dir.push(format!("expected-components-{replica_tick}.json"));
     if let Ok(bytes) = serde_json::to_vec_pretty(&rows()) {
-        let _ = std::fs::write(path, bytes);
+        let _ = std::fs::write(dir, bytes);
     }
 }
 
@@ -844,9 +854,9 @@ impl TeamViewProjector {
                     byte_len: bytes.len(),
                     sha256: {
                         let digest = Sha256::digest(bytes);
-                        digest.iter().map(|byte| format!("{byte:02x}")).collect()
+                        super::selective_replica::evidence_hex(&digest)
                     },
-                    disclosed_value_hex: bytes.iter().map(|byte| format!("{byte:02x}")).collect(),
+                    disclosed_value_hex: super::selective_replica::evidence_hex(bytes),
                 });
             }
         }

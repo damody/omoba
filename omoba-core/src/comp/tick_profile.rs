@@ -72,7 +72,10 @@ impl TickProfile {
 
     /// 記錄一次 UnitScript on_tick 的耗時。`script_id` 對應 manifest 的 unit_id。
     pub fn record_script(&mut self, script_id: &str, ns: u128) {
-        let entry = self.script_stats.entry(script_id.to_string()).or_default();
+        let entry = match self.script_stats.get_mut(script_id) {
+            Some(stat) => stat,
+            None => self.script_stats.entry(script_id.to_owned()).or_default(),
+        };
         entry.count += 1;
         entry.ns += ns;
     }
@@ -157,6 +160,9 @@ impl TickProfile {
     }
 
     fn emit_log(&self) {
+        if !log::log_enabled!(log::Level::Debug) {
+            return;
+        }
         let window = Self::WINDOW as f64;
         // ns → ms: ÷ 1_000_000. window 個 tick 取平均。
         let run_avg_ms = self.run_systems_ns as f64 / window / 1_000_000.0;

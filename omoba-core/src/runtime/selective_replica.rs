@@ -60,11 +60,12 @@ pub struct DisclosedComponentDigest {
     pub disclosed_value_hex: String,
 }
 
-fn evidence_hex(bytes: &[u8]) -> String {
-    use std::fmt::Write as _;
+pub(super) fn evidence_hex(bytes: &[u8]) -> String {
+    const HEX: &[u8; 16] = b"0123456789abcdef";
     let mut encoded = String::with_capacity(bytes.len() * 2);
-    for byte in bytes {
-        let _ = write!(&mut encoded, "{byte:02x}");
+    for &byte in bytes {
+        encoded.push(HEX[(byte >> 4) as usize] as char);
+        encoded.push(HEX[(byte & 15) as usize] as char);
     }
     encoded
 }

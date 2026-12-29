@@ -547,23 +547,23 @@ fn log_replica_hero_inputs(team_id: u32, tick: u64, specs: &SpecsDisclosedWorldS
     let inventories = world.read_storage::<crate::runtime::Inventory>();
     let registry = world.try_fetch::<crate::runtime::ItemRegistry>();
     for (entity, hero) in (&world.entities(), &world.read_storage::<crate::runtime::Hero>()).join() {
-        let items: Vec<String> = inventories.get(entity)
-            .map(|inventory| inventory.slots.iter().flatten().map(|item| item.item_id.clone()).collect()).unwrap_or_default();
+        let items: Vec<&str> = inventories.get(entity)
+            .map(|inventory| inventory.slots.iter().flatten().map(|item| item.item_id.as_str()).collect()).unwrap_or_default();
         let known = items.iter().filter(|id| registry.as_ref().is_some_and(|registry| registry.get(id).is_some())).count();
         log::error!("observer replica inputs team={team_id} tick={tick} entity={entity:?} level={} strength={} attribute_hp={} items={items:?} known_items={known} item_passives={:?} buff_keys={:?}",
             hero.level, hero.strength, hero.attribute_hp.raw(),
             buffs.get(entity, crate::runtime::native::item::ITEM_PASSIVES_KEY).map(|entry| entry.payload.to_string()),
-            buffs.iter_for(entity).map(|(id, _)| id.to_owned()).collect::<Vec<_>>());
+            buffs.iter_for(entity).map(|(id, _)| id).collect::<Vec<_>>());
     }
 }
 
 fn record_mismatch_components(team_id: u32, tick: u64, replica: &SelectiveReplicaRuntime) {
-    let Ok(root) = std::env::var("OMOBA_FOG_EVIDENCE_DIR") else { return; };
-    let dir = std::path::Path::new(&root).join("server").join(format!("team-{team_id}"));
+    let Some(mut dir) = super::team_projector::evidence_dir(team_id) else { return; };
     let result = (|| -> std::io::Result<()> {
         std::fs::create_dir_all(&dir)?;
         let bytes = serde_json::to_vec_pretty(&replica.disclosed_component_digests())?;
-        std::fs::write(dir.join(format!("observer-components-{tick}.json")), bytes)
+        dir.push(format!("observer-components-{tick}.json"));
+        std::fs::write(dir, bytes)
     })();
     if let Err(error) = result {
         log::warn!("observer mismatch digest evidence failed team={} tick={} error={}", team_id, tick, error);

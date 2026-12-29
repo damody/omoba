@@ -104,12 +104,12 @@ impl AppConfig {
 
     /// 取得後端可執行檔的絕對路徑
     pub fn get_backend_executable_path(&self) -> Result<PathBuf> {
-        let path = PathBuf::from(&self.backend.executable_path);
+        let path = std::path::Path::new(&self.backend.executable_path);
 
         let abs_path = if path.is_relative() {
             std::env::current_dir()?.join(path)
         } else {
-            path
+            path.to_path_buf()
         };
 
         if !abs_path.exists() {
