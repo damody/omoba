@@ -84,21 +84,27 @@ impl CueRetention {
         if self.entries.is_empty() || self.view_epoch != Some(snapshot.view_epoch) {
             return;
         }
-        let visible = snapshot
-            .entities
-            .iter()
-            .map(|entity| (entity.render_id, entity.disclosure_epoch))
-            .collect::<BTreeSet<_>>();
+        // Replica extraction preserves BTreeMap order. Check the actual pairs
+        // so synthetic or reordered snapshots retain exact membership semantics.
+        let entities = &snapshot.entities;
+        let key = |e: &omoba_core::game_proto::PresentationRenderEntity| (e.render_id, e.disclosure_epoch);
+        let sorted = entities.windows(2).all(|pair| key(&pair[0]) <= key(&pair[1]));
+        let fallback = (!sorted).then(|| entities.iter().map(key).collect::<BTreeSet<_>>());
         self.entries.retain(|_, entry| {
-            entry.cue.disclosed_entity().is_none_or(|entity| visible.contains(&entity))
+            entry.cue.disclosed_entity().is_none_or(|entity| match &fallback {
+                Some(visible) => visible.contains(&entity),
+                None => entities.binary_search_by_key(&entity, key).is_ok(),
+            })
         });
-        let mut projected = snapshot
+        // Retained entries are already unique by effect ID. Only the effects
+        // originally in this snapshot can collide with one of them.
+        let projected = snapshot
             .effects
             .iter()
             .map(|effect| effect.effect_id)
             .collect::<BTreeSet<_>>();
         for entry in self.entries.values() {
-            if projected.insert(entry.effect.effect_id) {
+            if !projected.contains(&entry.effect.effect_id) {
                 snapshot.effects.push(entry.effect.clone());
             }
         }

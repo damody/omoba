@@ -275,10 +275,11 @@ impl PresentationHub {
     }
 
     pub fn publish_latest(&self, envelope: RendererIpcEnvelope) {
-        if matches!(envelope.payload, Some(renderer_ipc_envelope::Payload::RuntimeReady(_))) {
-            *self.ready.lock().expect("ready retention poisoned") = Some(Arc::new(envelope.clone()));
+        let envelope = Arc::new(envelope);
+        if matches!(&envelope.payload, Some(renderer_ipc_envelope::Payload::RuntimeReady(_))) {
+            *self.ready.lock().expect("ready retention poisoned") = Some(Arc::clone(&envelope));
         }
-        self.latest_tx.send_replace(Some(Arc::new(envelope)));
+        self.latest_tx.send_replace(Some(envelope));
     }
 
     pub fn communication_hello_allowed(&self) -> bool {
@@ -1378,25 +1379,36 @@ fn snapshot_envelope_cached(
             && p[..4] == 0_u32.to_le_bytes()
             && p[4..12] == omoba_core::runtime::SINGLE_LANE_PHASE_METRIC_ID.to_le_bytes())
     });
-    let facts = runtime_facts_of(&snapshot);
+    // Only inspect order if a fact or effect actually names an entity. One
+    // lookup shared by every projection of this snapshot, never across views.
+    let sorted = std::cell::OnceCell::new();
+    let live_epoch = |id: u64| {
+        let rows = &snapshot.entities;
+        let row = if *sorted.get_or_init(|| rows.windows(2).all(|p| p[0].replica_id < p[1].replica_id)) {
+            rows.get(rows.binary_search_by_key(&id, |e| e.replica_id).ok()?)
+        } else {
+            // Preserve first-match behavior for reordered or duplicate IDs.
+            rows.iter().find(|e| e.replica_id == id)
+        };
+        row.map(|e| e.disclosure_epoch)
+    };
+    let facts = runtime_facts_of(&snapshot, &live_epoch);
     let effects = snapshot.external_effects.iter().filter_map(|effect| {
         use omoba_core::runtime::presentation_cue::{DamagePresentationCue, presentation_effect_id};
         if effect.effect_kind != omoba_core::runtime::FactKind::DirectCombat as u32 { return None; }
         let target_id = effect.visible_target.as_ref()?.value;
-        let target = snapshot.entities.iter().find(|entity| entity.replica_id == target_id)?;
-        if target_id == 0 || target.disclosure_epoch == 0 { return None; }
+        let disclosure_epoch = live_epoch(target_id)?;
+        if target_id == 0 || disclosure_epoch == 0 { return None; }
         let amount_milli = i64::from_le_bytes(effect.sanitized_payload.get(..8)?.try_into().ok()?);
         if amount_milli <= 0 { return None; }
         Some(omoba_core::game_proto::PresentationEffect {
             effect_id: presentation_effect_id(snapshot.replica_tick, effect.stable_sub_index)?,
             safe_payload: DamagePresentationCue {tick: snapshot.replica_tick, target_id,
-                disclosure_epoch: target.disclosure_epoch, amount_milli}.encode(),
+                disclosure_epoch, amount_milli}.encode(),
         })
     }).chain(snapshot.public_events.iter().filter_map(|event| {
         use omoba_core::runtime::presentation_cue::PresentationCue;
-        let (effect_id, cue) = PresentationCue::from_public_event(snapshot.replica_tick, event, |id| {
-            snapshot.entities.iter().find(|entity| entity.replica_id == id).map(|entity| entity.disclosure_epoch)
-        })?;
+        let (effect_id, cue) = PresentationCue::from_public_event(snapshot.replica_tick, event, &live_epoch)?;
         Some(omoba_core::game_proto::PresentationEffect {effect_id, safe_payload: cue.encode()})
     })).collect();
     let entities: Vec<_> = snapshot
@@ -1423,7 +1435,7 @@ fn snapshot_envelope_cached(
     }
     let visibility_digest =
         u64::from_be_bytes(digest.finalize()[..8].try_into().expect("digest prefix"));
-    let authoritative_mode = snapshot.authoritative_mode.clone().filter(|mode| {
+    let authoritative_mode = snapshot.authoritative_mode.filter(|mode| {
         omoba_core::runtime::authoritative_mode::accepted(Some(mode), view_epoch)
             != omoba_core::runtime::authoritative_mode::UNAVAILABLE
     });
@@ -1469,7 +1481,7 @@ fn snapshot_envelope_cached(
             owner_ward_protocol: 0,
             ward_input_correlations: Vec::new(),
             shop_transaction_correlations: Vec::new(),
-            combat_preferences: snapshot.combat_preferences.clone(),
+            combat_preferences: snapshot.combat_preferences,
             fallen_trees: fallen_trees_of(&snapshot.public_events),
             ground_zones: facts.zones,
             links: facts.links,
@@ -1604,11 +1616,11 @@ struct RuntimeFactRows {
 
 /// Zones, tethers and illusions of the entities in this snapshot; a fact naming an entity the
 /// snapshot does not hold is dropped.
-fn runtime_facts_of(snapshot: &FilteredRenderSnapshot) -> RuntimeFactRows {
+fn runtime_facts_of(snapshot: &FilteredRenderSnapshot, live_epoch: impl Fn(u64) -> Option<u64>) -> RuntimeFactRows {
     use omoba_core::game_proto::{PresentationEntityKey, PresentationGroundZone, PresentationLink};
     use omoba_core::runtime::runtime_fact_state::{RuntimeFactState, EVENT_KIND};
-    let epoch_of = |id: u64| snapshot.entities.iter().find(|entity| entity.replica_id == id)
-        .map(|entity| PresentationEntityKey { render_id: id, disclosure_epoch: entity.disclosure_epoch });
+    let epoch_of = |id: u64| live_epoch(id)
+        .map(|disclosure_epoch| PresentationEntityKey { render_id: id, disclosure_epoch });
     let mut rows = RuntimeFactRows::default();
     for event in snapshot.public_events.iter().filter(|event| event.event_kind == EVENT_KIND) {
         let Some(owner) = event.subject.as_ref().and_then(|id| epoch_of(id.value)) else { continue };

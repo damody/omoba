@@ -1038,12 +1038,13 @@ async fn handle_renderer_input(
                     .await
                     .map(|_| (0, 0))
             } else {
-                let original = input.clone();
+                let retry = (is_shop && config.test_mode).then(|| input.clone());
                 let result = session
                     .client
                     .submit_input(target_tick, input, input_id)
                     .await;
-                if is_shop && result.is_ok() && config.test_mode && std::env::var("OMOBA_SHOP_TRANSACTION_SMOKE").as_deref() == Ok("1") {
+                if let Some(original) = retry.filter(|_| result.is_ok()
+                    && std::env::var("OMOBA_SHOP_TRANSACTION_SMOKE").as_deref() == Ok("1")) {
                     for _ in 0..5 { session.client.submit_input(target_tick, original.clone(), input_id).await?; }
                     log::info!("shop smoke exact retries player={} input_id={} count=5", config.player_id, input_id);
                 }
@@ -1781,7 +1782,7 @@ async fn apply_ready_frame(
     // Capture one-shots every applied step, before the presentation-rate divisor
     // and before catch-up coalesces the latest watch snapshot.
     let mut cues = replica.take_damage_presentation(report.replica_tick);
-    cues.extend(replica.ability_presentation(report.replica_tick));
+    cues.extend(replica.ability_effects(report.replica_tick));
     presentation.retain_effects(replica.view_epoch(), report.replica_tick, cues);
     let mut settled_inputs = crate::shop_presentation::settled_inputs(&msg, config.player_id);
     let rejections = replica.take_owner_command_rejections(config.player_id);
