@@ -762,7 +762,8 @@ pub fn emit_launch(world: &World, projectile: Entity) {
 /// per hit (damage, slow, control), then the projectile's own Death.
 pub fn settle_step(world: &mut World, projectile: Entity, from: Vec2, to: Vec2, arrival: bool, terminal: bool,
     removed: &[Entity]) -> Vec<Outcome> {
-    let Some(state) = world.try_fetch::<AbilityProjectiles>().and_then(|rows| rows.0.get(&projectile).cloned()) else {
+    let Some(flights) = world.try_fetch::<AbilityProjectiles>() else { return Vec::new() };
+    let Some(state) = flights.0.get(&projectile) else {
         return Vec::new();
     };
     let remaining = usize::from(state.spec.max_hits).saturating_sub(state.hits.len());
@@ -779,6 +780,7 @@ pub fn settle_step(world: &mut World, projectile: Entity, from: Vec2, to: Vec2, 
             let radii = world.read_storage::<CollisionRadius>();
             // Widening flights test this step at the radius reached by its end.
             let radius = state.hit_radius();
+            let _scan = crate::runtime::span_probe::tally("flight.scan");
             let mut rows: Vec<_> = (&entities, &positions, &world.read_storage::<Faction>()).join()
                 .filter(|(target, _, other)| *target != state.owner
                     && state.only.map_or_else(|| state.faction.is_hostile_to(other), |only| *target == only)
@@ -789,6 +791,7 @@ pub fn settle_step(world: &mut World, projectile: Entity, from: Vec2, to: Vec2, 
                 })
                 .collect();
             drop((entities, positions, radii));
+            drop(_scan);
             rows.retain(|(_, target)| if state.only.is_some() { reachable_body(world, *target, removed) }
                 else { hittable(world, &state.faction, *target, removed, false) });
             // Units it reaches at the same moment: never by entity id, which a team replica numbers
@@ -799,6 +802,12 @@ pub fn settle_step(world: &mut World, projectile: Entity, from: Vec2, to: Vec2, 
             hits = rows;
         }
         _ => {}
+    }
+    // No effects or history update on an uneventful step. An arrival or a
+    // spent flight still retires even when its last step missed.
+    let homing_resolved = matches!(state.spec.motion, Motion::Homing { .. }) && arrival;
+    if hits.is_empty() && !terminal && remaining > 0 && !homing_resolved {
+        return Vec::new();
     }
     let zero = Fixed64::ZERO;
     let (phys, magi, real) = match state.spec.kind {
@@ -880,10 +889,11 @@ pub fn settle_step(world: &mut World, projectile: Entity, from: Vec2, to: Vec2, 
     let spent = state.hits.len() + hits.len() >= usize::from(state.spec.max_hits);
     // Bounce chain: the same projectile re-locks the next unit instead of retiring.
     let next = match (state.bounce, hits.first()) {
-        (Some((left, radius)), Some((_, hit))) if left > 1 => next_bounce(world, &state, projectile, *hit, radius, removed),
+        (Some((left, radius)), Some((_, hit))) if left > 1 => next_bounce(world, state, projectile, *hit, radius, removed),
         _ => None,
     };
     if let (Some((next, at)), Some((left, radius))) = (next, state.bounce) {
+        drop(flights);
         let mut rows = world.write_resource::<AbilityProjectiles>();
         if let Some(row) = rows.0.get_mut(&projectile) {
             row.spec.motion = Motion::Homing { target_id: next.id(), target_generation: next.gen().id() as u32 };
@@ -895,21 +905,24 @@ pub fn settle_step(world: &mut World, projectile: Entity, from: Vec2, to: Vec2, 
         }
         return outcomes;
     }
-    let homing_resolved = matches!(state.spec.motion, Motion::Homing { .. }) && arrival;
     let end_pos = match (spent, last_contact) {
         (true, Some(contact)) if matches!(state.spec.motion, Motion::Linear { .. }) => point_at(from, to, contact),
         _ => to,
     };
     let done = terminal || spent || homing_resolved;
-    {
+    drop(flights);
+    let retired = {
         let mut rows = world.write_resource::<AbilityProjectiles>();
         if done {
-            rows.0.remove(&projectile);
-        } else if let Some(row) = rows.0.get_mut(&projectile) {
-            row.hits.extend(hits.iter().map(|(_, target)| identity(*target)));
+            rows.0.remove(&projectile)
+        } else {
+            if let Some(row) = rows.0.get_mut(&projectile) {
+                row.hits.extend(hits.iter().map(|(_, target)| identity(*target)));
+            }
+            None
         }
-    }
-    if done {
+    };
+    if let Some(state) = retired {
         if let Some(template) = &state.on_end {
             // Once, captures + where the flight ended. A round after the last hit's on_hit, whose
             // state writes settle with its round (E661: on_end read a hit's mark as unset and sent

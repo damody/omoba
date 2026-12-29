@@ -224,7 +224,8 @@ fn dispatch_scripts(
     } else {
         filter_ready_on_ticks(world, tagged, dt)
     };
-    tagged.sort_by_key(|(entity, unit_id)| (entity.id(), entity.gen().id(), unit_id.clone()));
+    // One ScriptUnitTag per entity. Filtering preserves the join order.
+    tagged.sort_by_key(|(entity, _)| (entity.id(), entity.gen().id()));
     drop(prepare);
     let dispatch_span = tracing::trace_span!(
         "omoba_core::runtime::run_script_dispatch",

@@ -4566,11 +4566,13 @@ fn observable_fact_from_outcome(
     })
 }
 
-fn merge_damage_outcomes(raw: Vec<Outcome>) -> Vec<Outcome> {
+fn merge_damage_outcomes(mut raw: Vec<Outcome>) -> Vec<Outcome> {
     let mut first_dmg_idx: std::collections::HashMap<(Entity, Entity, u32), usize> =
         std::collections::HashMap::new();
-    let mut aggregated = Vec::with_capacity(raw.len());
-    for outcome in raw {
+    // Compact in place. Only duplicate settled Damage rows leave holes.
+    // Keep the first occurrence and add each later share in encounter order.
+    let mut kept = 0;
+    for read in 0..raw.len() {
         if let Outcome::Damage {
             phys,
             magi,
@@ -4580,10 +4582,11 @@ fn merge_damage_outcomes(raw: Vec<Outcome>) -> Vec<Outcome> {
             damage_profile,
             predeclared,
             ..
-        } = &outcome
+        } = &raw[read]
         {
             let key = (*target, *source, *damage_profile);
             if let Some(&idx) = first_dmg_idx.get(&key) {
+                let shares = (*phys, *magi, *real, *predeclared);
                 if let Outcome::Damage {
                     phys: acc_phys,
                     magi: acc_magi,
@@ -4591,21 +4594,25 @@ fn merge_damage_outcomes(raw: Vec<Outcome>) -> Vec<Outcome> {
                     damage_profile: acc_profile,
                     predeclared: acc_predeclared,
                     ..
-                } = &mut aggregated[idx]
+                } = &mut raw[idx]
                 {
-                    debug_assert_eq!(*acc_profile, *damage_profile);
-                    *acc_phys += *phys;
-                    *acc_magi += *magi;
-                    *acc_real += *real;
-                    *acc_predeclared = *acc_predeclared && *predeclared;
+                    debug_assert_eq!(*acc_profile, key.2);
+                    *acc_phys += shares.0;
+                    *acc_magi += shares.1;
+                    *acc_real += shares.2;
+                    *acc_predeclared &= shares.3;
                     continue;
                 }
             }
-            first_dmg_idx.insert(key, aggregated.len());
+            first_dmg_idx.insert(key, kept);
         }
-        aggregated.push(outcome);
+        if kept != read {
+            raw.swap(kept, read);
+        }
+        kept += 1;
     }
-    aggregated
+    raw.truncate(kept);
+    raw
 }
 
 /// Keep where `entity` stood before it is deleted (E526): scripts' `get_pos` of the gone unit
