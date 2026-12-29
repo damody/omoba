@@ -615,31 +615,57 @@ impl TeamVisibilityHistory {
 
 /// One team's sight sources by place, the nearest asked first: most units stand next to the source
 /// that sees them. Which source answers never shows, only whether one does.
-pub(crate) struct TeamSight<'a> {
-    near: Vec<&'a CommittedVisionSource>,
+pub(crate) struct TeamSight {
+    sources: Arc<[CommittedVisionSource]>,
+    near: Vec<usize>,
     grid: crate::runtime::native::spatial_grid::PointGrid,
     reach_raw: i64,
-    /// Sources that reach across the map.
-    wide: Vec<&'a CommittedVisionSource>,
+    wide: Vec<usize>,
 }
 
-impl<'a> TeamSight<'a> {
+impl TeamSight {
     const WIDE: Fixed64 = Fixed64::from_i32(2600);
-    /// A squared distance loses less than two raw units: no source beyond its radius by this much passes.
     const SLACK_RAW: i64 = 64;
 
-    pub(crate) fn new(sources: &'a [CommittedVisionSource], team: u32) -> Self {
-        let (wide, near): (Vec<&CommittedVisionSource>, Vec<&CommittedVisionSource>) = sources.iter().filter(|source| source.team == team).partition(|source| source.radius > Self::WIDE);
-        let points: Vec<Vec2> = near.iter().map(|source| source.position).collect();
-        let reach_raw = near.iter().map(|source| source.radius.raw()).max().unwrap_or(0).max(0) + Self::SLACK_RAW;
-        Self { grid: crate::runtime::native::spatial_grid::PointGrid::new(&points), near, reach_raw, wide }
+    pub(crate) fn new(sources: &Arc<[CommittedVisionSource]>, team: u32) -> Arc<Self> {
+        // Wave B and fog can run on different workers. Keep just the latest immutable
+        // source allocation per supported team. Concurrent matches may evict, never alias.
+        use std::sync::Mutex;
+        static CACHE: [Mutex<Option<Arc<TeamSight>>>; crate::runtime::SUPPORTED_REPLICA_TEAMS.len()] =
+            [const { Mutex::new(None) }; crate::runtime::SUPPORTED_REPLICA_TEAMS.len()];
+        let slot = crate::runtime::SUPPORTED_REPLICA_TEAMS.iter().position(|id| *id == team).map(|i| &CACHE[i]);
+        if let Some(slot) = slot {
+            if let Ok(entry) = slot.try_lock() {
+                if let Some(hit) = entry.as_ref().filter(|old| Arc::ptr_eq(&old.sources, sources)) {
+                    return Arc::clone(hit);
+                }
+            }
+        }
+        let (mut near, mut wide, mut points) = (Vec::new(), Vec::new(), Vec::new());
+        let mut reach_raw = 0;
+        for (i, source) in sources.iter().enumerate().filter(|(_, source)| source.team == team) {
+            if source.radius > Self::WIDE {
+                wide.push(i);
+            } else {
+                near.push(i);
+                points.push(source.position);
+                reach_raw = reach_raw.max(source.radius.raw());
+            }
+        }
+        let sight = Arc::new(Self {
+            sources: Arc::clone(sources), near, wide, reach_raw: reach_raw + Self::SLACK_RAW,
+            grid: crate::runtime::native::spatial_grid::PointGrid::new(&points),
+        });
+        if let Some(slot) = slot {
+            if let Ok(mut entry) = slot.try_lock() { *entry = Some(Arc::clone(&sight)); }
+        }
+        sight
     }
-
     /// Whether `sees` holds for a source; `sees` must refuse whatever lies beyond its radius.
     pub(crate) fn any(&self, at: Vec2, sees: impl Fn(&CommittedVisionSource) -> bool) -> bool {
         let found = std::cell::Cell::new(false);
-        self.grid.each_outward(at, self.reach_raw, |item| if !found.get() && sees(self.near[item as usize]) { found.set(true); }, |_| !found.get());
-        found.get() || self.wide.iter().any(|source| sees(source))
+        self.grid.each_outward(at, self.reach_raw, |item| if !found.get() && sees(&self.sources[self.near[item as usize]]) { found.set(true); }, |_| !found.get());
+        found.get() || self.wide.iter().any(|&i| sees(&self.sources[i]))
     }
 }
 
@@ -1933,6 +1959,7 @@ fn committed_view(world: &World, tick: u64) -> CommittedView {
     drop(lap);
     let _lap = crate::runtime::span_probe::span("vis.sources");
     let CommittedPart { entities: views, baselines, with_facts, sided, changed, sources: mut vision_sources, owners } = CommittedPart::joined(parts, rows.len());
+    let unit_sources = vision_sources.len();
     // A unit that provides vision (E392) is a sight of itself for every other team: a point
     // source at its position that detects no stealth, so an invisible carrier stays hidden.
     if let Some(store) = buffs.as_deref() {
@@ -1954,7 +1981,13 @@ fn committed_view(world: &World, tick: u64) -> CommittedView {
             sees_high_ground: true,
         }));
     }
-    vision_sources.sort_by_key(|source| (source.team, source.canonical_id));
+    // Ordered chunks emit at most one source per entity in canonical order.
+    // Stable grouping preserves that order. Grants and zones can append arbitrary IDs.
+    if vision_sources.len() == unit_sources {
+        vision_sources.sort_by_key(|source| source.team);
+    } else {
+        vision_sources.sort_by_key(|source| (source.team, source.canonical_id));
+    }
     // E187 §5.5: the indexed form, built once per distinct occluder set.
     let vision_occluders = world.read_resource::<VisionOccluderSet>().committed()
         .with_high_ground(world.try_fetch::<crate::runtime::comp::vision_occluder::HighGround>().map_or_else(Default::default, |ground| *ground));

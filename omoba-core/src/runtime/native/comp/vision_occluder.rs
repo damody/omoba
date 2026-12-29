@@ -319,19 +319,24 @@ pub fn line_of_sight(occluders: &[VisionOccluder], source: Vec2, target: Vec2) -
             VisionOccluder::Tree(tree) => tree_blocks(source, target, tree),
             VisionOccluder::Terrain(polygon) => polygon_blocks(source, target, polygon),
         };
-        match result {
-            Some(true) => return LosResult::Blocked,
-            Some(false) => {}
-            None => {
-                let count = GEOMETRY_OVERFLOW_COUNT.fetch_add(1, Ordering::Relaxed) + 1;
-                if count.is_power_of_two() {
-                    log::warn!("vision geometry overflow; failing closed count={count}");
-                }
-                return LosResult::Blocked;
-            }
-        }
+        if blocks_sight(result) { return LosResult::Blocked; }
     }
     LosResult::Clear
+}
+
+// Both paths already evaluated the exact geometry. Report overflow once and fail closed.
+fn blocks_sight(result: Option<bool>) -> bool {
+    match result {
+        Some(true) => true,
+        Some(false) => false,
+        None => {
+            let count = GEOMETRY_OVERFLOW_COUNT.fetch_add(1, Ordering::Relaxed) + 1;
+            if count.is_power_of_two() {
+                log::warn!("vision geometry overflow; failing closed count={count}");
+            }
+            true
+        }
+    }
 }
 
 /// Broad phase bucket edge of [`IndexedVisionOccluders`]: 256 world units.
@@ -476,7 +481,7 @@ impl IndexedVisionOccluders {
                     VisionOccluder::Tree(tree) => tree_blocks(source, target, tree),
                     VisionOccluder::Terrain(polygon) => polygon_blocks(source, target, polygon),
                 };
-                if result != Some(false) { return line_of_sight(std::slice::from_ref(occluder), source, target); }
+                if blocks_sight(result) { return LosResult::Blocked; }
             }
             LosResult::Clear
         })

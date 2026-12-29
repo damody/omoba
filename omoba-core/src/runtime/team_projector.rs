@@ -215,7 +215,21 @@ pub struct SafeMismatchMetadata {
 /// ([`DisclosedWorld`]) shares the bytes behind them.
 type ExpectedUnit = (u64, u32, Held);
 
+type EncodedFact = (Option<u64>, Option<u64>, Vec<u8>);
+
+// The input index is both the tie breaker for stable wire order and the
+// reference back to this tick's facts. No borrowed rows survive a step.
+struct StepRow {
+    kind: crate::runtime::FactKind,
+    subject: Option<ProtoReplicaEntityId>,
+    ordinal: u32,
+    index: usize,
+    encoded: EncodedFact,
+}
+
 pub struct TeamViewProjector {
+    step_rows: Vec<StepRow>,
+    step_cues: Vec<(u64, crate::runtime::presentation_cue::CueEnd)>,
     team_id: u32,
     sequence: u64,
     view_epoch: u64,
@@ -867,6 +881,8 @@ impl TeamViewProjector {
             step_delta_raw: None,
             runtime_facts: BTreeMap::new(),
             shown_step_components: BTreeMap::new(),
+            step_rows: Vec::new(),
+            step_cues: Vec::new(),
             step_holders: Default::default(),
             prepared_mode: None,
             pending_script_swaps: Vec::new(),
@@ -1718,29 +1734,42 @@ impl TeamViewProjector {
             self.team_id, replica_tick, &accepted, undo_settlements,
         )?);
         let mut external_effects = Vec::new();
-        let policies = crate::runtime::ProjectionPolicyRegistry::secure_defaults();
+        static POLICIES: std::sync::LazyLock<crate::runtime::ProjectionPolicyRegistry> =
+            std::sync::LazyLock::new(crate::runtime::ProjectionPolicyRegistry::secure_defaults);
         if let Some(id) = facts.iter().find_map(|fact| match &fact.audience {
-            FactAudience::VisibilityPolicy(id) if !policies.contains(id) => Some(id.clone()),
+            FactAudience::VisibilityPolicy(id) if !POLICIES.contains(id) => Some(id.clone()),
             _ => None,
         }) {
             return Err(ProjectionError::MissingProjectionPolicy(id.into_owned()));
         }
         let lap = crate::runtime::span_probe::span("tp.step.encode");
-        let ordered: Vec<_> = facts
-            .iter()
-            .filter(|fact| audience_allows(&fact.audience, self.team_id))
-            .collect();
-        // The subject comes from encoding the fact: encoded once, for the order and the event.
-        let mut ordered: Vec<_> = ordered.into_iter().map(|fact| {
+        let ordered = &mut self.step_rows;
+        for (index, fact) in facts.iter().enumerate() {
+            // Buffs have no standalone wire event. Validate their policy above
+            // like every other fact, and keep the original slice for flights.
+            if !audience_allows(&fact.audience, self.team_id) || matches!(fact.fact, ObservableFact::Buff { .. }) {
+                continue;
+            }
             let encoded = fact_entities_and_payload(&fact.fact, self.identity.team_id());
-            let subject = encoded.0.and_then(|id| replica_proto(&self.identity, id)).map_or(0, |id| id.value);
-            ((fact.key.fact_kind, subject, fact.key.local_ordinal), fact, encoded)
-        }).collect();
-        ordered.sort_by_key(|row| row.0);
+            // build_pre_step has finished, and no identity changes during build_step.
+            let subject = encoded.0.and_then(|id| replica_proto(&self.identity, id));
+            ordered.push(StepRow {
+                kind: fact.key.fact_kind,
+                subject,
+                ordinal: fact.key.local_ordinal,
+                index,
+                encoded,
+            });
+        }
+        ordered.sort_unstable_by_key(|row| {
+            (row.kind, row.subject.as_ref().map_or(0, |id| id.value), row.ordinal, row.index)
+        });
         drop(lap);
         let lap = crate::runtime::span_probe::span("tp.step.project");
-        let mut cues_seen: Vec<(u64, crate::runtime::presentation_cue::CueEnd)> = Vec::new();
-        for (_, fact, encoded) in ordered {
+        let mut cues_seen = std::mem::take(&mut self.step_cues);
+        for row in ordered.drain(..) {
+            let fact = &facts[row.index];
+            let encoded = row.encoded;
             // Control rows exist only for this team's own heroes.
             if matches!(fact.fact, ObservableFact::OwnerControl { .. } | ObservableFact::OwnerStatusEnded { .. } | ObservableFact::EnemySight { .. })
                 && !matches!(fact.audience, FactAudience::Team(value) if value == self.team_id) {
@@ -1785,6 +1814,7 @@ impl TeamViewProjector {
             project_encoded_fact(
                 fact,
                 encoded,
+                row.subject,
                 visible,
                 &self.identity,
                 &mut public_events,
@@ -1820,6 +1850,8 @@ impl TeamViewProjector {
                 sanitized_payload: bytes, stable_sub_index: 0 });
         }
         advance_flight_cues(&mut self.flight_cues, facts, visible, &self.identity, &mut cues_seen, &mut public_events);
+        cues_seen.clear();
+        self.step_cues = cues_seen;
         public_events.sort_by_key(|event| {
             (
                 event.event_kind,
@@ -1848,6 +1880,7 @@ impl TeamViewProjector {
         for effect in &mut external_effects {
             let replica_id = effect.visible_target.as_ref().map_or(0, |id| id.value);
             if let Some(property) = self.hash_entities.property(replica_id) {
+                effect.sanitized_payload.reserve_exact(4 + property.len());
                 effect.sanitized_payload.extend_from_slice(b"PROP");
                 effect.sanitized_payload.extend_from_slice(property);
             }
@@ -2031,13 +2064,16 @@ fn project_fact(
     public: &mut Vec<TeamPublicEvent>,
     external: &mut Vec<SanitizedExternalEffect>,
 ) {
-    project_encoded_fact(ordered, fact_entities_and_payload(&ordered.fact, identity.team_id()), visible, identity, public, external);
+    let encoded = fact_entities_and_payload(&ordered.fact, identity.team_id());
+    let subject = encoded.0.and_then(|id| replica_proto(identity, id));
+    project_encoded_fact(ordered, encoded, subject, visible, identity, public, external);
 }
 
 /// `encoded` is `fact_entities_and_payload` of the fact for this team.
 fn project_encoded_fact(
     ordered: &OrderedFact,
-    encoded: (Option<u64>, Option<u64>, Vec<u8>),
+    encoded: EncodedFact,
+    source_replica: Option<ProtoReplicaEntityId>,
     visible: &BTreeSet<u64>,
     identity: &TeamIdentityState,
     public: &mut Vec<TeamPublicEvent>,
@@ -2106,11 +2142,10 @@ fn project_encoded_fact(
     // Ability payload identifies the caster's skill, not a target-only impact.
     // A visible victim must never disclose a hidden/remembered caster's cast.
     if matches!(ordered.fact, ObservableFact::Ability { .. } | ObservableFact::AbilityArea { .. })
-        && (!source_visible || source.and_then(|id| replica_proto(identity, id)).is_none()) {
+        && (!source_visible || source_replica.is_none()) {
         return;
     }
     let target_replica = target.and_then(|id| replica_proto(identity, id));
-    let source_replica = source.and_then(|id| replica_proto(identity, id));
     // In sight, but its reveal still waits for the per-tick budget: the replica holds none of these
     // units yet, and the reveal will bring them as they are then.
     if (source.is_some() || target.is_some()) && source_replica.is_none() && target_replica.is_none() {
@@ -2148,8 +2183,7 @@ fn project_encoded_fact(
     }
 }
 
-fn fact_entities_and_payload(fact: &ObservableFact, viewer_team: u32) -> (Option<u64>, Option<u64>, Vec<u8>) {
-    let mut payload = Vec::with_capacity(40);
+fn fact_entities_and_payload(fact: &ObservableFact, viewer_team: u32) -> EncodedFact {
     match fact {
         ObservableFact::ProjectileImpact { target } => (None, Some(*target), b"HIT1".to_vec()),
         ObservableFact::AttackAvoided { target } => (None, Some(*target), b"AVD1".to_vec()),
@@ -2159,6 +2193,7 @@ fn fact_entities_and_payload(fact: &ObservableFact, viewer_team: u32) -> (Option
         ObservableFact::OwnerStatusEnded { source, batch, buffs } => (Some(*source), None, crate::runtime::native::owner_status_end::encode(*batch, buffs)),
         ObservableFact::EnemySight { source, seen } => (Some(*source), None, crate::runtime::visibility::encode_disclosed_enemy_sight(*seen)),
         ObservableFact::CommittedAbilityRanks { source, ranks } => {
+            let mut payload = Vec::with_capacity(ranks.len() * 4);
             for rank in ranks { payload.extend(rank.to_le_bytes()); }
             (Some(*source), None, payload)
         }
@@ -2166,47 +2201,57 @@ fn fact_entities_and_payload(fact: &ObservableFact, viewer_team: u32) -> (Option
         ObservableFact::OwnerShopUndo { state, .. } => (None, None, state.encode()),
         ObservableFact::CommittedEconomy { source, state } => (Some(*source), None, state.encode()),
         ObservableFact::CommittedEquipmentStats { source, hp_raw, max_hp_raw, speed_raw, armor_raw, attack_raw } => {
+            let mut payload = Vec::with_capacity(40);
             for value in [hp_raw, max_hp_raw, speed_raw, armor_raw, attack_raw] { payload.extend(value.to_le_bytes()); }
             (Some(*source), None, payload)
         }
         ObservableFact::CommittedAttributes { source, strength_raw, agility_raw, intelligence_raw, attribute_hp_raw, base } => {
+            let mut payload = Vec::with_capacity(44);
             for value in [strength_raw, agility_raw, intelligence_raw, attribute_hp_raw] { payload.extend(value.to_le_bytes()); }
             for value in base { payload.extend(value.to_le_bytes()); }
             (Some(*source), None, payload)
         }
         ObservableFact::CommittedAbilitySlots { source, abilities } => {
+            let mut payload = Vec::with_capacity(abilities.len() * 2);
             for id in abilities { payload.extend(id.to_le_bytes()); }
             (Some(*source), None, payload)
         }
         ObservableFact::CommittedProgression { source, level, experience, experience_to_next, skill_points } => {
+            let mut payload = Vec::with_capacity(16);
             for value in [level, experience, experience_to_next, skill_points] { payload.extend(value.to_le_bytes()); }
             (Some(*source), None, payload)
         }
         ObservableFact::CommittedAttack { source, elapsed_raw, sequence, phase } => {
+            let mut payload = Vec::with_capacity(13);
             payload.extend(elapsed_raw.to_le_bytes());
             payload.extend(sequence.to_le_bytes());
             payload.push(*phase);
             (Some(*source), None, payload)
         }
         ObservableFact::CommittedVitals { source, hp_raw, max_hp_raw } => {
+            let mut payload = Vec::with_capacity(16);
             payload.extend(hp_raw.to_le_bytes());
             payload.extend(max_hp_raw.to_le_bytes());
             (Some(*source), None, payload)
         }
         ObservableFact::CommittedIncomingDamage { source, bonus_raw } => {
+            let mut payload = Vec::with_capacity(8);
             payload.extend(bonus_raw.to_le_bytes());
             (Some(*source), None, payload)
         }
         ObservableFact::CommittedStructure { source, state } => {
+            let mut payload = Vec::with_capacity(state.len());
             payload.extend(state);
             (Some(*source), None, payload)
         }
         ObservableFact::CommittedCooldown { source, slot, remaining_raw } => {
+            let mut payload = Vec::with_capacity(12);
             payload.extend(slot.to_le_bytes());
             payload.extend(remaining_raw.to_le_bytes());
             (Some(*source), None, payload)
         }
         ObservableFact::CommittedCharge { source, slot, charges, max, recharge_raw, remaining_raw } => {
+            let mut payload = Vec::with_capacity(24);
             // 24 bytes LE: slot u32, charges u16, max u16, recharge i64, remaining i64.
             payload.extend(slot.to_le_bytes());
             payload.extend(charges.to_le_bytes());
@@ -2216,6 +2261,7 @@ fn fact_entities_and_payload(fact: &ObservableFact, viewer_team: u32) -> (Option
             (Some(*source), None, payload)
         }
         ObservableFact::MovementPriority { source, active } => {
+            let mut payload = Vec::with_capacity(1);
             payload.push(u8::from(*active));
             (Some(*source), None, payload)
         }
@@ -2225,6 +2271,7 @@ fn fact_entities_and_payload(fact: &ObservableFact, viewer_team: u32) -> (Option
             y_mm,
             facing_ticks,
         } => {
+            let mut payload = Vec::with_capacity(if facing_ticks.is_some() { 20 } else { 16 });
             payload.extend(x_mm.to_le_bytes());
             payload.extend(y_mm.to_le_bytes());
             if let Some(ticks) = facing_ticks {
@@ -2237,12 +2284,14 @@ fn fact_entities_and_payload(fact: &ObservableFact, viewer_team: u32) -> (Option
             template_id,
             team,
         } => {
+            let mut payload = Vec::with_capacity(12);
             payload.extend(template_id.to_le_bytes());
             payload.extend(team.to_le_bytes());
             (*source, None, payload)
         }
-        ObservableFact::Death { source, killer } => (Some(*source), *killer, payload),
+        ObservableFact::Death { source, killer } => (Some(*source), *killer, Vec::new()),
         ObservableFact::Ownership { source, team } => {
+            let mut payload = Vec::with_capacity(4);
             payload.extend(team.to_le_bytes());
             (Some(*source), None, payload)
         }
@@ -2251,6 +2300,7 @@ fn fact_entities_and_payload(fact: &ObservableFact, viewer_team: u32) -> (Option
             target,
             amount_milli,
         } => {
+            let mut payload = Vec::with_capacity(8);
             payload.extend(amount_milli.to_le_bytes());
             (Some(*source), Some(*target), payload)
         }
@@ -2260,6 +2310,7 @@ fn fact_entities_and_payload(fact: &ObservableFact, viewer_team: u32) -> (Option
             effect_id,
             active,
         } => {
+            let mut payload = Vec::with_capacity(9);
             payload.extend(effect_id.to_le_bytes());
             payload.push(u8::from(*active));
             (Some(*source), *target, payload)
@@ -2270,6 +2321,7 @@ fn fact_entities_and_payload(fact: &ObservableFact, viewer_team: u32) -> (Option
             y_mm,
             radius_mm,
         } => {
+            let mut payload = Vec::with_capacity(24);
             payload.extend(x_mm.to_le_bytes());
             payload.extend(y_mm.to_le_bytes());
             payload.extend(radius_mm.to_le_bytes());
@@ -2281,18 +2333,19 @@ fn fact_entities_and_payload(fact: &ObservableFact, viewer_team: u32) -> (Option
             effect_id,
             active,
         } => {
+            let mut payload = Vec::with_capacity(9);
             payload.extend(effect_id.to_le_bytes());
             payload.push(u8::from(*active));
             (Some(*source), Some(*target), payload)
         }
         // Projected on its own (project_fact) before this table is consulted.
-        ObservableFact::AbilityTarget { source, target, .. } => (Some(*source), *target, payload),
-        ObservableFact::Cue { source, .. } => (*source, None, payload),
-        ObservableFact::OrderFiltered { caster, .. } => (Some(*caster), None, payload),
-        ObservableFact::DamageHeard { holder, .. } => (None, Some(*holder), payload),
+        ObservableFact::AbilityTarget { source, target, .. } => (Some(*source), *target, Vec::new()),
+        ObservableFact::Cue { source, .. } => (*source, None, Vec::new()),
+        ObservableFact::OrderFiltered { caster, .. } => (Some(*caster), None, Vec::new()),
+        ObservableFact::DamageHeard { holder, .. } => (None, Some(*holder), Vec::new()),
         ObservableFact::AbilityArea {source, team, ability_id,rank,x_raw,y_raw,radius_raw,duration_raw} => {
             if *team == 0 || *team != viewer_team {return (None,None,Vec::new());}
-            payload = crate::runtime::presentation_cue::AbilityAreaPresentationCue::public_payload(
+            let payload = crate::runtime::presentation_cue::AbilityAreaPresentationCue::public_payload(
                 *ability_id,*rank,*x_raw,*y_raw,*radius_raw,*duration_raw);
             (Some(*source),None,payload)
         },
@@ -2303,13 +2356,15 @@ fn fact_entities_and_payload(fact: &ObservableFact, viewer_team: u32) -> (Option
             caster_relocation,
             target,
         } => {
-            payload = crate::runtime::presentation_cue::AbilityPresentationCue::public_payload(*ability_id, *rank);
-            if let Some((_, x, y)) = caster_relocation.filter(|(team, _, _)| *team != 0 && *team == viewer_team) {
-                payload = crate::runtime::presentation_cue::AbilityPresentationCue::public_relocation_payload(*ability_id, *rank, x, y);
-            }
+            use crate::runtime::presentation_cue::AbilityPresentationCue;
+            let payload = match caster_relocation.filter(|(team, _, _)| *team != 0 && *team == viewer_team) {
+                Some((_, x, y)) => AbilityPresentationCue::public_relocation_payload(*ability_id, *rank, x, y),
+                None => AbilityPresentationCue::public_payload(*ability_id, *rank),
+            };
             (Some(*source), *target, payload)
         }
         ObservableFact::Tower { source, action_id } => {
+            let mut payload = Vec::with_capacity(8);
             payload.extend(action_id.to_le_bytes());
             (Some(*source), None, payload)
         }
@@ -2318,6 +2373,7 @@ fn fact_entities_and_payload(fact: &ObservableFact, viewer_team: u32) -> (Option
             item_id,
             target,
         } => {
+            let mut payload = Vec::with_capacity(8);
             payload.extend(item_id.to_le_bytes());
             (Some(*source), *target, payload)
         }
@@ -2326,6 +2382,7 @@ fn fact_entities_and_payload(fact: &ObservableFact, viewer_team: u32) -> (Option
             metric_id,
             value,
         } => {
+            let mut payload = Vec::with_capacity(20);
             payload.extend(team.to_le_bytes());
             payload.extend(metric_id.to_le_bytes());
             payload.extend(value.to_le_bytes());
@@ -2335,6 +2392,7 @@ fn fact_entities_and_payload(fact: &ObservableFact, viewer_team: u32) -> (Option
             result_code,
             winning_team,
         } => {
+            let mut payload = Vec::with_capacity(8);
             payload.extend(result_code.to_le_bytes());
             if let Some(team) = winning_team {
                 payload.extend(team.to_le_bytes());
@@ -2347,6 +2405,7 @@ fn fact_entities_and_payload(fact: &ObservableFact, viewer_team: u32) -> (Option
             x_raw,
             y_raw,
         } => {
+            let mut payload = Vec::with_capacity(16);
             payload.extend(x_raw.to_le_bytes());
             payload.extend(y_raw.to_le_bytes());
             (Some(*source), Some(*target), payload)
@@ -2356,6 +2415,7 @@ fn fact_entities_and_payload(fact: &ObservableFact, viewer_team: u32) -> (Option
             target,
             value,
         } => {
+            let mut payload = Vec::with_capacity(8);
             payload.extend(value.to_le_bytes());
             (Some(*source), Some(*target), payload)
         }
