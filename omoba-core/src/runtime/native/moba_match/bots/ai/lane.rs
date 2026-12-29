@@ -1,13 +1,14 @@
 //! A lane as one axis: how far along its side's public route a point lies.
 use super::*;
 
-pub(super) struct Lane { route: Vec<Vec2>, along: Vec<Fixed64> }
+pub(super) struct Lane<'a> { route: &'a [Vec2], along: Vec<Fixed64> }
 
-impl Lane {
-    pub(super) fn new(route:&[Vec2]) -> Self {
-        let mut along=vec![Fixed64::ZERO];
+impl<'a> Lane<'a> {
+    pub(super) fn new(route:&'a [Vec2]) -> Self {
+        let mut along=Vec::with_capacity(route.len().max(1));
+        along.push(Fixed64::ZERO);
         for pair in route.windows(2) {along.push(*along.last().expect("nonempty")+(pair[1]-pair[0]).length());}
-        Self {route:route.to_vec(),along}
+        Self {route,along}
     }
     pub(super) fn length(&self) -> Fixed64 {*self.along.last().expect("nonempty")}
     /// (progress along the route, distance off it) of the nearest point of the route.
@@ -45,7 +46,8 @@ mod tests {
     #[test]
     fn a_lane_measures_progress_and_gives_the_point_back() {
         let f=Fixed64::from_i32;let p=|x,y|Vec2::new(f(x),f(y));
-        let lane=Lane::new(&[p(0,0),p(1000,0),p(1000,1000)]);
+        let points=[p(0,0),p(1000,0),p(1000,1000)];
+        let lane=Lane::new(&points);
         assert_eq!(lane.length(),f(2000));
         let near=|at,along:i32,off:i32|{let (a,o)=lane.locate(at);(a-f(along)).max(f(along)-a)<=f(1) && (o-f(off)).max(f(off)-o)<=f(1)};
         assert!(near(p(400,50),400,50));

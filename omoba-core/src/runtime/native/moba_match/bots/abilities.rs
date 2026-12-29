@@ -608,18 +608,18 @@ pub(super) fn choose_cast_with_control_observation(hero:&Hero,role:BotRole,team:
             BotAbilityIntent::SelfArea {radius_key,min_targets}=>{
                 if health.hp<=Fixed64::ZERO {continue;}
                 let Some(radius)=def.extras.iter().find(|(key,_)|*key==radius_key).and_then(|(_,radii)|radii.get(rank)).copied() else {continue;};
-                let inside:Vec<_>=seen.iter().filter(enemy).filter(|unit|omoba_sim::terrain::point_in_swept_circle(unit.position,own,own,radius)).collect();
-                let heroes=inside.iter().filter(|unit|unit.kind==1).count();
-                if !area_worth(heroes,inside.len(),*min_targets,lane,hero_near) {continue;}
+                let (heroes,count)=seen.iter().filter(enemy).filter(|unit|omoba_sim::terrain::point_in_swept_circle(unit.position,own,own,radius))
+                    .fold((0,0), |(h,n),unit| (h+usize::from(unit.kind==1),n+1));
+                if !area_worth(heroes,count,*min_targets,lane,hero_near) {continue;}
                 None
             }
             BotAbilityIntent::SelfAreaStatus {radius_key,min_targets,status}=>{
                 if health.hp<=Fixed64::ZERO {continue;}
                 let Some(radius)=def.extras.iter().find(|(key,_)|*key==radius_key).and_then(|(_,radii)|radii.get(rank)).copied() else {continue;};
-                let inside:Vec<_>=seen.iter().filter(enemy).filter(|unit|omoba_sim::terrain::point_in_swept_circle(unit.position,own,own,radius)
-                    && unit_status(unit.canonical_id,status)).collect();
-                let heroes=inside.iter().filter(|unit|unit.kind==1).count();
-                if !area_worth(heroes,inside.len(),*min_targets,lane,hero_near) {continue;}
+                let (heroes,count)=seen.iter().filter(enemy).filter(|unit|omoba_sim::terrain::point_in_swept_circle(unit.position,own,own,radius)
+                    && unit_status(unit.canonical_id,status))
+                    .fold((0,0), |(h,n),unit| (h+usize::from(unit.kind==1),n+1));
+                if !area_worth(heroes,count,*min_targets,lane,hero_near) {continue;}
                 None
             }
             BotAbilityIntent::SelfAreaCorpses {radius_key,min_targets}=>{
@@ -740,17 +740,23 @@ pub(super) fn choose_cast_with_control_observation(hero:&Hero,role:BotRole,team:
                     let Some(reach)=def.extras.iter().find(|(key,_)|*key==reach_key).and_then(|(_,values)|values.get(rank).copied()) else {continue;};
                     reach
                 } else {level.range};
-                let mut eligible:Vec<_>=seen.iter().filter(enemy).collect();
-                eligible.sort_by_cached_key(|u|priority(u));
-                eligible.truncate(512);
+                // Original encounter order breaks exact ties, including at the cutoff.
+                let mut ranked:Vec<_>=seen.iter().filter(enemy).enumerate()
+                    .map(|(index,u)|((priority(u),index),u)).collect();
+                if ranked.len()>512 {
+                    ranked.select_nth_unstable_by_key(512, |row|row.0);
+                    ranked.truncate(512);
+                }
+                ranked.sort_unstable_by_key(|row|row.0);
+                let eligible=ranked.iter().map(|row|row.1);
                 // Candidate centers are disclosed enemy poses; no hidden targets,
                 // inferred motion or private aggro. Most covered targets wins.
-                let center=eligible.iter().filter(|u|(u.position-own).length_squared()<=reach*reach).take(32)
+                let center=eligible.clone().filter(|u|(u.position-own).length_squared()<=reach*reach).take(32)
                     .filter_map(|u|{
-                        let covered:Vec<_>=eligible.iter().filter(|v|(v.position-u.position).length_squared()<=radius*radius).collect();
-                        let heroes=covered.iter().filter(|v|v.kind==1).count();
-                        area_worth(heroes,covered.len(),*min_targets,lane,hero_near).then_some((prioritizes_focus && Some(u.canonical_id)!=focus,
-                            std::cmp::Reverse(heroes),std::cmp::Reverse(covered.len()),(u.position-own).length_squared().raw(),u.canonical_id,u.position))
+                        let (heroes,count)=eligible.clone().filter(|v|(v.position-u.position).length_squared()<=radius*radius)
+                            .fold((0,0), |(h,n),v| (h+usize::from(v.kind==1),n+1));
+                        area_worth(heroes,count,*min_targets,lane,hero_near).then_some((prioritizes_focus && Some(u.canonical_id)!=focus,
+                            std::cmp::Reverse(heroes),std::cmp::Reverse(count),(u.position-own).length_squared().raw(),u.canonical_id,u.position))
                     }).min_by_key(|(assist,heroes,count,distance,id,_)|(*assist,*heroes,*count,*distance,*id));
                 let Some((_,_,_,_,_,center))=center else {continue;};
                 let (Ok(x),Ok(y))=(i32::try_from(center.x.raw()),i32::try_from(center.y.raw())) else {continue;};
@@ -769,7 +775,10 @@ fn choose_line_target(own:Vec2,range:Fixed64,width:Fixed64,min_targets:u16,
         ||!(1..=128).contains(&min_targets){return None;}
     let radius=width/Fixed64::from_i32(2);
     eligible.retain(|u|u.hp_raw>0&&omoba_sim::terrain::point_in_swept_circle(u.position,own,own,range+radius));
-    eligible.sort_by_key(|u|(u.canonical_id,u.position.x.raw(),u.position.y.raw()));eligible.dedup_by_key(|u|u.canonical_id);
+    if !eligible.windows(2).all(|w|w[0].canonical_id<w[1].canonical_id) {
+        eligible.sort_by_key(|u|(u.canonical_id,u.position.x.raw(),u.position.y.raw()));
+        eligible.dedup_by_key(|u|u.canonical_id);
+    }
     if eligible.len()>512{return None;}
     let distance=|u:&SeenUnit|(u.position-own).length_squared().raw();
     eligible.sort_by_key(|u|(focus.is_some()&&Some(u.canonical_id)!=focus,distance(u),u.canonical_id));
@@ -794,8 +803,10 @@ fn choose_cone_target(own:Vec2,range:Fixed64,half_ticks:u16,min_targets:u16,
         || !(1..=1024).contains(&half_ticks)||!(1..=128).contains(&min_targets){return None;}
     eligible.retain(|u|u.hp_raw>0&&supported(u.position)
         &&omoba_sim::terrain::point_in_swept_circle(u.position,own,own,range));
-    eligible.sort_by_key(|u|(u.canonical_id,u.position.x.raw(),u.position.y.raw()));
-    eligible.dedup_by_key(|u|u.canonical_id);
+    if !eligible.windows(2).all(|w|w[0].canonical_id<w[1].canonical_id) {
+        eligible.sort_by_key(|u|(u.canonical_id,u.position.x.raw(),u.position.y.raw()));
+        eligible.dedup_by_key(|u|u.canonical_id);
+    }
     // Never undercount a known crowded sector by silently dropping observations.
     if eligible.len()>512{return None;}
     let distance=|u:&SeenUnit|(u.position-own).length_squared().raw();

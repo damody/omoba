@@ -109,9 +109,9 @@ impl Mind<'_> {
     /// our own comrades, who keep them as busy as he keeps us.
     pub(super) fn too_risky(&self,foe:&SeenUnit)->bool {
         let near=|u:&&SeenUnit|gap(u.position,self.own.position)<=f(1000);
-        let others:Vec<_>=self.foes.iter().filter(|other|other.canonical_id!=foe.canonical_id).filter(near).collect();
-        let ours=self.seen.iter().filter(|u|u.kind==1 && u.team==self.team && u.hp_raw>0 && u.canonical_id!=self.own.canonical_id).filter(near).count();
-        let rest:i64=others.iter().map(|other|self.his_burst(other,2200,false)).sum();
+        let others=self.foes.iter().filter(|other|other.canonical_id!=foe.canonical_id).filter(near);
+        let ours=self.hero_candidates().iter().filter(|u|u.kind==1 && u.team==self.team && u.hp_raw>0 && u.canonical_id!=self.own.canonical_id).filter(near).count();
+        let rest:i64=others.map(|other|self.his_burst(other,2200,false)).sum();
         self.his_burst(foe,2600,true)+rest/(1+ours as i64)>=self.own.hp_raw/1024
     }
     /// Is an exchange of blows with `foe` worth it: what we take from him against what he takes

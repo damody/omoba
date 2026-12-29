@@ -189,8 +189,9 @@ fn cast_with(mind:&Mind,policies:&[BotAbilityPolicy],defer_offense:bool)->Option
 }
 
 fn cast(mind:&mut Mind)->Option<Wish> {
-    let brawl=mind.foes.len()>1 && mind.ally_engaged() && worth_fighting(mind);
-    let fight=worth_fighting(mind) && mind.foe_within(900);
+    let worth=worth_fighting(mind);
+    let brawl=worth && mind.foes.len()>1 && mind.ally_engaged();
+    let fight=worth && mind.foe_within(900);
     // Jumping in is for a fight it means to take, and never under a tower.
     let bold=fight && mind.hp_per_mille()>=600 && !mind.foes.first().is_some_and(|foe|mind.guarded(foe.position));
     let mana=mind.s.hero.mana_pool.as_ref().map_or(1000,|pool|pool.current().raw()*1000/pool.maximum().raw().max(1));
@@ -222,7 +223,22 @@ fn is_jump(policy:&BotAbilityPolicy)->bool {matches!(policy.intent,BotAbilityInt
 fn cast_where(mind:&mut Mind,foe:Option<u64>,allow:impl Fn(&BotAbilityPolicy)->bool)->Option<Wish> {
     // One it has just pressed does not stand in the way of the next.
     let pressed=|policy:&BotAbilityPolicy|mind.s.hero.abilities.iter().position(|id|*id==policy.ability).is_some_and(|slot|mind.just_ordered(Key::Cast(slot as u32),900));
-    let policies:Vec<_>=mind.s.config.ability_policies.iter().filter(|policy|allow(policy) && !pressed(policy)).cloned().collect();
+    // Borrow a contiguous run. Clone only when exclusions split the surviving list.
+    let source = mind.s.config.ability_policies.as_slice();
+    let mut accepted = source.iter().enumerate().filter(|(_, p)| allow(p) && !pressed(p));
+    let mut policies = std::borrow::Cow::Borrowed(&source[..0]);
+    if let Some((start, _)) = accepted.next() {
+        let mut end = start + 1;
+        for (index, policy) in accepted {
+            if index == end {
+                end += 1;
+            } else {
+                if policies.is_empty() { policies = std::borrow::Cow::Borrowed(&source[start..end]); }
+                policies.to_mut().push(policy.clone());
+            }
+        }
+        if policies.is_empty() { policies = std::borrow::Cow::Borrowed(&source[start..end]); }
+    }
     let quarry=mind.brain.quarry;
     if let Some(foe)=foe {mind.brain.quarry=Some((foe,mind.s.tick));}
     let wish=cast_with(mind,&policies,false);
@@ -548,7 +564,7 @@ fn go_home(mind:&mut Mind)->Option<Wish> {
 fn worth_fighting(mind:&Mind)->bool {
     // A comrade already in it is not left alone in an even one. Alone against one it does not stand
     // and swing for ever on equal terms: that is what trading and killing are for.
-    let alone=!mind.seen.iter().any(|u|u.kind==1 && u.team==mind.team && u.hp_raw>0 && u.canonical_id!=mind.own.canonical_id && near(u.position,mind.own.position,f(900)));
+    let alone=!mind.hero_candidates().iter().any(|u|u.kind==1 && u.team==mind.team && u.hp_raw>0 && u.canonical_id!=mind.own.canonical_id && near(u.position,mind.own.position,f(900)));
     mind.odds>=if mind.outmanned() {1600} else if mind.ally_engaged() {850} else if alone {1900} else {1100}
 }
 
@@ -639,7 +655,7 @@ fn enemy_creeps<'m>(mind:&'m Mind)->impl Iterator<Item=&'m SeenUnit> {
 /// The carry this support is with, when it is there to take the gold.
 fn carry<'m>(mind:&'m Mind)->Option<&'m SeenUnit> {
     let player=mind.part.escort_player_id?;
-    mind.seen.iter().find(|u|u.kind==1 && u.team==mind.team && u.owner_player_id==player && u.hp_raw>0)
+    mind.hero_candidates().iter().find(|u|u.kind==1 && u.team==mind.team && u.owner_player_id==player && u.hp_raw>0)
 }
 fn leaves_the_gold(mind:&Mind)->bool {
     mind.part.role==BotRole::Support && carry(mind).is_some_and(|carry|near(carry.position,mind.own.position,f(900)))
@@ -710,7 +726,7 @@ fn escort(mind:&mut Mind)->Option<Wish> {
 /// Where the lane is held: with our front creeps, a little behind them when there is someone to
 /// face, never ahead of them into a tower; without creeps, at our foremost tower.
 fn hold_the_line(mind:&mut Mind)->Option<Wish> {
-    let on_lane=|lane:&Lane,u:&SeenUnit,width:i32|{let (along,off)=lane.locate(u.position);(off<=f(width)).then_some(along)};
+    let on_lane=|lane:&Lane<'_>,u:&SeenUnit,width:i32|{let (along,off)=lane.locate(u.position);(off<=f(width)).then_some(along)};
     let front=mind.front();
     let tower=mind.seen.iter().filter(|u|matches!(u.kind,4..=6) && u.owner_player_id==0 && u.team==mind.team && u.hp_raw>0)
         .filter_map(|u|on_lane(&mind.lane,u,900)).max().unwrap_or(Fixed64::ZERO);
@@ -771,7 +787,7 @@ fn roam(mind:&mut Mind)->Option<Wish> {
         .filter(|id|mind.odds>=800 || !mind.foes.iter().any(|foe|foe.canonical_id==*id));
     match navigable_combat_decision(&mind.part,mind.team,own,destination,&mind.seen,focus,mind.range,mind.own.radius,|point|mind.reachable(point)) {
         Decision::Attack(id)=>{
-            let target=*mind.seen.iter().find(|u|u.canonical_id==id)?;
+            let target=mind.seen[mind.seen.binary_search_by_key(&id, |u| u.canonical_id).ok()?];
             if mind.exposed(mind.stand_for(&target)) {return Some(fidget(mind));}
             mind.attack(&target,110)
         },

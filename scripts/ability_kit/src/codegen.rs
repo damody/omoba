@@ -189,6 +189,8 @@ pub struct Cx<'a, 'w> {
     pub cancelled: bool,
     /// The rows of the last statuses this run applied: a crowd gets the same ones.
     known_rows: Vec<StatusRows>,
+    // Only the encoded independent counter, never a target's current value.
+    instance_payload: Option<Box<(Fixed64, String)>>,
 }
 
 /// The rows of one status, in the order they go on, and all that decides them.
@@ -314,7 +316,7 @@ const ITEM_SKILL_PREFIX: &str = "item:";
 impl<'a, 'w> Cx<'a, 'w> {
     pub fn new(world: &'a mut GameWorldDyn<'w>, caster: EntityHandle, target: Target, rank: u8) -> Self {
         Self { world, caster, self_unit: caster, target, rank, event_target: EntityHandle::INVALID,
-            event_attacker: EntityHandle::INVALID, event_skill: None, cast_range: None, written: Default::default(), applied: Default::default(), known_rows: Vec::new(), immune_given: Default::default(), upgrading: false, gold_delta: Default::default(),
+            event_attacker: EntityHandle::INVALID, event_skill: None, cast_range: None, written: Default::default(), applied: Default::default(), known_rows: Vec::new(), instance_payload: None, immune_given: Default::default(), upgrading: false, gold_delta: Default::default(),
             event_amount: Fixed64::ZERO, event_damage_kind: 0, event_instance: 0, damage_edit: DamageEdit::KEEP,
             stack_count: None, when_row: None, cancelled: false }
     }
@@ -496,14 +498,15 @@ impl<'a, 'w> Cx<'a, 'w> {
             && self.world.has_buff(u, RStr::from_str(omoba_core::runtime::native::rules::vocab::state::ILLUSION)))
     }
     pub fn of_types(&self, u: EntityHandle, types: UnitTypes) -> bool {
-        let building = self.world.is_building(u);
+        // "all" selectors can still have their own building predicate.
+        let building = || self.world.is_building(u);
         match types {
             UnitTypes::All => true,
-            UnitTypes::NonBuilding => !building,
-            UnitTypes::Heroes => !building && self.is_hero(u),
-            UnitTypes::Buildings => building,
-            UnitTypes::NonHero => building || !self.is_hero(u),
-            UnitTypes::HeroesAndBuildings => building || self.is_hero(u),
+            UnitTypes::NonBuilding => !building(),
+            UnitTypes::Heroes => !building() && self.is_hero(u),
+            UnitTypes::Buildings => building(),
+            UnitTypes::NonHero => building() || !self.is_hero(u),
+            UnitTypes::HeroesAndBuildings => building() || self.is_hero(u),
         }
     }
     /// `exists`: a reference to a unit still in the world (dead units included). A team replica
@@ -828,10 +831,23 @@ impl<'a, 'w> Cx<'a, 'w> {
     /// (`event_instance`, [`Cx::has_status_instance`]).
     pub fn apply_status_instance(&mut self, to: EntityHandle, status: &StatusDef, duration: Fixed64, stats: &[(StatKey, i64)]) -> Result<u32, &'static str> {
         if !to.is_valid() { return Ok(0); }
-        let base = self.runtime_id(status);
-        let counter = format!("__inst:{base}");
-        let n = self.state_num(to, &counter, Fixed64::ZERO) + Fixed64::ONE;
-        self.set_state_num(to, &counter, n, false)?;
+        let expanded;
+        let base = if status.runtime_id.contains('{') {
+            expanded = self.runtime_id(status);
+            expanded.as_str()
+        } else { status.runtime_id };
+        let key = (to.id, to.gen, format!("__inst:{base}"));
+        let buff = format!("{}{}", unit_var::PREFIX, key.2);
+        let previous = self.written.get(&key).copied().unwrap_or_else(|| self.host_state(to, &buff));
+        let n = match previous { Some(VarValue::Num(v)) => v, _ => Fixed64::ZERO } + Fixed64::ONE;
+        let spec = unit_var::Spec { key: key.2, value: VarValue::Num(n), hero: false }
+            .checked().ok_or("v3: invalid state variable")?;
+        // A crowd often receives the same instance number. Still validate each
+        // key and dispatch one write per target, before the status itself.
+        let cached = self.instance_payload.get_or_insert_with(|| Box::new((n, spec.payload().to_string())));
+        if cached.0 != n { **cached = (n, spec.payload().to_string()); }
+        self.world.add_stat_buff(to, RStr::from_str(&buff), Self::FOREVER, RStr::from_str(&cached.1));
+        self.written.insert((to.id, to.gen, spec.key), Some(spec.value));
         let instance = u32::try_from(n.raw() >> 10).map_err(|_| "v3: status instance count out of range")?;
         self.apply_status_keyed(to, status, format!("{base}#{instance}"), duration, stats)?;
         Ok(instance)
@@ -947,7 +963,7 @@ impl<'a, 'w> Cx<'a, 'w> {
         // A shared host state (`stun`, `disarm`, `physical_immune`… one key for every status) also leaves
         // this status's source row, so a dispel judges it by its own class and removing the status
         // takes the states only it held (omoba-core dispel::CONTROL_SOURCE_PREFIX, dispel::remove_status).
-        let controls: Vec<&str> = status.state_buffs.to_vec();
+        let controls = status.state_buffs;
         if !controls.is_empty() {
             // an independent instance `<runtime id>#<n>` holds its own row `__ctl:<status id>#<n>`
             // with its own duration (line B 94aadadf: dispel reads the status without `#n`)
@@ -956,7 +972,7 @@ impl<'a, 'w> Cx<'a, 'w> {
                 Some(n) => format!("{}{}#{}", dispel::CONTROL_SOURCE_PREFIX, status.id, n),
                 None => format!("{}{}", dispel::CONTROL_SOURCE_PREFIX, status.id),
             };
-            let mut source = dispel::control_source_payload(&controls);
+            let mut source = dispel::control_source_payload(controls);
             if pierces { source[magic_immunity::PIERCE_KEY] = 1.into(); }
             rows.push((row, Some(source.to_string())));
         }
@@ -1270,9 +1286,12 @@ impl<'a, 'w> Cx<'a, 'w> {
     pub fn state(&self, u: EntityHandle, key: &str) -> Option<VarValue> {
         if let Some(v) = self.written.get(&(u.id, u.gen, key.to_owned())) { return *v; }
         let id = format!("{}{key}", unit_var::PREFIX);
-        let payload = self.world.get_buff_payload(u, RStr::from_str(&id)).into_option()?;
+        self.host_state(u, &id)
+    }
+    fn host_state(&self, u: EntityHandle, id: &str) -> Option<VarValue> {
+        let payload = self.world.get_buff_payload(u, RStr::from_str(id)).into_option()?;
         let payload: serde_json::Value = serde_json::from_str(payload.as_str()).ok()?;
-        unit_var::Spec::from_buff(&id, &payload).map(|s| s.value)
+        unit_var::Spec::from_buff(id, &payload).map(|s| s.value)
     }
     pub fn state_num(&self, u: EntityHandle, key: &str, init: Fixed64) -> Fixed64 {
         match self.state(u, key) { Some(VarValue::Num(v)) => v, _ => init }
@@ -1287,7 +1306,7 @@ impl<'a, 'w> Cx<'a, 'w> {
     pub fn set_state(&mut self, u: EntityHandle, key: &str, value: VarValue, hero: bool) -> Res {
         let spec = unit_var::Spec { key: key.to_owned(), value, hero }.checked().ok_or("v3: invalid state variable")?;
         self.world.add_stat_buff(u, RStr::from_str(&spec.buff_id()), Self::FOREVER, RStr::from_str(&spec.payload().to_string()));
-        self.written.insert((u.id, u.gen, key.to_owned()), Some(value));
+        self.written.insert((u.id, u.gen, spec.key), Some(value));
         Ok(())
     }
     #[inline]

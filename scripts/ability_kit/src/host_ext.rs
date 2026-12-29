@@ -585,9 +585,20 @@ impl Cx<'_, '_> {
 
     /// v3 `immune_to` (E445): a status on `to` refuses `status` (host ext STATUS_IMMUNE).
     pub fn status_immune(&mut self, to: EntityHandle, status: &crate::codegen::StatusDef) -> bool {
-        let mut args = vec![ExtArg::Unit(to), ExtArg::Str(status.id.into())];
-        args.extend(status.state_buffs.iter().map(|state| ExtArg::Str((*state).into())));
-        matches!(self.read(op::STATUS_IMMUNE, &args), ExtValue::Bool(true))
+        let unit = ExtArg::Unit(to);
+        let id = ExtArg::Str(status.id.into());
+        // Avoid a temporary Vec for plain statuses and single controls like stun.
+        let result = match status.state_buffs {
+            [] => self.read(op::STATUS_IMMUNE, &[unit, id]),
+            [state] => self.read(op::STATUS_IMMUNE, &[unit, id, ExtArg::Str((*state).into())]),
+            states => {
+                let mut args = Vec::with_capacity(2 + states.len());
+                args.extend([unit, id]);
+                args.extend(states.iter().map(|state| ExtArg::Str((*state).into())));
+                self.read(op::STATUS_IMMUNE, &args)
+            }
+        };
+        matches!(result, ExtValue::Bool(true))
     }
 
     /// v3 `tree_alive(tree)`: the tree at `at` (a tree target, its centre) still stands (E403).

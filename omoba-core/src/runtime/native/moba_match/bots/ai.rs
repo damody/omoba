@@ -94,6 +94,9 @@ struct Skirmish {
 struct TeamView {
     at: Option<u64>,
     seen: Vec<SeenUnit>,
+    /// Same disclosure order as seen, including newly revealed heroes.
+    heroes: Vec<SeenUnit>,
+    spare_loss: Vec<(u64, i64)>,
     bosses: Vec<u64>,
     /// Health a disclosed unit loses per second (raw), from the last two refreshes.
     /// Ascending.
@@ -337,10 +340,19 @@ fn skirmishes(seen:&[SeenUnit],wounded:&BTreeMap<u64,u64>,before:&[Skirmish],tea
         && (wounded.contains_key(&ally.canonical_id) || wounded.contains_key(&foe.canonical_id)))).collect();
     left.sort_by_key(|foe|foe.canonical_id);
     let mut out=Vec::new();
+    let mut here=Vec::new();
+    let mut ours: Vec<&SeenUnit> = Vec::new();
     while let Some(first)=left.first().copied() {
-        let (here,rest):(Vec<_>,Vec<_>)=left.into_iter().partition(|foe|(foe.position-first.position).length()<=near);
-        left=rest;
-        let ours:Vec<_>=heroes(true).filter(|ally|here.iter().any(|foe|(ally.position-foe.position).length()<=near)).collect();
+        // Stable partition: both the next seed and score ties keep disclosure order.
+        here.clear();
+        left.retain(|&foe| {
+            if (foe.position-first.position).length() <= near {
+                here.push(foe);
+                false
+            } else { true }
+        });
+        ours.clear();
+        ours.extend(heroes(true).filter(|ally|here.iter().any(|foe|(ally.position-foe.position).length()<=near)));
         let score=|foe:&SeenUnit| {
             let walk:i64=ours.iter().map(|ally|(ally.position-foe.position).length().raw()).sum::<i64>()/ours.len().max(1) as i64;
             let kept=if before.iter().any(|old|old.focus==foe.canonical_id && tick<old.since+settings.ticks(3000)) {Fixed64::from_i32(350).raw()} else {0};
@@ -374,12 +386,15 @@ impl TeamView {
         // views by full identity so a recycled entity never inherits health.
         debug_assert!(seen.windows(2).all(|w| w[0].canonical_id < w[1].canonical_id));
         let mut previous = self.seen.iter().peekable();
-        let mut losing = Vec::with_capacity(seen.len());
+        let mut losing = std::mem::take(&mut self.spare_loss);
+        losing.clear();
+        self.heroes.clear();
         let mut lost_before = self.losing.iter().peekable();
         self.danger.clear();
         self.shelter.clear();
         for unit in &seen {
             let id = unit.canonical_id;
+            if unit.kind == 1 { self.heroes.push(*unit); }
             if matches!(unit.kind, 1 | 2) {
                 while previous.next_if(|old| old.canonical_id < id).is_some() {}
                 let Some(old) = previous.next_if(|old| old.canonical_id == id && old.kind == unit.kind) else { continue; };
@@ -400,8 +415,9 @@ impl TeamView {
                 }
             }
         }
-        if elapsed > 0 { self.losing = losing; }
-        for unit in seen.iter().filter(|u|u.kind==1 && u.team!=team && u.team!=0 && u.owner_player_id!=0 && u.hp_raw>0) {
+        if elapsed > 0 { std::mem::swap(&mut self.losing, &mut losing); }
+        self.spare_loss = losing;
+        for unit in self.heroes.iter().filter(|u|u.team!=team && u.team!=0 && u.owner_player_id!=0 && u.hp_raw>0) {
             let step=self.known.get(&unit.owner_player_id).filter(|last|elapsed>0 && Some(last.at)==self.at && last.unit.canonical_id==unit.canonical_id)
                 .map(|last|(unit.position-last.unit.position)*(Fixed64::from_i32(settings.ticks_per_second as i32)/Fixed64::from_i32(elapsed as i32)))
                 // Faster than anyone walks: he jumped, and does not go on like that.
@@ -413,7 +429,7 @@ impl TeamView {
         self.wounded.retain(|_,at|tick<*at+settings.ticks(2000));
         if tick>=self.planned {
             self.planned=tick+settings.ticks(550);
-            self.skirmishes=skirmishes(&seen,&self.wounded,&self.skirmishes,team,tick,settings);
+            self.skirmishes=skirmishes(&self.heroes,&self.wounded,&self.skirmishes,team,tick,settings);
         }
         self.seen=seen;
         self.fronts=Default::default();

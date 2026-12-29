@@ -67,7 +67,8 @@ pub(super) struct Mind<'a> {
     losing:&'a [(u64,i64)],
     fronts:&'a LaneFronts,
     pub(super) home:Vec2,
-    pub(super) lane:Lane,
+    pub(super) lane:Lane<'a>,
+    heroes:&'a [SeenUnit],
     /// The role it plays now: a jungler with no camp it beats plays its lane.
     pub(super) part:BotAssignment,
     pub(super) camps:Vec<Vec2>,
@@ -108,13 +109,19 @@ impl<'a> Mind<'a> {
             .filter_map(|u|self.lane.within(u.position,f(500))).max();
         self.fronts.get(self.part.lane).map_or_else(find,|front|*front.get_or_init(find))
     }
+    pub(super) fn hero_candidates(&self) -> &[SeenUnit] {
+        match &self.seen {
+            std::borrow::Cow::Borrowed(_) => self.heroes,
+            std::borrow::Cow::Owned(filtered) => filtered.as_slice(),
+        }
+    }
     pub(super) fn observe(s:Senses<'a>,view:&'a TeamView,brain:&'a mut Brain)->Option<Self> {
         let (state,assignment,slot)=(s.state,s.assignment,s.slot);
         let team=state.config.teams[slot.side];
         // Its own body is felt, not seen: place and health as they are now.
         let id=disclosed_identity(s.entity);
         let own=SeenUnit {position:s.at,hp_raw:s.health.hp.raw(),max_hp_raw:s.health.mhp.raw(),
-            ..*view.seen.iter().find(|u|u.canonical_id==id)?};
+            ..view.seen[view.seen.binary_search_by_key(&id, |u| u.canonical_id).ok()?]};
         let seen:std::borrow::Cow<'a,[SeenUnit]>=if assignment.role==BotRole::Jungle && !view.bosses.is_empty() {
             view.seen.iter().filter(|u|!view.bosses.contains(&u.canonical_id)).copied().collect::<Vec<_>>().into()
         } else {view.seen.as_slice().into()};
@@ -151,13 +158,16 @@ impl<'a> Mind<'a> {
         let walking=matches!(s.commands.and_then(|queue|queue.active),Some(HeroCommand::MoveTo {..}|HeroCommand::AttackMove {..}));
         brain.still=brain.still.filter(|(at,_)|walking && gap(*at,own.position)<=f(60)).or(Some((own.position,tick)));
         let stuck=brain.still.is_some_and(|(_,since)|tick>=since+s.settings.ticks(1500));
-        let mut mind=Self {stuck,immobilized:s.buffs.is_rooted(s.entity),team,own,seen,danger:&view.danger,shelter:&view.shelter,losing:&view.losing,home,
+        // A jungle view excludes boss identities before any hero-only search.
+        let heroes = view.heroes.as_slice();
+        let mut mind=Self {heroes,stuck,immobilized:s.buffs.is_rooted(s.entity),team,own,seen,danger:&view.danger,shelter:&view.shelter,losing:&view.losing,home,
             lane:Lane::new(&state.routes[assignment.lane][slot.side]),part,camps,foes:Vec::new(),odds:UNOPPOSED,range,damage,interval,
             hurt_1s,hurt_2s,fronts:&view.fronts,brain,s,gone,skirmishes:&view.skirmishes,wounded:&view.wounded};
-        let mut foes:Vec<SeenUnit>=mind.seen.iter().filter(|u|u.kind==1 && u.team!=team && u.team!=0 && u.hp_raw>0
+        let mut foes:Vec<SeenUnit>=mind.hero_candidates().iter().filter(|u|u.kind==1 && u.team!=team && u.team!=0 && u.hp_raw>0
             && near(u.position,own.position,f(FOE_LOCAL))).copied().collect();
         foes.sort_by_key(|u|(gap(u.position,own.position).raw(),u.canonical_id));
-        mind.brain.facing=foes.iter().map(|foe|foe.owner_player_id).collect();
+        mind.brain.facing.clear();
+        mind.brain.facing.extend(foes.iter().map(|foe|foe.owner_player_id));
         mind.foes=foes;
         // A sixth of its health gone in two seconds with a hero about: he used what he had.
         if hurt_2s>=160 && mind.tower_over(own.position,40).is_none() {
@@ -178,20 +188,22 @@ impl<'a> Mind<'a> {
         for gone in self.gone.iter().filter(|gone|gone.weight>0 && gap(gone.guess,at)<=gone.reach()) {
             sides[1].0+=gone.unit.hp_raw/1024*respect(gone.unit.owner_player_id)/1000*gone.weight/1000;sides[1].1+=gone.weight;
         }
-        for unit in self.seen.iter().filter(|u|u.hp_raw>0 && u.team!=0) {
+        // Creep weight changes health only. It cannot turn an unopposed
+        // position into a fight, so defer the full lane scan until needed.
+        for unit in self.hero_candidates().iter().filter(|u|u.kind==1 && u.hp_raw>0 && u.team!=0) {
             let side=usize::from(unit.team!=self.team);
-            if !matches!(unit.kind,1|2) || !near(unit.position,at,f(LOCAL.max(FOE_LOCAL).max(600))) {continue;}
-            let distance=gap(unit.position,at);
-            match unit.kind {
-                1 if distance<=f(if side==1 {FOE_LOCAL} else {LOCAL})=>{
-                    let respect=if side==1 {respect(unit.owner_player_id)} else {1000};
-                    sides[side].0+=unit.hp_raw/1024*respect/1000;sides[side].1+=1000;
-                },
-                2 if distance<=f(600)=>sides[side].0+=CREEP_WEIGHT,
-                _=>{},
+            if near(unit.position,at,f(if side==1 {FOE_LOCAL} else {LOCAL})) {
+                let respect=if side==1 {respect(unit.owner_player_id)} else {1000};
+                sides[side].0+=unit.hp_raw/1024*respect/1000;
+                sides[side].1+=1000;
             }
         }
         if sides[1].1==0 {return UNOPPOSED;}
+        for unit in self.seen.iter().filter(|u|u.kind==2 && u.hp_raw>0 && u.team!=0) {
+            if near(unit.position,at,f(600)) {
+                sides[usize::from(unit.team!=self.team)].0+=CREEP_WEIGHT;
+            }
+        }
         if self.shelter.iter().any(|tower|gap(tower.position,at)<=tower.threat+tower.radius) {sides[0].0+=TOWER_WEIGHT;sides[0].1+=1000;}
         if self.danger.iter().any(|tower|gap(tower.position,at)<=tower.threat+tower.radius) {sides[1].0+=TOWER_WEIGHT;sides[1].1+=1000;}
         1000*sides[0].0*sides[0].1.max(1000)/(sides[1].0*sides[1].1).max(1)
@@ -205,7 +217,7 @@ impl<'a> Mind<'a> {
     }
     /// One of ours beside us is already in it.
     pub(super) fn ally_engaged(&self)->bool {
-        self.seen.iter().any(|u|u.kind==1 && u.team==self.team && u.hp_raw>0 && u.canonical_id!=self.own.canonical_id
+        self.hero_candidates().iter().any(|u|u.kind==1 && u.team==self.team && u.hp_raw>0 && u.canonical_id!=self.own.canonical_id
             && near(u.position,self.own.position,f(900)) && self.wounded.contains_key(&u.canonical_id)
             && self.foes.iter().any(|foe|near(foe.position,u.position,f(900))))
     }
@@ -213,7 +225,7 @@ impl<'a> Mind<'a> {
     pub(super) fn call_for_help(&self,reach:i32)->Option<Vec2> {
         let own=self.own.position;
         self.skirmishes.iter().filter(|fight|{let way=gap(fight.at,own);way>f(900) && way<=f(reach)}).filter(|fight|!self.guarded(fight.at)).filter(|fight| {
-            let side=|ours:bool|self.seen.iter().filter(|u|u.kind==1 && u.hp_raw>0 && u.team!=0 && (u.team==self.team)==ours
+            let side=|ours:bool|self.hero_candidates().iter().filter(|u|u.kind==1 && u.hp_raw>0 && u.team!=0 && (u.team==self.team)==ours
                 && u.canonical_id!=self.own.canonical_id && near(u.position,fight.at,f(LOCAL))).fold((0i64,0i64),|sum,u|(sum.0+u.hp_raw/1024,sum.1+1));
             let (ours,theirs)=(side(true),side(false));
             let with_me=(ours.0+self.own.hp_raw/1024)*(ours.1+1)*1000/(theirs.0*theirs.1).max(1);
@@ -241,7 +253,7 @@ impl<'a> Mind<'a> {
     /// How far down the lane it dares go: with two of them unaccounted for and nobody of ours by,
     /// not far past our tower.
     pub(super) fn tether(&self)->Option<Fixed64> {
-        let alone=!self.seen.iter().any(|u|u.kind==1 && u.team==self.team && u.hp_raw>0 && u.canonical_id!=self.own.canonical_id
+        let alone=!self.hero_candidates().iter().any(|u|u.kind==1 && u.team==self.team && u.hp_raw>0 && u.canonical_id!=self.own.canonical_id
             && near(u.position,self.own.position,f(LOCAL)));
         (alone && self.missing_here()>=2).then(||self.front_tower()+f(1100))
     }
@@ -249,7 +261,7 @@ impl<'a> Mind<'a> {
     /// Two or more of them about, seen or lurking, and fewer of us (itself counted).
     pub(super) fn outmanned(&self)->bool {
         let theirs=self.foes.len()+self.lurking();
-        theirs>1 && self.seen.iter().filter(|u|u.kind==1 && u.team==self.team && u.hp_raw>0
+        theirs>1 && self.hero_candidates().iter().filter(|u|u.kind==1 && u.team==self.team && u.hp_raw>0
             && near(u.position,self.own.position,f(LOCAL))).count()<theirs
     }
     pub(super) fn nearest_foe(&self)->Option<&SeenUnit> {self.foes.first()}
@@ -421,7 +433,7 @@ impl<'a> Mind<'a> {
         let tower=self.seen.iter().filter(|u|matches!(u.kind,4..=6) && u.owner_player_id==0 && u.team==self.team && u.hp_raw>0)
             .filter(|u|(u.position-own).dot(threat)<=Fixed64::ZERO || gap(u.position,own)<f(250))
             .min_by_key(|u| {
-                let friends=self.seen.iter().filter(|ally|ally.kind==1 && ally.team==self.team && ally.hp_raw>0
+                let friends=self.hero_candidates().iter().filter(|ally|ally.kind==1 && ally.team==self.team && ally.hp_raw>0
                     && ally.canonical_id!=self.own.canonical_id && near(ally.position,u.position,f(700))).count() as i32;
                 ((gap(u.position,own)-f(700*friends)).raw(),u.canonical_id)
             });
