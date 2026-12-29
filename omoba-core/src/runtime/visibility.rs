@@ -1679,11 +1679,12 @@ fn committed_view(world: &World, tick: u64) -> CommittedView {
     // v3 vision_day / vision_night: a unit's statuses add to its sight in the day or at night.
     let night = crate::runtime::native::rules::world::is_night(world);
     let controls = world.try_fetch::<crate::runtime::native::mind_control::MindControls>();
-    let row = |place: usize, &(entity, position): &(specs::Entity, &Pos)| -> CommittedRow {
-            let canonical_id = ((entity.gen().id() as u32 as u64) << 32) | u64::from(entity.id());
+    let row = |place: usize, &(entity, position): &(specs::Entity, &Pos), canonical_id: u64, seen: bool| -> CommittedRow {
             // Most units carry no status: what the store would answer for them is known.
             let own = buffs.as_deref().filter(|store| !store.is_bare(entity));
             let faction = factions.get(entity);
+            let hero = heroes.get(entity);
+            let structure = structures.get(&canonical_id);
             let unit = units.get(entity);
             let property = properties.get(entity);
             let alive = property.is_some_and(|p| p.hp > Fixed64::ZERO);
@@ -1703,7 +1704,7 @@ fn committed_view(world: &World, tick: u64) -> CommittedView {
                 team_id: team,
                 kind: if flight.is_some() {
                     crate::runtime::native::ability_projectile::RENDER_KIND
-                } else if heroes.get(entity).is_some() {
+                } else if hero.is_some() {
                     1
                 } else if unit.is_some_and(|unit| matches!(unit.unit_type, UnitType::Summon)) {
                     4
@@ -1727,7 +1728,7 @@ fn committed_view(world: &World, tick: u64) -> CommittedView {
                 demo_render_bytes(render_state),
             ));
             let mut side = None;
-            if let Some(state)=structures.get(&canonical_id) {
+            if let Some(state)=structure {
                 disclosed.push((DISCLOSED_STRUCTURE_COMPONENT_SCHEMA_ID,state.to_vec()));
             }
             if let Some(state) = flight {
@@ -1741,7 +1742,6 @@ fn committed_view(world: &World, tick: u64) -> CommittedView {
             if moba && flight.is_none() && unit.is_some()
                 && faction.is_some_and(|faction| opposing_team(faction.team_id.max(0) as u32).is_some()) {
                 side = faction.map(|faction| faction.team_id.max(0) as u32);
-                let seen = enemy_sight.as_ref().is_some_and(|sight| sight.0.contains(&canonical_id));
                 disclosed.push((DISCLOSED_ENEMY_SIGHT_COMPONENT_SCHEMA_ID, [1, u8::from(seen)]));
             }
             if let Some(faction) = faction {
@@ -1750,7 +1750,7 @@ fn committed_view(world: &World, tick: u64) -> CommittedView {
                         Some(npcs) => alive && npcs.attackable(entity),
                         None => disclosed_attackable(
                             alive,
-                            structures.get(&canonical_id).map(|state| state[1] == 1),
+                            structure.map(|state| state[1] == 1),
                             false,
                         ),
                     };
@@ -1836,7 +1836,7 @@ fn committed_view(world: &World, tick: u64) -> CommittedView {
                 disclosed.push((DISCLOSED_COLLISION_RADIUS_COMPONENT_SCHEMA_ID, number_json(DISCLOSED_COLLISION_RADIUS_COMPONENT_SCHEMA_ID, radius.0.raw(), radius)));
             }
             disclose_json!(inventories, DISCLOSED_INVENTORY_COMPONENT_SCHEMA_ID);
-            if moba && heroes.get(entity).is_some() {
+            if moba && hero.is_some() {
                 disclose_json!(gold, DISCLOSED_GOLD_COMPONENT_SCHEMA_ID);
                 disclose_json!(item_effects, DISCLOSED_ITEM_EFFECTS_COMPONENT_SCHEMA_ID);
             } else if inventories.get(entity).is_some() {
@@ -1854,12 +1854,13 @@ fn committed_view(world: &World, tick: u64) -> CommittedView {
             if let Some(id) = presentation_id.filter(|id| disclosed_presentation_id(id)) {
                 disclosed.push_parts(DISCLOSED_PRESENTATION_IDENTITY_SCHEMA_ID, &[&[1, id.len() as u8], id.as_bytes()]);
             }
+            let attack = attacks.get(entity);
             let npc_attack = npcs.as_ref().and_then(|npcs| npcs.attack_state(entity, paused));
-            if moba && (heroes.get(entity).is_some() || attacks.get(entity).is_some() || npc_attack.is_some()) {
+            if moba && (hero.is_some() || attack.is_some() || npc_attack.is_some()) {
                 let state = npc_attack
-                    .unwrap_or_else(|| attacks.get(entity).map(crate::runtime::attack_visual_state::AttackVisualState::from_attack).unwrap_or_default());
+                    .unwrap_or_else(|| attack.map(crate::runtime::attack_visual_state::AttackVisualState::from_attack).unwrap_or_default());
                 // Diagnostic only (B 2026-11-24, 巡檢): a hero's windup as it leaves for the clients (its first tick).
-                if state.phase == 1 && heroes.get(entity).is_some() && state.elapsed_raw <= 17 {
+                if state.phase == 1 && hero.is_some() && state.elapsed_raw <= 17 {
                     log::info!("OM_ATTACK_TRACE disclose tick={} e={} seq={} elapsed={} duration={} paused={}", tick, entity.id(),
                         state.sequence, state.elapsed_raw, state.duration_raw, state.paused);
                 }
@@ -1871,7 +1872,7 @@ fn committed_view(world: &World, tick: u64) -> CommittedView {
                 // to the owner team.
                 push_status_icons(&mut disclosed, own, entity);
                 // A hero's own script rows seed its team replica's next local life (owner_script_rows).
-                if let (Some(store), Some(hero)) = (buffs.as_ref(), heroes.get(entity)) {
+                if let (Some(store), Some(hero)) = (buffs.as_ref(), hero) {
                     use crate::runtime::native::owner_script_rows as rows;
                     let equipped = world.try_fetch::<crate::runtime::native::item_equip::EquipLedger>();
                     if let Some(bytes) = rows::encode(&rows::of_equipped(store, entity, &hero.abilities, equipped.as_ref().and_then(|ledger| ledger.0.get(&entity)))) { disclosed.push((rows::SCHEMA_ID, bytes)); }
@@ -1953,7 +1954,18 @@ fn committed_view(world: &World, tick: u64) -> CommittedView {
     let size = rows.len().div_ceil(rayon::current_num_threads() * 4).max(16);
     let parts: Vec<CommittedPart> = rows.par_chunks(size).enumerate().map(|(chunk, rows)| {
         let mut part = CommittedPart::with_units(rows.len());
-        for (at, unit) in rows.iter().enumerate() { part.push(row(chunk * size + at, unit)); }
+        // Each nonempty chunk starts at its own full (generation, index) key.
+        // Walk the previous sight set in order, skipping retired identities.
+        let mut sight = enemy_sight.as_ref().filter(|s| moba && !s.0.is_empty())
+            .map(|s| s.0.range(crate::runtime::canonical_entity_id(rows[0].0)..).peekable());
+        for (at, unit) in rows.iter().enumerate() {
+            let id = crate::runtime::canonical_entity_id(unit.0);
+            let seen = sight.as_mut().is_some_and(|ids| {
+                while ids.next_if(|old| **old < id).is_some() {}
+                ids.next_if(|old| **old == id).is_some()
+            });
+            part.push(row(chunk * size + at, unit, id, seen));
+        }
         part
     }).collect();
     drop(lap);

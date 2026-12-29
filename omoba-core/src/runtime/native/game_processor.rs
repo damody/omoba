@@ -594,39 +594,8 @@ struct LifeRanksLearned(std::collections::BTreeSet<Entity>);
 /// passives never applied, and death erased learned ones). Learn hooks are
 /// rank-idempotent (fixed buff ids). Runs in the AbilityUpgrades phase on the
 /// authority and every replica alike.
-fn relearn_life_ranks(world: &mut World) {
-    if world.try_fetch::<LifeRanksLearned>().is_none() { world.insert(LifeRanksLearned::default()); }
-    let replica = world.try_fetch::<crate::runtime::filtered_specs::DisclosedAuthorityCombatTargets>().is_some();
-    let mut learn = Vec::new();
-    let mut kept = Vec::new();
-    {
-        let entities = world.entities();
-        let properties = world.read_storage::<CProperty>();
-        let heroes = world.read_storage::<Hero>();
-        let mut lives = world.write_resource::<LifeRanksLearned>();
-        lives.0.retain(|entity| entities.is_alive(*entity));
-        for (entity, hero, property) in (&entities, &heroes, &properties).join() {
-            if property.hp <= Fixed64::ZERO || !lives.0.insert(entity) { continue; }
-            let before = learn.len();
-            for id in hero.abilities.iter().filter(|id| !id.is_empty()) {
-                let rank = hero.ability_levels.get(id).copied().unwrap_or(0);
-                if rank > 0 { learn.push((entity, id.clone(), rank)); }
-            }
-            if replica && learn.len() > before {
-                kept.push((entity, hero.ability_cooldowns.clone(), hero.ability_cooldown_totals.clone()));
-            }
-        }
-    }
-    // E582: a replica's hero life starts where the disclosure first shows the hero, and its
-    // cooldowns are the authority's, which already ran these hooks (a spawn cooldown started in
-    // on_learn, C19): the replays keep the cooldowns as disclosed (restore_relearn_cooldowns).
-    if !kept.is_empty() { world.insert(RelearnKeptCooldowns(kept)); }
-    if learn.is_empty() { return; }
-    let mut queue = world.write_resource::<ScriptEventQueue>();
-    for (caster, skill_id, rank) in learn {
-        queue.push(ScriptEvent::SkillRelearn { caster, skill_id, new_level: rank.clamp(1, i32::from(u8::MAX)) as u8 });
-    }
-}
+#[cfg(test)]
+fn relearn_life_ranks(world: &mut World) { settle_learning::<true, false>(world); }
 
 /// The cooldowns a replica's hero lives held when their learn hooks were replayed this tick.
 #[derive(Default)]
@@ -848,15 +817,31 @@ fn auto_learned_ranks_follow_each_level_gate_and_never_drop() {
     assert_eq!(auto_learned_rank(-1, 2, [1, 1], 1), 2, "a negative rank is treated as unlearned");
 }
 
-/// (hero life, ability, rank) already announced by the learn log. Log bookkeeping
-/// only: never hashed, never disclosed, never read by gameplay.
+/// Local scratch only. No gameplay decision depends on a previous scan.
 #[derive(Default)]
 struct AutoLearnAnnounced {
+    // Positive hits from the generated, immutable name table in scan order.
+    names: Vec<(&'static str, omoba_template_ids::AbilityId)>,
+    // (hero life, ability, rank) already announced by the learn log.
     ranks: std::collections::BTreeMap<String, std::collections::BTreeSet<(Entity, i32)>>,
     count: usize,
 }
 
 impl AutoLearnAnnounced {
+    fn resolve(&mut self, index: usize, name: &str) -> Option<omoba_template_ids::AbilityId> {
+        // Heroes and slots can move, disappear or be replaced. Verify the full
+        // name on every hit; the active definition itself may reload at runtime.
+        if let Some(&(cached, key)) = self.names.get(index) {
+            if cached == name { return Some(key); }
+        }
+        let key = omoba_template_ids::ability_by_name(name)?;
+        if let Some(label) = omoba_template_ids::try_ability_id_str(key) {
+            if index >= self.names.len() { self.names.push((label, key)); }
+            else { self.names[index] = (label, key); }
+        }
+        Some(key)
+    }
+
     fn record(&mut self, caster: Entity, id: &str, rank: i32) -> bool {
         let key = (caster, rank);
         let inserted = if let Some(ranks) = self.ranks.get_mut(id) {
@@ -875,19 +860,41 @@ impl AutoLearnAnnounced {
 /// point, in any slot. It runs at the start of the AbilityUpgrades phase in the
 /// authority and in every replica, from the hero level they already share, so a
 /// replica learns on the same tick. A dead hero catches up when it respawns.
-fn auto_learn_gated_ranks(world: &mut World) {
+fn settle_learning<const REPLAY: bool, const AUTO: bool>(world: &mut World) {
+    if REPLAY && world.try_fetch::<LifeRanksLearned>().is_none() { world.insert(LifeRanksLearned::default()); }
+    let replica = REPLAY && world.try_fetch::<crate::runtime::filtered_specs::DisclosedAuthorityCombatTargets>().is_some();
+    let mut learn = Vec::new();
+    let mut kept = Vec::new();
     if world.try_fetch::<AutoLearnAnnounced>().is_none() { world.insert(AutoLearnAnnounced::default()); }
     let mut learned = Vec::new();
     {
         let entities = world.entities();
         let properties = world.read_storage::<CProperty>();
         let mut heroes = world.write_storage::<Hero>();
+        let mut lives = REPLAY.then(|| world.write_resource::<LifeRanksLearned>());
+        if let Some(lives) = &mut lives { lives.0.retain(|entity| entities.is_alive(*entity)); }
         let mut announced = world.write_resource::<AutoLearnAnnounced>();
+        let mut resolved = 0;
         for (entity, hero, property) in (&entities, &mut heroes, &properties).join() {
             if property.hp <= Fixed64::ZERO { continue; }
+            // Capture every birth rank before any slot on this life can advance.
+            if lives.as_mut().is_some_and(|lives| lives.0.insert(entity)) {
+                let before = learn.len();
+                for id in hero.abilities.iter().filter(|id| !id.is_empty()) {
+                    let rank = hero.ability_levels.get(id).copied().unwrap_or(0);
+                    if rank > 0 { learn.push((entity, id.clone(), rank)); }
+                }
+                if replica && learn.len() > before {
+                    kept.push((entity, hero.ability_cooldowns.clone(), hero.ability_cooldown_totals.clone()));
+                }
+            }
+            if !AUTO { continue; }
             for (slot, id) in hero.abilities.iter().enumerate() {
-                let Some(definition) = omoba_template_ids::ability_by_name(id)
-                    .and_then(omoba_template_ids::active_ability_const).filter(|definition| definition.auto_learn) else { continue };
+                if id.is_empty() { continue; }
+                let Some(key) = announced.resolve(resolved, id) else { continue };
+                resolved += 1;
+                let Some(definition) = omoba_template_ids::active_ability_const(key)
+                    .filter(|definition| definition.auto_learn) else { continue };
                 let start = hero.ability_levels.get(id).copied().unwrap_or(0).max(0);
                 if start == 0 && hero.withheld_abilities.contains(id) { continue; }
                 let rank = auto_learned_rank(start, definition.max_level,
@@ -910,11 +917,26 @@ fn auto_learn_gated_ranks(world: &mut World) {
             announced.count = announced.ranks.values().map(|ranks| ranks.len()).sum();
         }
     }
+    // E582: a replica's hero life starts where the disclosure first shows the hero, and its
+    // cooldowns are the authority's, which already ran these hooks (a spawn cooldown started in
+    // on_learn, C19): the replays keep the cooldowns as disclosed (restore_relearn_cooldowns).
+    if !kept.is_empty() { world.insert(RelearnKeptCooldowns(kept)); }
+    if learn.is_empty() && learned.is_empty() { return; }
+    // Preserve the two global event batches even though the ECS join is shared.
+    let mut queue = world.write_resource::<ScriptEventQueue>();
+    for (caster, skill_id, rank) in learn {
+        queue.push(ScriptEvent::SkillRelearn { caster, skill_id, new_level: rank.clamp(1, i32::from(u8::MAX)) as u8 });
+    }
     for (caster, slot, skill_id, rank) in learned {
         log::info!("AbilityAutoLearn slot={} ability='{}' level={}", slot, skill_id, rank);
-        world.write_resource::<ScriptEventQueue>().push(ScriptEvent::SkillLearn {
+        queue.push(ScriptEvent::SkillLearn {
             caster, skill_id, new_level: rank.clamp(1, i32::from(u8::MAX)) as u8 });
     }
+}
+
+#[cfg(test)]
+fn auto_learn_gated_ranks(world: &mut World) {
+    settle_learning::<false, true>(world);
 }
 
 #[cfg(test)]
@@ -962,8 +984,7 @@ pub fn drain_pending_ability_upgrades(world: &mut World) {
     super::retaliation::retire(world);
     super::attributes::settle_hero_attributes(world);
     settle_health_bonus(world);
-    relearn_life_ranks(world);
-    auto_learn_gated_ranks(world);
+    settle_learning::<true, true>(world);
     let drained = {
         let mut q = world.write_resource::<PendingAbilityUpgradeQueue>();
         std::mem::take(&mut q.requests)

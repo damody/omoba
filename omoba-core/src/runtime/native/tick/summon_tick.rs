@@ -49,20 +49,31 @@ impl<'a> System<'a> for Sys {
         data.host_movement.reset(data.tick.0);
         if data.pause.is_paused || data.dt.0<=Fixed64::ZERO {return;}
         let dt=data.dt.0;
+        let mut owners=std::collections::BTreeMap::new();
+        let mut check_owner_death=false;
         for (entity,summon) in (&data.entities,&mut data.summoned).join() {
             let was_expired=summon.is_expired();
             if summon.update(dt) && !was_expired {
                 data.outcomes.push(Outcome::EntityRemoved {entity});
             }
+            // Snapshot before movement. A stationary, persistent banner needs no owner.
+            if summon.is_expired() {continue;}
+            check_owner_death |= summon.expire_with_owner;
+            if summon.immobile && !summon.expire_with_owner {continue;}
+            let owner=summon.summoner;
+            if let std::collections::btree_map::Entry::Vacant(slot)=owners.entry(owner) {
+                if data.entities.is_alive(owner) && data.property.get(owner).is_some_and(|p|p.hp>Fixed64::ZERO) {
+                    if let Some(at)=data.pos.get(owner) {slot.insert(at.0);}
+                }
+            }
         }
-        let owners:std::collections::BTreeMap<_,_>=(&data.entities,&data.summoned).join()
-            .filter_map(|(_,s)|data.entities.is_alive(s.summoner)
-                .then(||data.property.get(s.summoner).filter(|p|p.hp>Fixed64::ZERO)
-                    .and_then(|_|data.pos.get(s.summoner)).map(|p|(s.summoner,p.0))).flatten()).collect();
-        for (entity,summon) in (&data.entities,&mut data.summoned).join() {
-            // G-3 owner policy: dead (HP 0) or retired exact owner life ends the summon.
-            if summon.expire_with_owner && !owners.contains_key(&summon.summoner) && summon.expire_now() {
-                data.outcomes.push(Outcome::EntityRemoved {entity});
+        // Lifetime removals precede all owner-death removals.
+        if check_owner_death {
+            for (entity,summon) in (&data.entities,&mut data.summoned).join() {
+                // G-3 owner policy: dead (HP 0) or retired exact owner life ends the summon.
+                if summon.expire_with_owner && !owners.contains_key(&summon.summoner) && summon.expire_now() {
+                    data.outcomes.push(Outcome::EntityRemoved {entity});
+                }
             }
         }
         // An ordered attack (hero_command, E412) chases its living target until it is in attack
