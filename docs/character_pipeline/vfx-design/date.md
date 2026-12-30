@@ -408,3 +408,18 @@ r7 開大那一下他身邊往上的白線，是全遊戲共用的施法特效 `
 
 - **開大最後 1～2 秒約 130 毫秒的卡頓**（f2 1685、f3 1651、f4 1686 格）：不是特效造成的。舊版 w3 同一段也有；抽查 50 支錄影（各英雄），每一支都在預熱完成後 60.6～61.9 秒卡一次，對上引擎預設的週期記憶體回收 `gc.TimeBetweenPurgingPendingKillObjects=61.1`。屬全遊戲的待修，交巡檢決定。
   - 2026-11-23 已修：開啟增量記憶體回收（omfue 902161b3／主 repo f62f5646），驗證錄影裡預熱完成後約 61 秒不再卡頓。
+
+## 2026-12-20 零序列圖改版：單張 512×512 貼圖 ＋ `M_OmFxProc` 程序計算
+
+依使用者指示（**「不要用序列圖，應該要用一張圖加程序計算」**）與方法論 6.7「同元素不重複」，全面移除伊達所有技能中的 `4×4` 序列圖（`gen_date_fire`、`gen_alice_smoke`），改以兩張伊達專屬單張 `512×512` 滿解析度貼圖搭配 `M_OmFxProc.dss` 即時程序計算：
+
+1. **專屬單張貼圖 ＋ 程序實例（`Cols = 1`）：**
+   - `gen_proc_date_flame`（`T_fx_date_dragon_tongue`，保留原色 `Mono = 0`）：單張 `512×512` 昂首龍舌火（黃白熔核、朱橘龍首火鬃、深紅火尾），由 `M_OmFxProc` 雙尺度高速上捲雜訊（`NSpeed = 1.4`）驅動火舌舔動，並隨年齡平方從火尾侵蝕化為餘燼，徹底消除原 16 格序列圖跨格混合造成的橘色糊帶。
+   - `gen_proc_date_wisp`（`T_fx_date_flint_wisp`，`Mono = 1, Halo = 1`）：單張 `512×512` 細長 S 形燧發槍煙縷，由 `M_OmFxProc` 扭轉與侵蝕消散，取代原共用 `gen_alice_smoke`。
+2. **Q 踏火無痕（`NS_gen_b04w_dash`、`NS_gen_b04w_flame`、`NS_gen_b04w_fire_hit`）：** 衝刺火列、追蹤火龍尾跡與命中爆火全面改用 `gen_proc_date_flame` 與 `gen_proc_date_wisp`，保留起點雙層黑襯金弦月。
+3. **W 火焰強襲（`NS_gen_b04e_blaze`）與 E 炎之迅捷（`NS_gen_b04r_swift`）：** 500 半徑外衝火牆、區域噴發與中心火柱全數改用 `gen_proc_date_flame`（保留 `delay = 0.1` 對齊揮刀格與左右鏡像外奔）；E 被動微調龍舌尺寸與火星尾韻使常駐辨識更清晰。
+4. **R 種子島（`NS_gen_b04t_awake`、`NS_gen_b04t_matchlock`、`NS_gen_b04t_shot`、`NS_gen_b04t_bullet`）：** 覺醒火環與燧發槍藥池／槍口硝煙全數改用單張程序材質，保留左手槍口對齊（`MuzzleAt`、`MuzzleFollow`），全英雄 **0 序列圖**、最終 HDR `≤ 1.8`。
+5. **實機錄影與 1:1 驗收（2026-12-20）：**
+   - 影片：`target/fxgen/trio_20261220/videos/03_伊達政宗_date_masamune.mp4`（`casts=10, dropped=0, issues=[], mismatch=0`，`fx_overlap_check` 0 警告）。
+   - 1:1 驗收圖：`docs/acceptance/2026-11-13-vfx-redesign/trio-20261220/date-q-fire-dash-1to1.jpg`、`date-w-blaze-1to1.jpg`、`date-e-swift-1to1.jpg`、`date-r-awake-1to1.jpg`、`date-r-tanegashima-shot-1to1.jpg` 及三英雄元素並排對照 `element-comparison-honda-saika-date.jpg`。
+   - 送件備註：開局前約 55 秒預載未完成時，首次施放仍可能卡頓，遊戲內預熱策略待使用者決定。

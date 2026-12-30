@@ -115,3 +115,7 @@ Session A 用 7.6 第 8 條逐條看 o1h 錄影，找到兩項：
 - **R 急速冷卻 `NS_gen_a34t_refresher`：** 579～582 雪花外圍一圈灰暈偏左上，像影子。地面相乘從 0.85 降到 0.45。
 - **錄影：** `target/fxgen/rd_omatsu/o2/omatsu/run-20261118-002235`（BUILD_PAUSE 正式錄影，沒有超過 70 ms 的格）。並排：`docs/acceptance/2026-11-13-vfx-redesign/omatsu/omatsu_o1h_vs_o2.jpg`。
 - **驗收（acceptance-batch78）：** R 通過。Q 中 1 是 98 格約 8 支金黃長光芒，查過是伊達同一格掛上的共用暈眩 `fx_stun`（`NS_gen_stun` 的 NE_Flares），不是 `a34w_frozen` 畫的。屬於使用者待決清單「英雄專屬控場要不要取代共用暈眩星」，照巡檢決定 Q 算通過。
+
+## 2026-12-20 零序列圖改版：單張 512×512 加賀吹雪貼圖 ＋ `M_OmFxProc` 程序計算
+
+- 全面移除 `4×4` `gen_omatsu_snow` 與舊 `gen_smoke` 序列圖，改用阿松專屬單張 `512×512` 加賀吹雪粉霧貼圖 `T_fx_omatsu_blizzard`（`Cols = 1, Mono = 1, Halo = 1`）搭配 `M_OmFxProc` 旋雪湍流（`Twist = 0.9`）與柔邊侵蝕（`MI_gen_proc_omatsu_snow`），全英雄 **0 序列圖**、全發射器符合 512 px 解析度預算、最終 HDR `≤ 1.8`。

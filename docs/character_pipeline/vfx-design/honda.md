@@ -340,3 +340,16 @@ r13 的家紋時機和位置都對，但圖案是三片葉子從中心往外放�
   - **X：** 熱浪改用環形遮罩（`distort_ring`，強度 0.12），中心不扭曲。
   - **W：** 白光換成白芯加紅色光芒；紅光加大到 1400 cm、放低，讓伊達照得到。
 - **驗收結論：** r15 通過，「真的變精緻，不只是更亮」（acceptance-honda-r15，2026-11-16）。同格並排見 `docs/acceptance/2026-11-13-vfx-redesign/honda/prev_vs_r15.jpg`。
+
+## 2026-12-20 零序列圖改版：單張 512×512 貼圖 ＋ `M_OmFxProc` 程序計算
+
+依使用者指示（**「不要用序列圖，應該要用一張圖加程序計算」**），全面移除本多所有技能中殘留的 `4×4` 序列圖（`gen_alice_smoke`），改用本多專屬單張 `512×512` 滿解析度震地塵霧貼圖 `T_fx_honda_quake_dust`（`Cols = 1`，不與雜賀火藥煙、伊達燧發煙共用）搭配 `M_OmFxProc.dss` 雙尺度 FBM 滾動雜訊扭曲與平方年齡柔邊侵蝕：
+
+1. **W 赤雷擊（`NS_gen_a07e_red_thunder`）：** `NE_Dust` 改用 `gen_proc_honda_dust`（單張 `512×512` ＋ 程序雜訊滾動侵蝕，鐵灰褐暗塵），並於落槍點補上 `gen_dark_quake` 相乘裂地焦痕，強化巨槍砸地的重量感。
+2. **R 戰國最強（`NS_gen_a07t_strongest`）與混沌濺射（`NS_gen_a07t_cleave`）：** `NE_AwakeScorchSmoke`、`NE_AwakeDust`、`NE_Dustwave`、`NE_Smoke` 全數改為 `gen_proc_honda_dust`，消除 128 px 序列格放大模糊與格間跳動，保留赤紅焦煙與低空推塵層次。
+3. **Q 毫髮無傷（`NS_gen_a07w_unscathed`、`NS_gen_a07w_golden`、`NS_gen_a07w_convert`）：** 施放與護體加入 `gen_proc_aegis` 單張貼圖程序金波流轉護殼；公開可見的轉換狀態 `NS_gen_a07w_convert` 由單層補齊為起手金芒、向內吸納金絲、柔金呼吸襯光與上升金點 4 層（不畫通用上箭頭），敵我雙方皆能讀出傷轉回血。
+4. **E 碎擊槍（`NS_gen_a07r_crit`）與 D／sub 奮起（`NS_gen_a07d_rouse`）：** 碎擊槍維持非大招克制體積（`≤200 cm`、`0.25s`）並補齊短促赤雷閃刺；奮起補入低空程序赤鐵戰氣霧，全英雄 **0 序列圖**、最終 HDR `≤ 1.8`。
+5. **實機錄影與 1:1 驗收（2026-12-20）：**
+   - 影片：`target/fxgen/trio_20261220/videos/01_本多忠勝_honda_tadakatsu.mp4`（`casts=7, dropped=0, issues=[], mismatch=0`）。
+   - 1:1 驗收圖：`docs/acceptance/2026-11-13-vfx-redesign/trio-20261220/honda-q-unscathed-1to1.jpg`、`honda-w-red-thunder-1to1.jpg`、`honda-e-crit-1to1.jpg`、`honda-r-strongest-1to1.jpg`、`honda-r-cleave-1to1.jpg`、`honda-d-rouse-burst-1to1.jpg`、`honda-d-roused-1to1.jpg`。
+   - 送件備註：開局前約 55 秒預載未完成時，首次施放仍可能卡頓，遊戲內預熱策略待使用者決定。

@@ -278,3 +278,8 @@
   - `dark_quake` 與 `crack_quake` 改用這張紋理。
   - r23 的線太細、太淡：r23b 把線加粗約一倍，相乘從 0.45 壓到 0.3。
   - 驗收產物：`prev_vs_r23b.jpg`（左 r22、右 r23b，740／746／754 格，1:1）與 `crack_scorch_texture.png`。
+
+## 2026-12-20 零序列圖改版：單張 512×512 赤備焰槍貼圖 ＋ `M_OmFxProc` 程序計算
+
+- 全面移除 `4×4` `gen_sanada_fire` 與 `gen_alice_smoke` 序列圖，改用真田專屬單張 `512×512` 赤備焰槍貼圖 `T_fx_sanada_flame_spear`（`Cols = 1`，保留血紅焰身與細白金脊芯原色，`Mono = 0`）搭配 `M_OmFxProc` 高速垂直湍流（`NSpeed = 1.55`）與邊緣侵蝕（`MI_gen_proc_sanada_flame`），腰間黑煙改用單張程序灰燼雲 `gen_proc_earth_ash`，全英雄 **0 序列圖**、最終 HDR `≤ 1.8`。
+- 送件備註：開局前約 55 秒預載未完成時，首次施放仍可能卡頓，遊戲內預熱策略待使用者決定。

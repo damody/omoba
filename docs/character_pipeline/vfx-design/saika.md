@@ -350,3 +350,18 @@
   - 濃姬：雙槍改走「長軸遠端」，尾跡從槍口出發。
   - 伊達：R 的 `b04t_shot` 本來就走槍口位置那條路，24 槍都在槍尖，不受影響。
 - **已知、沒改：** 三段的三顆槍口星芒（`b01t_volley`，由英雄技能腳本觸發）落在槍口右下約 70 px，原本就這樣。
+
+## 2026-12-20 零序列圖改版：單張 512×512 貼圖 ＋ `M_OmFxProc` 程序計算
+
+依使用者指示（**「不要用序列圖，應該要用一張圖加程序計算」**）與方法論 6.7「同元素不重複」，全面移除雜賀所有技能中的 `4×4` 序列圖（`gen_saika_fire`、`gen_alice_smoke`、`gen_alice_smoke_a`），改以兩張雜賀專屬單張 `512×512` 滿解析度貼圖搭配 `M_OmFxProc.dss` 即時程序計算：
+
+1. **專屬單張貼圖 ＋ 程序實例（`Cols = 1`）：**
+   - `gen_proc_saika_burst`（`T_fx_saika_powder_burst`，保留原色 `Mono = 0`）：單張 `512×512` 琥珀白星核爆燃與炭黑煙緣，由 `M_OmFxProc` 施加徑向擴張（`Radial`）、雙尺度湍流扭曲與邊緣侵蝕，取代原 `4×4` `gen_saika_fire`。
+   - `gen_proc_saika_smoke`（`T_fx_saika_smoke_bomb`，`Mono = 1, Halo = 1`）：單張 `512×512` 濃密火藥煙團，由 `M_OmFxProc` 計算雙尺度捲動與柔邊消散，取代原 `gen_alice_smoke`／`gen_alice_smoke_a`。
+2. **Q 狙擊模式（`NS_gen_b01w_sniper`）：** 補齊為 5 層（起手鎖定收縮準星、平頂微暗襯底使琥珀準星在淺色地面清晰、旋轉四段刻度輪、眼部十字反光、槍口微弱熱煙縷）。
+3. **W 雜賀眾（`NS_gen_b01e_muster`）：** 加入單張程序火藥爆閃 `gen_proc_saika_burst` 與高濃度深炭褐程序煙霧彈 `gen_proc_saika_smoke`，解決明亮草地上煙霧偏淡問題。
+4. **R 三段（`NS_gen_cast_b01_three_stage`、`NS_gen_b01t_three_ranks`、`NS_gen_b01t_volley`、`NS_gen_b01t_shot`）與普攻（`NS_gen_b01_shot`、`NS_gen_b01r_ball_hit`）：** 齊射爆燃、槍管拉伸殘煙與地面塵環全面改用單張程序材質，並將 `star()` 橫寬比微調為 `0.68` 更貼近銳利槍口火，全英雄 **0 序列圖**、最終 HDR `≤ 1.8`。
+5. **實機錄影與 1:1 驗收（2026-12-20）：**
+   - 影片：`target/fxgen/trio_20261220/videos/02_雜賀孫市_saika_magoichi.mp4`（`casts=6, dropped=0, issues=[], mismatch=0`，`fx_overlap_check` 0 警告）。
+   - 1:1 驗收圖：`docs/acceptance/2026-11-13-vfx-redesign/trio-20261220/saika-q-sniper-1to1.jpg`、`saika-w-muster-1to1.jpg`、`saika-e-rain-hit-1to1.jpg`、`saika-r-three-ranks-1to1.jpg`、`saika-r-shot-flight-1to1.jpg`。
+   - 送件備註：開局前約 55 秒預載未完成時，首次施放仍可能卡頓，遊戲內預熱策略待使用者決定。
