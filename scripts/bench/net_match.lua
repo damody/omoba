@@ -178,7 +178,9 @@ local ok,why=pcall(function()
   -- 兩隊各一個真前端（不開視窗、自動對線），其餘由替代的接收端代收；--combo 的那位仍由替代端按鍵。
   local shown={}
   if o.screens then
-    local game=copy(path.absolute(o.game or 'client/target/release/om-client.exe',b.root),'om-client.exe')
+    local game=path.absolute(o.game or 'client/target/release/om-client.exe',b.root)
+    -- 顯示卡驅動認檔名留快取：換個檔名就是第一次玩的樣子。
+    game=copy(game,game:match('[^/\\]+$'))
     for _,p in ipairs(humans) do
       if not shown[p.team_id] and not (o.combo and p.player_id==1) then
         shown[p.team_id]=p.player_id
