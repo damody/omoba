@@ -107,8 +107,7 @@ if tonumber(o.combo)==2 then
   COMBO={{0,'ability',1,'unit','一刀瞬'},{1000,'ability',3,'point','一刀空牙'},{1080,'move','-','point','走開取消'},{2000,'item','blowgun','unit','吹箭'},{3000,'ability',0,'point','一刀牙'}}
 end
 if tonumber(o.combo)==3 then
-  -- 完整連招，之後走開再普攻到倒下。兩人會重疊，刀招往前方瞄。
-  COMBO[7][4],COMBO[8][4]='past','past'
+  -- 完整連招，之後走開再普攻到倒下。
   COMBO[#COMBO+1]={1150,'move','walk','past','走開'};COMBO[#COMBO+1]={1900,'move','attack','unit','普攻'}
 end
 if o.combo then

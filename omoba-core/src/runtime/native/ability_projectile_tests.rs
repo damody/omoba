@@ -96,6 +96,19 @@ fn near_and_far_targets_are_hit_on_different_flight_ticks_at_every_rate() {
     }
 }
 
+/// 瞄在自己腳下（和目標完全重疊）算不出方向：往面向飛，重疊的和前方的都打得到，背後的不會。
+#[test]
+fn a_shot_aimed_at_its_own_start_flies_the_way_the_caster_faces() {
+    let mut w = world();
+    let caster = body(&mut w, 0, 0, 1);
+    w.write_storage::<Facing>().insert(caster, Facing(omoba_sim::trig::atan2(Fixed64::ONE, Fixed64::ZERO))).unwrap();
+    let [on_top, ahead, behind] = [(0, 0), (0, 700), (0, -300)].map(|(x, y)| body(&mut w, x, y, 2));
+    cast(&mut w, caster, &Spec { max_hits: 3, ..linear(caster, at(0, 0)) });
+    assert_eq!(live(&w), 1);
+    fly(&mut w, 30, 60, &[]);
+    assert_eq!([on_top, ahead, behind].map(|unit| hp(&w, unit)), [900, 900, 1000]);
+}
+
 #[test]
 fn stop_on_hit_takes_first_contact_and_ends_at_contact_point() {
     let mut w = world();

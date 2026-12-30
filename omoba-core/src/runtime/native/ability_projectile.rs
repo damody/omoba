@@ -629,7 +629,7 @@ fn hittable(world: &World, faction: &Faction, target: Entity, removed: &[Entity]
 /// Launch admission shared by cast settlement and the final serial launch.
 pub fn admitted(world: &World, target: Entity, buff_id: &str, duration: Fixed64, payload: &Value,
     expected_source: Option<Entity>) -> Option<Spec> {
-    let spec = Spec::from_payload(buff_id, duration, payload)?;
+    let mut spec = Spec::from_payload(buff_id, duration, payload)?;
     let entities = world.entities();
     let source = entities.entity(spec.source_id);
     if source.gen().id() as u32 != spec.source_generation || source != target || !entities.is_alive(source)
@@ -641,7 +641,15 @@ pub fn admitted(world: &World, target: Entity, buff_id: &str, duration: Fixed64,
         if live.0.len() >= MAX_LIVE || live.per_source(source) >= MAX_LIVE_PER_SOURCE { return None; }
     }
     match spec.motion {
-        Motion::Linear { aim } => (aim != origin).then_some(spec),
+        Motion::Linear { aim } => {
+            // Aimed at the very spot it starts from: no direction of its own, so straight ahead.
+            if aim == origin {
+                let facing = world.read_storage::<Facing>().get(source)?.0;
+                let ahead = Vec2::new(omoba_sim::trig::cos(facing), omoba_sim::trig::sin(facing)) * Fixed64::from_i32(100);
+                spec.motion = Motion::Linear { aim: origin + ahead };
+            }
+            Some(spec)
+        }
         Motion::Homing { target_id, target_generation } => {
             let victim = entities.entity(target_id);
             (victim.gen().id() as u32 == target_generation && victim != source
