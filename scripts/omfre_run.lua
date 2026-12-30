@@ -8,6 +8,7 @@ local launch=require('moba_role_launch')
 local client=require('omfre_run_client')
 
 if arg[1]=='--help' then
+  print('  --practice fixed|moving|counter 放在第一項：本機練習固定、移動或還手目標。預設淺井長政，可加 --interactive-selection 選角。')
   print('用法：tools/lua/lua.exe scripts/omfre_run.lua [--players 1|2] [--client-exe 檔案] [--offscreen] [run_moba_role_ue.lua 的參數]')
   print('  --players 選預設陣容：1 為 moba_single_player.lua，2 為 moba_two_player.lua；和 --recipe 只能給一個。')
   print('  --client-exe 預設 omfre/target/release/om-client.exe；也可用環境變數 OMFRE_CLIENT_EXE、OMFRE_TARGET_DIR。')
@@ -27,6 +28,11 @@ end
 for _,value in ipairs(arg) do if value=='--trace' then local trace=require('omfre_trace');return trace.run(trace.take(arg)) end end
 
 local args,exe,default_exe,target,extra=client.take_client_exe(arg)
+local practice
+if args[1]=='--practice' then
+  table.remove(args,1)
+  practice=assert(table.remove(args,1),'--practice 要給 fixed、moving 或 counter')
+end
 client.default_frame_cap(args)
 local recipes={['1']='scripts/lua_data/moba_single_player.lua',['2']='scripts/lua_data/moba_two_player.lua'}
 for i=1,#args do
@@ -53,6 +59,7 @@ end
 local output=path.absolute(options.output,b.root)
 assert(not path.exists(output),'輸出目錄已存在：'..output)
 assert(not options.interactive_selection or not path.exists(output..'-selection'),'選角輸出目錄已存在：'..output..'-selection')
+if practice then require('omfre_practice').prepare(practice,options,output) end
 
 local function build()
   -- 後端與前端在同一次建置鎖裡編，兩邊的內容才會一致（E301）。
@@ -77,7 +84,9 @@ local ok,err=xpcall(function()
   if options.interactive_selection then hold=client.interactive_select(launch,options,exe,extra,process,time) end
   options.packaged_game=exe
   launch.packaged_game=function(value) return value end -- 原本只認 UE 打包出來的 OmGame.exe
-  local plan=client.apply(launch.prepare(options,process),exe,extra,nil,hold)
+  local prepared=launch.prepare(options,process)
+  if practice then require('omfre_practice').enable(prepared,extra) end
+  local plan=client.apply(prepared,exe,extra,nil,hold)
   if hold then hold.check() end
   print(('已準備 %s：本機 %d 人／全部 %d 人、機器人 %d 個，後端 %s：%s'):format(plan.mode,plan.local_human_count,
     plan.human_count,plan.bot_count,plan.server_address,plan.config))
@@ -85,13 +94,17 @@ local ok,err=xpcall(function()
   assert(plan.human_count>0,'至少要有一位玩家')
   if not slot.joined then slot.acquired=os.time() end -- 時間上限從準備好開始算
   -- 用戶端怎麼結束的寫進 client-exits.json；自己結束而且代碼不是 0 就算失敗。
-  local watched,finish=require('omfre_exit_codes').watch(process,time,plan.output)
-  local clock=time
-  if hold then watched,clock=hold.guard(watched,time) end
-  local launched,launch_error=xpcall(launch.launch,debug.traceback,plan,nil,watched,clock,slot)
-  local problem=finish()
-  if problem then error(problem..(launched and '' or '\n'..tostring(launch_error)),0) end
-  assert(launched,launch_error)
+  local round=1
+  repeat
+    local watched,finish=require('omfre_exit_codes').watch(process,time,plan.output)
+    local clock=time
+    if hold and round==1 then watched,clock=hold.guard(watched,time) end
+    local launched,launch_error=xpcall(launch.launch,debug.traceback,plan,nil,watched,clock,slot)
+    local problem=finish()
+    if problem then error(problem..(launched and '' or '\n'..tostring(launch_error)),0) end
+    assert(launched,launch_error)
+    round=round+1
+  until not practice or not require('omfre_practice').restart(plan,output,round)
 end,debug.traceback)
 if hold then
   local stopped,why=pcall(hold.finish)
