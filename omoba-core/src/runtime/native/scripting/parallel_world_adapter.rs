@@ -321,6 +321,8 @@ pub struct ParallelWorldAdapter<'a> {
     overlay_facing: HashMap<Entity, Angle>,
     overlay_asd_count: HashMap<Entity, Fixed64>,
     projectile_hit_generation: Option<u8>,
+    /// Test matches only (battle_log): the ability or item this hook runs, told before its heals.
+    pub(crate) label: Option<String>,
     /// The ability an `on_ability_executed` status event is for (ext EVENT_ABILITY_ATTR).
     pub(crate) event_ability: Option<EventAbility>,
     /// A landed hit's total before mitigation in a damage status event (event_ability_attr::RAW_DAMAGE, E478).
@@ -850,6 +852,7 @@ impl<'a> ParallelWorldAdapter<'a> {
             allocation_allowed: true,
             allocation_requested: false,
             reserved_entities: Vec::new(),
+            label: None,
             event_ability: None,
             event_raw_damage: Fixed64::ZERO,
             event_holder_life: None,
@@ -1192,6 +1195,10 @@ impl<'a> ParallelWorldAdapter<'a> {
             })),
             _=>return None,
         })
+    }
+    /// Test matches only (battle_log): the ability or item this hook runs.
+    pub(crate) fn set_label(&mut self, ability: &str) {
+        if self.cache.damage_trace { self.label = Some(ability.to_owned()); }
     }
     fn attribute_projectile_outcome(&self, outcome:Outcome, source:Entity)->Outcome {
         match self.projectile_origin.as_ref().filter(|origin|origin.source==source) {
@@ -1724,6 +1731,9 @@ impl<'a> GameWorld for ParallelWorldAdapter<'a> {
 
     fn heal(&mut self, target: EntityHandle, amount: Fixed64) {
         if let Some(ent) = Self::handle_to_entity(target) {
+            if let Some(ability) = self.label.as_ref().filter(|label| self.cache.damage_trace && !label.is_empty()) {
+                self.outcomes.push(Outcome::ScriptDamageTag { ability: ability.clone(), path: String::new() });
+            }
             self.outcomes.push(Outcome::ScriptHeal {
                 target: ent,
                 amount,

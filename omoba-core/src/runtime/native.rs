@@ -57,6 +57,8 @@ pub mod script_gold;
 pub mod mana_burn;
 pub mod unit_mana;
 pub mod unit_abilities;
+pub mod battle_log;
+pub mod cheats;
 pub mod damage_trace;
 pub mod damage_tally;
 pub(crate) mod damage_types;

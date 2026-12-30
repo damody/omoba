@@ -887,7 +887,7 @@ pub struct CombatPreferencesProjection {
 pub struct PlayerInput {
     #[prost(
         oneof = "player_input::Action",
-        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24, 25, 26, 27, 28, 29, 30, 31"
+        tags = "1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 24, 25, 26, 27, 28, 29, 30, 31, 32"
     )]
     pub action: ::core::option::Option<player_input::Action>,
 }
@@ -955,7 +955,15 @@ pub mod player_input {
         SummonCommand(super::SummonCommandInput),
         #[prost(message, tag = "31")]
         ShowcaseResetHero(super::ShowcaseResetHero),
+        #[prost(message, tag = "32")]
+        Cheat(super::CheatLine),
     }
+}
+/// One line typed into a test match's event window (omoba-core native/cheats.rs). Any other match refuses it.
+#[derive(Clone, PartialEq, ::prost::Message)]
+pub struct CheatLine {
+    #[prost(string, tag = "1")]
+    pub line: ::prost::alloc::string::String,
 }
 /// A recorded demonstration's segment change: the sender's hero and the stage's held seats lose what
 /// the last segment put on them. Refused off a showcase stage.
@@ -2921,7 +2929,7 @@ pub struct RendererInput {
     pub disclosure_epoch: u64,
     #[prost(
         oneof = "renderer_input::Intent",
-        tags = "10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 25, 26, 27, 28, 29, 30, 31, 32"
+        tags = "10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 25, 26, 27, 28, 29, 30, 31, 32, 33"
     )]
     pub intent: ::core::option::Option<renderer_input::Intent>,
 }
@@ -2971,6 +2979,8 @@ pub mod renderer_input {
         SummonCommand(super::SummonCommandInput),
         #[prost(message, tag = "32")]
         ShowcaseResetHero(super::ShowcaseResetHero),
+        #[prost(message, tag = "33")]
+        Cheat(super::CheatLine),
     }
 }
 /// Local renderer intent. No sender/team/room/run, nonce, canonical actor or clock.

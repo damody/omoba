@@ -29,6 +29,11 @@ pub fn start_temporary_night(world: &mut World, duration: Fixed64) {
     night.until = Some(night.until.map_or(until, |old| old.max(until)));
 }
 
+/// 馬上天亮（測試局的密技）。
+pub(crate) fn end_temporary_night(world: &World) {
+    if let Some(mut night) = world.try_fetch_mut::<TemporaryNight>() { night.until = None; }
+}
+
 /// 夜晚剩餘時間的公開 HUD 指標（每個 tick 都送，白天為 0），呈現層用它調暗地圖光源。
 pub const NIGHT_METRIC_ID: u64 = 0x4d4e_4947_4854_3031;
 

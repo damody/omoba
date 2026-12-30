@@ -113,6 +113,14 @@ impl Combo {
             // An idle hero walks up to whoever it sees; stay put until the round.
             self.held = now;
             out.push(self.input(player, Intent::HoldPosition(HoldPosition::default())));
+            // `OMOBA_CHEATS=cd off;mana on`: typed one by one before the round (a test match only).
+            static TYPED: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
+            let lines = std::env::var("OMOBA_CHEATS").unwrap_or_default();
+            if self.ready_at.is_some() {
+                if let Some(line) = lines.split(';').nth(TYPED.fetch_add(1, std::sync::atomic::Ordering::Relaxed)).filter(|line| !line.is_empty()) {
+                    out.push(self.input(player, Intent::Cheat(omoba_core::game_proto::CheatLine { line: line.into() })));
+                }
+            }
         }
         if self.ready_at.is_none_or(|at| now < at) || self.round > ROUNDS { return out; }
         if self.next == usize::MAX || now.duration_since(self.began) >= ROUND {

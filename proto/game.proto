@@ -665,7 +665,13 @@ message PlayerInput {
     OwnedSummonOrder owned_summon_order = 29;
     SummonCommandInput summon_command = 30;
     ShowcaseResetHero showcase_reset_hero = 31;
+    CheatLine cheat = 32;
   }
+}
+
+// One line typed into a test match's event window (omoba-core native/cheats.rs). Any other match refuses it.
+message CheatLine {
+  string line = 1;
 }
 
 // A recorded demonstration's segment change: the sender's hero and the stage's held seats lose what
@@ -1799,6 +1805,7 @@ message RendererInput {
     RendererDirectionIntent direction = 30;
     SummonCommandInput summon_command = 31;
     ShowcaseResetHero showcase_reset_hero = 32;
+    CheatLine cheat = 33;
   }
 }
 

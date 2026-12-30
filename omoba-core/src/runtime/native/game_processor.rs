@@ -2934,6 +2934,7 @@ fn commit_targeted_item_use(
                     source: hero_entity, target, damage_profile: item_damage_profile(&hit), predeclared: false });
             }
             _ => {
+                if super::battle_log::on(world) { super::battle_log::label(world, item_id); }
                 super::damage_types::dealt_by(world, Some(item_id));
                 apply_checked_direct_damage(world, Some(hero_entity), target, damage);
                 super::damage_types::dealt_by(world, None);
@@ -3967,6 +3968,8 @@ fn process_outcomes_inner(
     let mut damage_tag: Option<super::damage_trace::DamageTag> = None;
     // The batch before may have ended on a tagged outcome: the first one here clears its name.
     let mut tagged = true;
+    // Test matches only (battle_log): what each step of a hit did.
+    let logged = super::battle_log::on(world);
     // v3 `damage.credit`: the credit a script sent right before its damage packet (a trace tag may
     // sit between them); handle_damage takes it from `rules::damage::DamageCredit`.
     let mut damage_credit: Option<Entity> = None;
@@ -4092,6 +4095,7 @@ fn process_outcomes_inner(
             world.insert(super::rules::damage::DamageCredit(credit_now));
             credit_set = credit_now.is_some();
         }
+        if logged { super::battle_log::next(world, tag_now.as_ref()); }
         // A trace tag is no fact: facts number alike with stats on or off.
         let outcome_ordinal = next_ordinal;
         // Nor is a cue a numbered outcome: other facts number alike with cues or without them.
@@ -4230,6 +4234,7 @@ fn process_outcomes_inner(
                     super::damage_trace::record(world,row);
                 }
                 let Some(damage)=settled else {continue;};
+                if logged {super::battle_log::raw(world,source,target,[phys,magi,real],damage_profile,attack);}
                 // Its shares before block, armor and resistance, for pre-mitigation absorbs (absorb.rs).
                 world.insert(super::absorb::RawPacket(Some((source,target,[damage.physical,damage.magical,damage.pure],[phys,magi,real]))));
                 match origin {
@@ -5626,9 +5631,14 @@ fn handle_projectile(
     } else { (target_pos, 1) };
     // All launch prerequisites were resolved above. Consume once, including misses,
     // before creating the one real projectile and any zero-damage visual copies.
+    let attack_log = super::battle_log::on(world).then(|| super::battle_log::attack_steps(world, source_entity, critical.then(|| windup_critical.flatten()
+        .unwrap_or(atk_phys / launch_physical.max(Fixed64::from_raw(1)))), atk_phys));
     world.write_resource::<BuffStore>().consume_next_attack_bonus(source_entity);
     if let Some(seq) = attack_seq {
         super::rules::attack::launch(world, source_entity, seq, target_entity, launch_physical, critical, missed);
+    }
+    if let Some(steps) = attack_log {
+        super::battle_log::launched(world, source_entity, target_entity, atk_phys, steps);
     }
     let initial_dist = (target_pos - pos).length();
     let flight_time_s = if msd.to_f32_for_render() > 0.0 {
@@ -6048,6 +6058,7 @@ fn apply_checked_direct_damage(world: &mut World, source: Option<Entity>, target
     if took_damage {
         crate::runtime::native::moba_match::interrupt_moba_recall(world, target);
     }
+    let whole = amount;
     let amount = if took_damage {
         world.write_resource::<BuffStore>().absorb_damage_with_shield(target, amount)
     } else { amount };
@@ -6063,6 +6074,10 @@ fn apply_checked_direct_damage(world: &mut World, source: Option<Entity>, target
             // A shield may absorb the remainder. Armor and max-health benefits
             // still participated in a settled packet, so undo closes.
             super::shop::note_shop_undo_combat(world, source, target);
+        }
+        if took_damage && super::battle_log::on(world) {
+            let had = before.unwrap_or(Fixed64::ZERO);
+            super::battle_log::direct(world, source, target, whole, amount, amount.min(had), amount >= had);
         }
         if took_damage && amount > Fixed64::ZERO {
             // No defense met it: pure, as the numbers colour it.
@@ -6091,6 +6106,7 @@ fn apply_checked_direct_damage(world: &mut World, source: Option<Entity>, target
 
 pub(crate) fn handle_script_heal(world: &mut World, target: Entity, amount: Fixed64) {
     crate::runtime::vitals_guard::VitalsGuard::touch(world, target, "script_heal");
+    let whole=amount;
     let amount=received_healing(world,target,amount);
     // Same authority-settlement boundary as damage (apply_checked_direct_damage): a team replica
     // may run the script on another tick or with another amount (a bounce's life steal, what is
@@ -6107,6 +6123,7 @@ pub(crate) fn handle_script_heal(world: &mut World, target: Entity, amount: Fixe
     if let Some(gained) = gained {
         super::moba_match::record_moba_heal_total(world, target, gained);
         super::damage_types::record_heal(world, target, gained);
+        if super::battle_log::on(world) { super::battle_log::healed(world, target, whole, amount, gained); }
         // v3 on_heal_received: a skill's heal too (E668, FC-106).
         super::status_event::note_heal(world, target, gained);
         return;
@@ -8730,6 +8747,8 @@ fn handle_damage_record16(
     if !pipeline::admit(world, &packet) {
         return Ok(());
     }
+    let logged = super::battle_log::on(world);
+    if logged { super::battle_log::packet(world, &packet, attack); }
     // ② Events before mitigation (spell amplification); the flags are stripped after them.
     pipeline::before_mitigation(world, &mut packet);
     let damage_profile = packet.profile;
@@ -8859,10 +8878,14 @@ fn handle_damage_record16(
         let (shielded, absorbs) = super::absorb::absorb(world, source, target, total_damage, mitigated.by_type, raw);
         super::status_event::note_absorbs(world, absorbs);
         let (hit, dealt) = pipeline::absorb(world, target, shielded);
+        if logged { super::battle_log::shielded(world, shielded, dealt); }
         (hit || (total_damage > Fixed64::ZERO && alive), dealt)
     };
     let applied = pipeline::apply(world, target, dealt);
     if let Some(a) = applied.as_ref() { super::damage_types::record(world, Some(source), target, mitigated.by_type, a.hp_before - a.hp_after.max(Fixed64::ZERO)); }
+    if let Some(a) = applied.as_ref().filter(|_| logged) {
+        super::battle_log::landed(world, source, target, mitigated.by_type, a.hp_before - a.hp_after.max(Fixed64::ZERO), a.first_lethal_hit);
+    }
     if let Some((at,ord)) = trace16 {
         if let Some(a) = applied.as_ref() {
             eprintln!("W16D|hp|{at}|{ord}|{}:{}|{}:{}|{}|{}",
@@ -8947,6 +8970,7 @@ fn handle_damage_record16(
 
 fn handle_heal(world: &mut World, target: Entity, amount: Fixed64) -> Result<(), failure::Error> {
     crate::runtime::vitals_guard::VitalsGuard::touch(world, target, "heal");
+    let whole=amount;
     let amount=received_healing(world,target,amount);
     let gained = {
         let mut properties = world.write_storage::<CProperty>();
@@ -8958,6 +8982,7 @@ fn handle_heal(world: &mut World, target: Entity, amount: Fixed64) -> Result<(),
     };
     super::moba_match::record_moba_heal_total(world, target, gained);
     super::damage_types::record_heal(world, target, gained);
+    if super::battle_log::on(world) { super::battle_log::healed(world, target, whole, amount, gained); }
     // v3 on_heal_received (E478): the health it gained.
     super::status_event::note_heal(world, target, gained);
     Ok(())

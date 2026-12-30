@@ -705,6 +705,11 @@ impl ShowcaseCorpses {
 }
 
 impl ShowcaseConfig {
+    /// A stage that changes no rule: what a test match's cheats (cheats.rs) start from.
+    pub(crate) fn plain() -> Self {
+        serde_json::from_value(serde_json::json!({ "start_level": 1, "minion_waves": true })).expect("the defaults")
+    }
+
     fn default_hold_hp_permille() -> u32 { 1000 }
     pub(crate) const STRIKE_REACH: i32 = 300;
     const MAX_START_PURCHASES: usize = 64;
@@ -1464,6 +1469,48 @@ impl MobaMatch {
         self.heroes.iter().any(|slot| slot.player_id == player_id) && single_lane_input_action_allowed(input)
     }
 
+    /// 密技 `revive`：陣亡中的英雄下一格就復活。沒有這位玩家是 None，還活著是 false。
+    pub(crate) fn revive_now(&mut self, player: u32) -> Option<bool> {
+        let now = self.elapsed;
+        let slot = self.heroes.iter_mut().find(|slot| slot.player_id == player)?;
+        let down = slot.entity.is_none() && slot.respawn_at.is_some();
+        if down { slot.respawn_at = Some(now); }
+        Some(down)
+    }
+
+    /// 密技 `cd off`：召喚師技能也不用等。
+    pub(crate) fn clear_summoner_cooldowns(&mut self, player: u32) {
+        if let Some(slot) = self.heroes.iter_mut().find(|slot| slot.player_id == player) { slot.summoners.clear_cooldowns(); }
+    }
+
+    /// 密技 `gold`：加到英雄身上；陣亡時錢包留在名單上。
+    pub(crate) fn add_gold(&mut self, world: &World, player: u32, amount: i32) -> Option<i32> {
+        let slot = self.heroes.iter_mut().find(|slot| slot.player_id == player)?;
+        let mut golds = world.write_storage::<Gold>();
+        let gold = match slot.entity { Some(entity) => golds.get_mut(entity)?, None => &mut slot.gold };
+        gold.0 = gold.0.saturating_add(amount);
+        Some(gold.0)
+    }
+
+    /// 密技 `hold`：站在原地、不攻擊也不還手（同展示的木樁），倒下也很快回到這裡。
+    pub(crate) fn hold_still(&mut self, player: u32, at: Option<Vec2>) {
+        use crate::runtime::combat_controls::{AttackAcquisition, CombatPreferenceUpdate, OwnerCombatPreferences};
+        let stage = self.config.showcase.get_or_insert_with(ShowcaseConfig::plain);
+        match at {
+            Some(at) => {
+                stage.hold_players.insert(player);
+                stage.placements.insert(player, [(at.x.raw() / 1024) as i32, (at.y.raw() / 1024) as i32]);
+            }
+            None => { stage.hold_players.remove(&player); stage.placements.remove(&player); }
+        }
+        if let Some(slot) = self.heroes.iter_mut().find(|slot| slot.player_id == player) {
+            slot.combat_preferences = if at.is_some() {
+                OwnerCombatPreferences::try_from_raw(CombatPreferenceUpdate { owner_id: player, acquisition_raw: AttackAcquisition::Hero.raw(),
+                    idle_auto_attack: false, champion_only_direct: false })
+            } else { OwnerCombatPreferences::legacy(player) }.expect("validated MOBA roster owner");
+        }
+    }
+
     pub fn owns_npc_combat(&self, entity: Entity) -> bool {
         self.jungle_camps.iter().any(|camp| camp.contains(entity)) || self.units
             .get(&entity_key(entity))
@@ -1586,6 +1633,7 @@ pub fn single_lane_input_action_allowed(input: &crate::runtime::PlayerInput) -> 
                 | I::HoldPosition(_)
                 | I::Stop(_)
                 | I::ShowcaseResetHero(_)
+                | I::Cheat(_)
                 | I::CastAbility(_)
                 | I::UpgradeAbility(_)
                 | I::ItemUse(_)
@@ -2920,6 +2968,8 @@ impl MobaMatch {
 }
 
 pub fn begin_moba_match_tick(world: &mut World) -> bool {
+    #[cfg(feature = "kcp")]
+    super::cheats::begin(world);
     let lap = crate::runtime::span_probe::span("mb.head");
     super::game_processor::settle_inventory_modifiers(world);
     if world.try_fetch::<MobaMatch>().is_some_and(|state|state.phase!=MobaMatchPhase::Playing) {
@@ -3271,6 +3321,19 @@ impl SingleLaneConfig {
     pub fn active_tower_plating_rules(&self) -> Option<TowerPlatingRules> {
         self.tower_plating_rules.filter(|_| self.game_rules.is_none())
     }
+}
+
+/// A test match's cheat (cheats.rs): the ordinary progression up to `level`; its level before and after.
+pub(crate) fn raise_hero_level(world: &World, entity: Entity, level: i32) -> Option<(i32, i32)> {
+    let rules = world.try_fetch::<MobaMatch>()?.config.game_rules;
+    let now = || world.read_storage::<Hero>().get(entity).map(|hero| (hero.level, (hero.experience_to_next - hero.experience).max(1) as u32));
+    let before = now()?.0;
+    for _ in 0..25 {
+        let (held, missing) = now()?;
+        if held >= level { break; }
+        award_live_moba_xp(world, entity, missing, rules.as_ref());
+    }
+    Some((before, now()?.0))
 }
 
 fn award_live_moba_xp(world: &World, entity: Entity, amount: u32, rules: Option<&omoba_template_ids::GameRulesConst>) {
@@ -3742,7 +3805,8 @@ pub fn finish_moba_match_tick(world: &mut World) {
     { let _lap = crate::runtime::span_probe::span("mf.rules"); finish_moba_match_rules(world); }
     // Last, after every HP change of the tick (E551).
     if world.try_fetch::<MobaMatch>().is_some() {
-        { let _lap = crate::runtime::span_probe::span("mf.vitals"); super::game_processor::emit_changed_vitals(world); super::damage_types::emit(world); }
+        { let _lap = crate::runtime::span_probe::span("mf.vitals"); super::game_processor::emit_changed_vitals(world); super::damage_types::emit(world); super::battle_log::emit(world); }
+        super::cheats::keep(world);
         super::game_processor::emit_failed_cast_cooldowns(world);
         let _lap = crate::runtime::span_probe::span("mf.moved");
         emit_moved_lane_units(world);

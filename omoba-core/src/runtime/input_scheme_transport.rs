@@ -123,11 +123,12 @@ pub fn validate_update(value: &crate::game_proto::InputSchemeUpdate) -> Result<I
     InputScheme::from_raw(value.scheme).map_err(|_|"INPUT_SCHEME_VALUE")
 }
 pub fn is_owner_setting_action(kind: u32) -> bool {
-    kind==ACTION_KIND || kind==super::combat_transport::ACTION_KIND
+    kind==ACTION_KIND || kind==super::combat_transport::ACTION_KIND || kind==super::native::cheats::ACTION_KIND
 }
 pub fn validate_owner_setting_ack(value: &crate::game_proto::TeamAcceptedInput) -> Result<(),&'static str> {
     use prost::Message;
     if value.action_kind==super::combat_transport::ACTION_KIND {return super::combat_transport::validate_owner_ack(value);}
+    if value.action_kind==super::native::cheats::ACTION_KIND {return super::native::cheats::validate_ack(value);}
     if value.action_kind!=ACTION_KIND || value.player_id==0 || value.input_id==0
         || value.actor.is_some() || value.target.is_some() {return Err("INPUT_SCHEME_ACK");}
     let payload=crate::game_proto::PlayerInput::decode(value.sanitized_payload.as_slice()).map_err(|_|"INPUT_SCHEME_ACK")?;
@@ -137,6 +138,7 @@ pub fn validate_owner_setting_ack(value: &crate::game_proto::TeamAcceptedInput) 
     }
 }
 pub fn owner_setting_available(projection: Option<&crate::game_proto::CombatPreferencesProjection>,epoch:u64,kind:u32,owner:u32) -> bool {
+    if kind==super::native::cheats::ACTION_KIND {return true;}
     if kind==ACTION_KIND {return for_owner(projection,epoch,owner).is_some();}
     kind==super::combat_transport::ACTION_KIND && super::combat_transport::decode_projection(projection,epoch)
         .is_ok_and(|rows|rows.contains_key(&owner))

@@ -504,6 +504,7 @@ fn dispatch_scripts(
             let ordinal = streams.next(&cache, invocation_entity, hook, &what);
             let mut adapter = ParallelWorldAdapter::new_with_random_ordinal(&cache, invocation_entity, ordinal);
             if matches!(&ev, ScriptEvent::SkillCast { .. } | ScriptEvent::ItemCast { .. }) { adapter.mark_input_driven(invocation_entity); }
+            if hook != "event" { adapter.set_label(&what); }
             let visual_checkpoint = visual_events.len();
             adapter.begin_mana_transaction(&cast_heroes);
             if is_cast && enforce_learned_ranks { adapter.capture_formal_cast_areas(); }
@@ -1071,6 +1072,7 @@ fn dispatch_auras(world: &mut World, registry: &ScriptRegistry, rng_seed: u64) {
         let mut adapter = ParallelWorldAdapter::new_with_random_ordinal(&cache, pulse.holder, *ordinal);
         adapter.allocation_allowed = allocation_allowed;
         adapter.draw_after(drawn);
+        adapter.set_label(&pulse.spec.ability);
         let mut world_dyn = world_dyn_of(&mut adapter);
         let result = catch_unwind(AssertUnwindSafe(|| script.on_aura(handle, RStr::from_str(&pulse.spec.aura), pulse.spec.level,
             receivers, &mut world_dyn)));
@@ -1332,6 +1334,7 @@ fn dispatch_scheduled_effects(world: &mut World, registry: &ScriptRegistry, rng_
         adapter.hold_statuses_through_expiry();
         // an item cast's row runs as that item instance (scheduled_effect::Spec::item_slot)
         adapter.set_event_item_slot(spec.item_slot.map(u32::from));
+        adapter.set_label(&spec.ability);
         let mut world_dyn = world_dyn_of(&mut adapter);
         let args: abi_stable::std_types::RVec<_> = spec.args.iter().copied().collect();
         let result = catch_unwind(AssertUnwindSafe(|| script.on_scheduled(handle, spec.scheduled(), args, &mut world_dyn)));
@@ -1666,6 +1669,7 @@ fn dispatch_status_events(world: &mut World, registry: &ScriptRegistry, rng_seed
         let mut adapter = ParallelWorldAdapter::new_with_random_ordinal(&cache, holder, ordinal);
         adapter.event_ability = executed_index.map(|index| executed_ability(&cache, registry, &executed[index].0, &executed[index].1, executed[index].2));
         adapter.event_raw_damage = raw;
+        adapter.set_label(&spec.ability);
         // Tick-start life is from before this hit when it settled this tick; a set_health from it
         // would put the hit back on top of what it restores (FC-031). A later hit has its own row
         // only once the tick's life is settled, so no row means the read is already right.
@@ -2115,11 +2119,13 @@ fn dispatch_passive_attack_hit(adapter:&mut ParallelWorldAdapter<'_>,registry:&S
     for (id,rank,item) in adapter.source_passive_scripts(attacker) {
         let Some((definition,script))=registry.get_ability(&id) else{continue;};
         if rank==0 || u32::from(rank)>u32::from(if item {definition.max_level.max(1)} else {definition.max_level}) {continue;}
+        adapter.set_label(&id);
         let mut world_dyn=world_dyn_of(adapter);
         if catch_unwind(AssertUnwindSafe(||script.on_attack_hit(attacker_handle,attacker_handle,victim_handle,rank,&mut world_dyn))).is_err() {
             log::error!("[scripting] panic in passive on-hit {}",id);
         }
     }
+    adapter.label=None;
     adapter.leave_attack_heals_to_authority(before);
 }
 

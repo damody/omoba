@@ -272,6 +272,13 @@ impl SummonerLoadout {
         Ok(())
     }
 
+    /// 測試局的密技 `cd off`。
+    pub(crate) fn clear_cooldowns(&mut self) {
+        if self.cooldown_remaining.iter().all(|left| *left == Fixed64::ZERO) { return; }
+        self.cooldown_remaining = [Fixed64::ZERO; SLOT_COUNT];
+        self.bump();
+    }
+
     fn slot_index(&self, slot: u8) -> Option<usize> {
         let index = usize::from(slot);
         (index < SLOT_COUNT).then_some(index)

@@ -34,6 +34,8 @@ pub struct DamageRead<'a> {
     facts: Read<'a, crate::runtime::ObservableFactBuffer>,
     moba: Option<Read<'a, crate::runtime::MobaMatch>>,
     buffs: Read<'a, crate::runtime::BuffStore>,
+    /// Test matches only.
+    battle_log: Option<Read<'a, super::super::battle_log::BattleLog>>,
     // Rolls are keyed by a hero's player (rules::chance::roll_key).
     owners: ReadStorage<'a, PlayerOwner>,
 }
@@ -111,6 +113,11 @@ impl<'a> System<'a> for Sys {
                     evaded:result.is_dodged&&!source_missed});
             }
 
+            if let Some(log)=tr.battle_log.as_ref().filter(|_|!result.is_dodged && matches!(damage_inst.source.source_type,DamageSourceType::Attack)) {
+                log.instant(super::super::battle_log::Instant {source:attacker,target:damage_inst.target,attack:damage_inst.damage_types.physical,
+                    critical:rolls.critical.filter(|_|result.is_critical),block:rolls.block,
+                    armor:unit_stats.get(&damage_inst.target).map_or(Fixed64::ZERO,|stats|stats.0),dealt:result.actual_damage.physical});
+            }
             // 生成傷害事件而不是直接修改組件
             if !result.is_dodged && result.total_damage > Fixed64::ZERO {
                 // 階段 1c.3：Outcome::Damage.pos 現在為 omoba_sim::Vec2（階段 1c.2）。

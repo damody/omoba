@@ -108,6 +108,9 @@ pub enum FactKind {
     /// The damage of each type and the healing a disclosed unit took this tick
     /// (native::damage_types). For the renderer only.
     DamageTypes = 51,
+    /// Test matches only: one hit or heal of a player with every step of its formula, for that
+    /// player's own team (native::battle_log). For the renderer only.
+    BattleLog = 52,
 }
 
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
@@ -285,6 +288,8 @@ pub enum ObservableFact {
     /// `by` is the ability or item that dealt it (presentation_cue::name_hash), 0 for an attack; a
     /// team that does not see `source` is not told it.
     DamageTypes { target: u64, by: u32, source: u64, amounts: [u16; 4], fatal: bool },
+    /// Test matches only; what the team cannot see is taken out of it (team_projector).
+    BattleLog { team: u32, entry: Box<crate::runtime::native::battle_log::Entry> },
 }
 
 #[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]

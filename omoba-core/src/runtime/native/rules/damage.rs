@@ -130,7 +130,11 @@ fn outgoing_damage(world: &World, packet: &mut Packet) {
 }
 
 pub fn before_mitigation(world: &World, packet: &mut Packet) {
-    for rule in BEFORE_MITIGATION { rule(world, packet); }
+    let logged = crate::runtime::native::battle_log::on(world);
+    for (index, rule) in BEFORE_MITIGATION.iter().enumerate() {
+        rule(world, packet);
+        if logged { crate::runtime::native::battle_log::source_rule(world, index, packet); }
+    }
     packet.profile = type_bits(packet.profile);
 }
 
@@ -181,6 +185,14 @@ pub fn block_roll(world: &World, target: Entity) -> BlockRoll {
 /// 不合法的封包或已死亡的目標回傳 None。
 pub fn defenses(world: &World, target: Entity, physical: Fixed64, magical: Fixed64, pure: Fixed64, profile: u32,
     attack: bool) -> Option<DamageTypes> {
+    let (damage, armor, resistance) = defense_inputs(world, target, physical, magical, pure, profile, attack)?;
+    Some(mitigate_base_defenses(&damage, armor, resistance, false, false))
+}
+
+/// What [`defenses`] works on: the damage left after the block, and the armor and the magic
+/// resistance (percent) it meets, zero where that defense does not apply.
+pub(crate) fn defense_inputs(world: &World, target: Entity, physical: Fixed64, magical: Fixed64, pure: Fixed64, profile: u32,
+    attack: bool) -> Option<(DamageTypes, Fixed64, Fixed64)> {
     if [physical, magical, pure].iter().any(|value| *value < Fixed64::ZERO)
         || i128::from(physical.raw()) + i128::from(magical.raw()) + i128::from(pure.raw()) > i128::from(i64::MAX)
         || DamageProfile::from_bits(profile).is_none()
@@ -189,8 +201,8 @@ pub fn defenses(world: &World, target: Entity, physical: Fixed64, magical: Fixed
     let property = properties.get(target)?;
     if property.hp <= Fixed64::ZERO { return None; }
     let damage = DamageTypes::new(physical, magical, pure);
-    if world.read_storage::<Creep>().get(target).is_some_and(|creep| creep.td_layer.is_some()) { return Some(damage); }
-    if physical == Fixed64::ZERO && magical == Fixed64::ZERO { return Some(damage); }
+    if world.read_storage::<Creep>().get(target).is_some_and(|creep| creep.td_layer.is_some()) { return Some((damage, Fixed64::ZERO, Fixed64::ZERO)); }
+    if physical == Fixed64::ZERO && magical == Fixed64::ZERO { return Some((damage, Fixed64::ZERO, Fixed64::ZERO)); }
     let heroes = world.read_storage::<Hero>();
     let units = world.read_storage::<Unit>();
     let hero = heroes.get(target).is_some();
@@ -210,7 +222,7 @@ pub fn defenses(world: &World, target: Entity, physical: Fixed64, magical: Fixed
         } else { resistance };
         stats.checked_final_magic_resist(base / Fixed64::from_i32(100), target)? * Fixed64::from_i32(100)
     };
-    Some(mitigate_base_defenses(&damage, armor, resistance, false, false))
+    Some((damage, armor, resistance))
 }
 
 /// ③ 減免的結果（護盾吸收之前）。
@@ -228,7 +240,8 @@ pub fn mitigate(world: &World, packet: &Packet) -> Mitigated {
     let buffs = world.read_resource::<BuffStore>();
     let (physical, magical, pure, converted_heal) = crate::runtime::native::damage_immunity::settle(
         &buffs, packet.target, packet.physical, packet.magical, packet.pure);
-    let total = UnitStats::from_refs(&buffs, false).incoming_damage_packet(physical, magical, pure, packet.target);
+    let incoming = UnitStats::from_refs(&buffs, false).incoming_damage_packet(physical, magical, pure, packet.target);
+    let total = incoming;
     // E187 structure defense (MODIFIER_PROPERTY_INCOMING_DAMAGE_PERCENTAGE, dummy.lua:510-639): an exact
     // rational factor on the authority's structure HP; nothing disclosed changes but the HP itself.
     let total = match crate::runtime::native::moba_match::structure_damage_factor(world, packet.source, packet.target) {
@@ -236,6 +249,9 @@ pub fn mitigate(world: &World, packet: &Packet) -> Mitigated {
             (i128::from(total.raw()) * i128::from(numerator) / i128::from(denominator)) as i64),
         None => total,
     };
+    if crate::runtime::native::battle_log::on(world) {
+        crate::runtime::native::battle_log::mitigated(world, packet.target, physical + magical + pure, incoming, total);
+    }
     let sum = i128::from(physical.raw()) + i128::from(magical.raw()) + i128::from(pure.raw());
     let share = |part: Fixed64| if sum <= 0 { Fixed64::ZERO } else { Fixed64::from_raw((i128::from(total.raw()) * i128::from(part.raw()) / sum) as i64) };
     Mitigated { total, converted_heal, by_type: [share(physical), share(magical), share(pure)] }

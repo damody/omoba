@@ -297,6 +297,8 @@ fn route_input(
                 kind: PendingHeroCommandKind::ShowcaseResetHero,
             });
         }
+        // 每格一開始就執行過了（cheats::begin）。
+        Some(PlayerInputEnum::Cheat(_)) => {}
         Some(PlayerInputEnum::Stop(_)) => {
             move_q.requests.push(crate::comp::PendingHeroCommand { admitted_correlation,
                 owner_pid: player_id,

@@ -45,6 +45,8 @@ impl GameSpeed {
         self.multiplier.max(1)
     }
 
+    pub fn set(&mut self, multiplier: u32) { self.multiplier = multiplier.max(1); }
+
     pub fn toggle_between_1x_and_2x(&mut self) {
         self.multiplier = if self.multiplier() >= 2 { 1 } else { 2 };
     }

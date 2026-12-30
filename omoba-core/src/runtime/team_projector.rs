@@ -553,6 +553,7 @@ pub fn sanitize_accepted_action(
         }
         Action::Stop(_) => (21, None, None),
         Action::ShowcaseResetHero(_) => (31, None, None),
+        Action::Cheat(_) => (crate::runtime::native::cheats::ACTION_KIND, None, None),
         Action::HoldPosition(_) => (20, None, None),
         Action::Recall(_) => (19, None, None),
         Action::NoOp(_) => (1, None, None),
@@ -2104,6 +2105,15 @@ impl TeamViewProjector {
                     continue;
                 }
             }
+            // Test matches only: a player's own hits, without what this team does not see.
+            if let ObservableFact::BattleLog { team, entry } = &fact.fact {
+                let seen = |unit: u64| self.fallen.iter().find(|(canonical, _)| *canonical == unit).map(|(_, replica)| *replica)
+                    .or_else(|| cue_visible().contains(&unit).then(|| replica_proto(&self.identity, unit)).flatten().map(|replica| replica.value));
+                if let Some(payload) = (*team == self.team_id).then(|| entry.project(seen)).flatten() {
+                    public_events.push(TeamPublicEvent { event_kind: fact.key.fact_kind as u32, subject: None, sanitized_payload: payload, stable_sub_index: fact.key.local_ordinal });
+                }
+                continue;
+            }
             if let ObservableFact::DamageTypes { target, .. } = &fact.fact {
                 if let Some((_, replica)) = self.fallen.iter().find(|(canonical, _)| canonical == target) {
                     public_events.push(TeamPublicEvent { event_kind: fact.key.fact_kind as u32, subject: Some(ProtoReplicaEntityId { value: *replica }),
@@ -2526,6 +2536,7 @@ fn fact_entities_and_payload(fact: &ObservableFact, viewer_team: u32) -> Encoded
         ObservableFact::ProjectileImpact { target } => (None, Some(*target), b"HIT1".to_vec()),
         ObservableFact::AttackAvoided { target } => (None, Some(*target), b"AVD1".to_vec()),
         ObservableFact::CriticalHit {target}=>(None,Some(*target),b"CRT1".to_vec()),
+        ObservableFact::BattleLog { .. } => (None, None, Vec::new()),
         // Without the name: `build_step` adds it for a team that sees the source.
         ObservableFact::DamageTypes { target, amounts, fatal, .. } => (None, Some(*target), crate::runtime::presentation_cue::DamageTypesPresentationCue::payload(*amounts, *fatal, 0)),
         ObservableFact::CommittedMana { source, state } => (Some(*source), None, state.encode()),
