@@ -78,6 +78,8 @@ impl BotDirector {
     /// What a bot is doing (the name of its last action) and the odds it sees, per mille: for traces
     /// and tools, never for the match.
     pub fn doing(&self, player: u32) -> Option<(&'static str,i64)> {self.brains.get(&player).map(|brain|brain.doing)}
+    /// The seat goes back to its player: nothing the bot had in mind may still leave its outlet.
+    pub fn leave(&mut self, player: u32) {self.brains.remove(&player);}
 }
 
 /// A fight between heroes that is on now, as the whole team sees it.

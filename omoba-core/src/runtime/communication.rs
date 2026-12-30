@@ -179,6 +179,8 @@ pub enum HudFact {
 pub enum AdmittedBody {
     Emote { content_id: u16, admitted_at_raw: i64, expires_at_raw: i64 },
     Status { hud: HudFact, admitted_at_raw: i64, expires_at_raw: i64 },
+    /// Who plays this seat now. Said by the server alone; no request makes one.
+    Seat { state: SeatState, admitted_at_raw: i64 },
     Ping {
         semantic: PingSemantic,
         point: Vec2,
@@ -198,6 +200,23 @@ pub enum AdmittedBody {
         admitted_at_raw: i64,
         expires_at_raw: i64,
     },
+}
+
+/// The number is the wire value.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum SeatState {
+    /// Dropped out; the hero waits at its base.
+    Away = 1,
+    /// Dropped out; a bot plays the hero.
+    StandIn = 2,
+    /// The player plays again.
+    Back = 3,
+}
+
+impl SeatState {
+    pub fn from_wire(value: u32) -> Option<Self> {
+        [Self::Away, Self::StandIn, Self::Back].into_iter().find(|state| *state as u32 == value)
+    }
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -284,6 +303,8 @@ pub struct CommunicationLedger {
     mute_scope: Option<(u64, u64)>,
     /// `(recipient player, sender player)` inside `mute_scope`.
     mutes: BTreeSet<(u32, u32)>,
+    /// Players who are away, with the event that said so.
+    seats: BTreeMap<u32, AdmittedCommunication>,
 }
 
 impl Default for CommunicationLedger {
@@ -299,6 +320,7 @@ impl Default for CommunicationLedger {
             votes: BTreeMap::new(),
             mute_scope: None,
             mutes: BTreeSet::new(),
+            seats: BTreeMap::new(),
         }
     }
 }
@@ -380,7 +402,9 @@ impl CommunicationLedger {
             return Ok(Vec::new());
         }
         let mut replay = Vec::new();
-        for event in &self.history {
+        // Whoever is away still is, however much was said since.
+        let long_away = self.seats.values().filter(|seat| !self.history.iter().any(|event| event.id == seat.id));
+        for event in long_away.chain(&self.history) {
             if event.id.room_id != trusted.room_id
                 || event.id.run_id != trusted.run_id
                 || !event.recipients.contains(&trusted.player_id)
@@ -390,7 +414,8 @@ impl CommunicationLedger {
             if event.audience == CommunicationAudience::Team && event.sender_team != trusted.team_id {
                 continue;
             }
-            if self.is_muted(trusted.room_id, trusted.run_id, trusted.player_id, event.id.sender_id) {
+            if !matches!(event.body, AdmittedBody::Seat { .. })
+                && self.is_muted(trusted.room_id, trusted.run_id, trusted.player_id, event.id.sender_id) {
                 continue;
             }
             if let AdmittedBody::Ping { admitted_at_raw, .. } = &event.body {
@@ -411,6 +436,7 @@ impl CommunicationLedger {
                     // Preserve the originally admitted fact and clock, never recompute a cooldown.
                     event.body.clone()
                 }
+                AdmittedBody::Seat { .. } => event.body.clone(),
                 AdmittedBody::Ping { semantic, point, target, hud, admitted_at_raw, expires_at_raw } => {
                     if *expires_at_raw <= *admitted_at_raw {
                         return Err(AdmissionError::InvalidClock);
@@ -479,7 +505,70 @@ impl CommunicationLedger {
                 body,
             });
         }
+        // A receiver takes at most this many; the oldest talk gives way to the seats.
+        let mut over = replay.len().saturating_sub(MAX_HISTORY);
+        replay.retain(|event| {
+            let drop = over > 0 && !matches!(event.body, AdmittedBody::Seat { .. });
+            over -= usize::from(drop);
+            !drop
+        });
+        replay.truncate(MAX_HISTORY);
         Ok(replay)
+    }
+
+    /// The server itself tells both teams who plays a seat from now on.
+    pub fn announce_seat(&mut self, room_id: u64, run_id: u64, player_id: u32, state: SeatState, match_state: &MobaMatch)
+        -> Result<AdmittedCommunication, AdmissionError> {
+        if room_id == 0 || run_id == 0 {
+            return Err(AdmissionError::IncompleteSession);
+        }
+        let roster = match_state.communication_roster().map_err(|_| AdmissionError::InvalidRoster)?;
+        let member = roster.iter().find(|member| member.player_id == player_id).ok_or(AdmissionError::AbsentMembership)?;
+        let clock = match_clock(match_state)?;
+        if matches!(match_state.phase, MobaMatchPhase::Finished { .. }) {
+            return Err(AdmissionError::ResultsClosed);
+        }
+        self.enter_run(room_id, run_id);
+        let sequence = self.next_sequence;
+        self.next_sequence = sequence.checked_add(1).ok_or(AdmissionError::SequenceExhausted)?;
+        self.last_clock_raw = Some(self.last_clock_raw.map_or(clock, |last| last.max(clock)));
+        let event = AdmittedCommunication {
+            id: CommunicationEventId { room_id, run_id, sender_id: player_id, sequence },
+            sender_team: member.team_id,
+            audience: CommunicationAudience::All,
+            recipients: roster.iter().map(|member| member.player_id).collect(),
+            body: AdmittedBody::Seat { state, admitted_at_raw: clock },
+        };
+        if state == SeatState::Back {
+            self.seats.remove(&player_id);
+        } else {
+            self.seats.insert(player_id, event.clone());
+        }
+        self.history.push_back(event.clone());
+        while self.history.len() > MAX_HISTORY {
+            self.history.pop_front();
+        }
+        Ok(event)
+    }
+
+    /// Another room or run starts empty.
+    fn enter_run(&mut self, room_id: u64, run_id: u64) {
+        if self.room_id == Some(room_id) && self.run_id == Some(run_id) {
+            return;
+        }
+        self.room_id = Some(room_id);
+        self.run_id = Some(run_id);
+        self.last_clock_raw = None;
+        self.next_sequence = 1;
+        self.history.clear();
+        self.dedup.clear();
+        self.rates.clear();
+        self.votes.clear();
+        self.seats.clear();
+        if self.mute_scope.is_some_and(|scope| scope != (room_id, run_id)) {
+            self.mutes.clear();
+            self.mute_scope = None;
+        }
     }
 
     pub fn set_mute(
@@ -563,20 +652,7 @@ impl CommunicationLedger {
         let Some(next_sequence) = sequence.checked_add(1) else {
             return Err(AdmissionError::SequenceExhausted);
         };
-        if !same_run {
-            self.room_id = Some(trusted.room_id);
-            self.run_id = Some(trusted.run_id);
-            self.last_clock_raw = None;
-            self.next_sequence = 1;
-            self.history.clear();
-            self.dedup.clear();
-            self.rates.clear();
-            self.votes.clear();
-            if self.mute_scope.is_some_and(|scope| scope != (trusted.room_id, trusted.run_id)) {
-                self.mutes.clear();
-                self.mute_scope = None;
-            }
-        }
+        self.enter_run(trusted.room_id, trusted.run_id);
         self.last_clock_raw = Some(clock);
         self.next_sequence = next_sequence;
         let stamps = self.rates.entry(auth.member.player_id).or_default();

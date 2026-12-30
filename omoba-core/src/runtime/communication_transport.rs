@@ -24,7 +24,7 @@ use crate::wire_tags::{
 use super::communication::{
     AdmissionError, AdmittedBody, AdmittedCommunication, ChatChannel, ClaimedIdentity,
     CommunicationAudience, CommunicationLedger, CommunicationRequest, HudClaim, HudFact,
-    NativeCommunicationFacts, PingSemantic, TargetClaim, TrustedSession, MAX_HISTORY,
+    NativeCommunicationFacts, PingSemantic, SeatState, TargetClaim, TrustedSession, MAX_HISTORY,
     MAX_OBJECTIVE_ID_BYTES, MAX_TEXT_BYTES, MAX_TEXT_SCALARS,
 };
 use super::native::moba_match::MobaMatch;
@@ -59,6 +59,8 @@ pub const KIND_OBJECTIVE: u32 = 3;
 pub const KIND_MUTE: u32 = 4;
 pub const KIND_EMOTE: u32 = 5;
 pub const KIND_STATUS: u32 = 6;
+/// Who plays the sender's seat, in `semantic` ([`SeatState`]). Only the server says it, to everybody.
+pub const KIND_SEAT: u32 = 7;
 pub const CHANNEL_TEAM: u32 = 1;
 pub const CHANNEL_ALL: u32 = 2;
 pub const AUDIENCE_TEAM: u32 = 1;
@@ -332,6 +334,45 @@ impl CommunicationAuthority {
 
     pub fn ledger(&self) -> &CommunicationLedger {
         &self.ledger
+    }
+
+    /// Tells everybody connected who plays a seat from now on; who joins later hears it in the
+    /// replay. `None`: there is no match to say it in.
+    pub fn announce_seat(
+        &mut self,
+        registry: &CommunicationSessionRegistry,
+        match_state: &MobaMatch,
+        views: &[TeamViewDisclosure<'_>],
+        player_id: u32,
+        state: SeatState,
+    ) -> Option<CommunicationDelivery> {
+        let scope = self.scope.filter(|scope| registry.published_scope() == Some(*scope))?;
+        let event = self.ledger.announce_seat(scope.room_id, scope.run_id, player_id, state, match_state).ok()?;
+        let roster = match_state.communication_roster().ok()?;
+        let epochs = registry.player_epochs(scope.room_id, scope.run_id);
+        let recipient_frames = recipient_frames(&event, 0, 0, views, &epochs, Some(&roster));
+        Some(CommunicationDelivery {
+            // No session asked for it: nobody gets a receipt.
+            origin_session: String::new(),
+            origin_lifetime: CommunicationLifetime {
+                generation: 0, binding_generation: 0, room_id: scope.room_id, run_id: scope.run_id,
+                player_id, team_id: event.sender_team, view_epoch: 0, scope_generation: 0,
+            },
+            receipt: Vec::new(),
+            recipient_frames,
+            recipients: event.recipients,
+            audience: AUDIENCE_ALL,
+            sender_team: event.sender_team,
+            sender_id: player_id,
+            room_id: scope.room_id,
+            run_id: scope.run_id,
+            view_epoch: 0,
+            scope_generation: registry.published_scope_generation(),
+            elapsed_raw: match_state.elapsed.raw(),
+            elapsed_known: match_state.elapsed.raw() >= 0,
+            replay: None,
+            consume_replay: false,
+        })
     }
 
     /// No match resource is present, so nothing is admitted and nothing is replayed.
@@ -2253,6 +2294,11 @@ fn wire_event(
             wire.admitted_at_raw = *admitted_at_raw;
             wire.expires_at_raw = *expires_at_raw;
         }
+        AdmittedBody::Seat { state, admitted_at_raw } => {
+            wire.kind = KIND_SEAT;
+            wire.semantic = *state as u32;
+            wire.admitted_at_raw = *admitted_at_raw;
+        }
         AdmittedBody::Ping { semantic, point, target, hud, admitted_at_raw, expires_at_raw } => {
             wire.kind = KIND_PING;
             wire.semantic = *semantic as u32;
@@ -2373,6 +2419,7 @@ fn wire_event_shape(event: &CommunicationWireEvent) -> bool {
             (AUDIENCE_TEAM, CHANNEL_TEAM) | (AUDIENCE_ALL, CHANNEL_ALL) => true,
             _ => false,
         },
+        KIND_SEAT => event.audience == AUDIENCE_ALL,
         _ => false,
     };
     if !audience_ok {
@@ -2403,6 +2450,13 @@ fn wire_event_shape(event: &CommunicationWireEvent) -> bool {
                 && (!event.has_target || (event.replica_id != 0 && event.generation != 0 && event.disclosure_epoch != 0))
                 && (event.has_target || (event.replica_id == 0 && event.generation == 0 && event.disclosure_epoch == 0))
                 && hud_fact_shape(event)
+        }
+        KIND_SEAT => {
+            SeatState::from_wire(event.semantic).is_some()
+                && !event.has_point && !event.has_target && event.point_x_raw == 0 && event.point_y_raw == 0
+                && event.replica_id == 0 && event.generation == 0 && event.disclosure_epoch == 0
+                && event.text.is_empty() && event.chat_channel == 0 && event.expires_at_raw == 0
+                && quiet_objective(event) && quiet_hud(event)
         }
         KIND_CHAT => {
             !event.has_point
@@ -3058,6 +3112,48 @@ mod tests {
         assert!(!batch.events[0].has_target);
         assert!(batch.events[0].has_point);
         assert_eq!(batch.events[0].point_y_raw, inside.y.raw());
+    }
+
+    #[test]
+    fn communication_seat_news_is_the_servers_own_and_outlives_the_history() {
+        let mut authority = authority_fixture();
+        let match_state = roster();
+        let scope = authority.scope().unwrap();
+        let mut say = |player, state| authority.ledger.announce_seat(scope.room_id, scope.run_id, player, state, &match_state).unwrap();
+        let away = say(2, SeatState::StandIn);
+        assert_eq!((away.audience, away.recipients.as_slice()), (CommunicationAudience::All, &[1, 2, 3, 4, 5][..]));
+        let wire = wire_event(&away, 4, 0).unwrap();
+        assert_eq!((wire.kind, wire.semantic, wire.sender_id), (KIND_SEAT, SeatState::StandIn as u32, 2));
+        assert!(decode_event(&wire.encode_to_vec()).is_ok());
+        for bad in [
+            CommunicationWireEvent { semantic: 9, ..wire.clone() },
+            CommunicationWireEvent { audience: AUDIENCE_TEAM, ..wire.clone() },
+            CommunicationWireEvent { text: "x".into(), ..wire.clone() },
+        ] {
+            assert!(decode_event(&bad.encode_to_vec()).is_err());
+        }
+        // Far more happens than the history keeps; whoever joins now still hears who is away.
+        for _ in 0..MAX_HISTORY {
+            say(3, SeatState::Away);
+            say(3, SeatState::Back);
+        }
+        let hears = |authority: &mut CommunicationAuthority| {
+            let query = CommunicationRequestMsg {
+                origin_session: "s5".into(),
+                lifetime: lifetime_of(bound(5, 1)),
+                bound: bound(5, 1),
+                body: CommunicationRequestBody::Replay { request_id: 3, claimed: claimed(5, 1), claimed_view_epoch: 4 },
+            };
+            let replay = handle(authority, &query, &match_state).replay.unwrap();
+            decode_replay_batch(&replay).unwrap().events
+        };
+        let events = hears(&mut authority);
+        assert_eq!(events.len(), MAX_HISTORY);
+        assert_eq!((events[0].sender_id, events[0].semantic), (2, SeatState::StandIn as u32));
+        authority.ledger.announce_seat(scope.room_id, scope.run_id, 2, SeatState::Back, &match_state).unwrap();
+        assert!(!hears(&mut authority).iter().any(|event| event.sender_id == 2 && event.semantic != SeatState::Back as u32));
+        // A client cannot say it: there is no such request.
+        assert!(authority.ledger.announce_seat(scope.room_id, scope.run_id, 77, SeatState::Back, &match_state).is_err());
     }
 
     #[test]
