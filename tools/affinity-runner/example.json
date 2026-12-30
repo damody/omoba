@@ -1,0 +1,8 @@
+{
+  "max_parallel": 2,
+  "jobs": [
+    {"exe":"cmd.exe","args":["/d","/c","echo first"],"select":"core=0","repeat":2,"timeout_ms":30000},
+    {"exe":"cmd.exe","args":["/d","/c","echo second"],"select":"core=1","cwd":".","timeout_ms":30000},
+    {"exe":"cmd.exe","args":["/d","/c","echo both"],"select":"core=0,1","timeout_ms":30000}
+  ]
+}
