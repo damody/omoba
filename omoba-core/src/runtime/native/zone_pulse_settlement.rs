@@ -79,9 +79,10 @@ fn expand_checked(world:&World,source:Entity,spec:DamageZoneSpec,faction:Faction
             use crate::runtime::ability_runtime::periodic_damage::PeriodicDamageSpec;
             let caster=omb_script_abi::types::EntityHandle {id:source.id(),gen:source.gen().id() as u32};
             let payload=PeriodicDamageSpec::with_interval(PeriodicDamageSpec::payload(spec.amount/spec.interval,caster,spec.kind),spec.interval);
+            let payload = crate::runtime::ability_runtime::payload::Payload::from(payload);
             let buff_id = omb_script_abi::buff_ids::generic_dot_buff_id("ground_damage_zone", caster);
             (None, targets.into_iter().map(|(target,_)|Outcome::AddBuff {target,
-                buff_id:buff_id.clone(),duration:linger,payload:payload.clone().into()}).collect::<Vec<_>>())
+                buff_id:buff_id.clone(),duration:linger,payload:payload.clone()}).collect::<Vec<_>>())
         }
         None => (Some(ZoneDamage {
             targets: targets.into_iter(), source, amounts: (phys, magi, real),

@@ -688,6 +688,8 @@ pub struct TeamVisibilityState {
     pub input_grace: BTreeSet<u64>,
     /// Units grace keeps disclosed this frame though they left the world during the step.
     pub deleted_in_grace: Vec<u64>,
+    // Still held for action execution, without a current grant for its pose.
+    pub(crate) held_without_sight: Vec<u64>,
     #[cfg(test)]
     pub(crate) witness_worker_count: usize,
     #[cfg(test)]
@@ -704,6 +706,7 @@ impl TeamVisibilityState {
             sighted: BTreeSet::new(),
             input_grace: BTreeSet::new(),
             deleted_in_grace: Vec::new(),
+            held_without_sight: Vec::new(),
             #[cfg(test)]
             witness_worker_count: 0,
             #[cfg(test)]
@@ -734,6 +737,7 @@ impl TeamVisibilityState {
         let mut disclosed = vec![false; view.entities.len()];
         let mut absent = Vec::new();
         self.deleted_in_grace.clear();
+        self.held_without_sight.clear();
         let mut at = 0;
         for canonical_id in &self.index.current {
             while view.entities.get(at).is_some_and(|entity| entity.canonical_id < *canonical_id) { at += 1; }
@@ -763,6 +767,7 @@ impl TeamVisibilityState {
         }
         for ((entity, sighted), current) in view.entities.iter().zip(sighted).zip(disclosed) {
             let desired = sighted || (current && grace.contains(&entity.canonical_id));
+            if current && !sighted { self.held_without_sight.push(entity.canonical_id); }
             if desired == current {
                 if !self.index.candidates.is_empty() { self.index.candidates.remove(&entity.canonical_id); }
                 continue;
@@ -1926,11 +1931,19 @@ fn committed_view(world: &World, tick: u64) -> CommittedView {
             let mut entity_overrides:Vec<_>=overrides.get(entity).map(|rule|CommittedVisibilityOverride {
                 team:rule.team,kind:rule.kind,priority:rule.priority,stable_rule_id:rule.stable_rule_id,
             }).into_iter().collect();
-            if alive {
+            let profile = stealth.get(entity).map_or(0, |value| value.stealth_level);
+            let stealth_level = own.map_or(profile, |b| b.visible_stealth_level(entity, profile));
+            if alive && stealth_level == 0 {
                 if let Some(state)=match_state.as_ref() {
-                    entity_overrides.extend(state.brush_reveal_teams(entity).map(|team|CommittedVisibilityOverride {
-                        team:Some(team),kind:VisibilityOverrideKind::RevealBrush,priority:0,stable_rule_id:canonical_id,
-                    }));
+                    for team in state.brush_reveal_teams(entity) {
+                        // ForceHide and ServerOnly still win. RevealBrush marks
+                        // the single fog cell without creating a vision source.
+                        for kind in [VisibilityOverrideKind::ForceShow,VisibilityOverrideKind::RevealBrush] {
+                            entity_overrides.push(CommittedVisibilityOverride {
+                                team:Some(team),kind,priority:0,stable_rule_id:canonical_id,
+                            });
+                        }
+                    }
                 }
             }
             CommittedRow { facts, source, side, changed, owner_changed, entity: CommittedEntityView {
@@ -1939,10 +1952,7 @@ fn committed_view(world: &World, tick: u64) -> CommittedView {
                 position: position.0,
                 scope: scope.kind,
                 owner_team: scope.owner_team,
-                stealth_level: {
-                    let profile = stealth.get(entity).map(|value| value.stealth_level).unwrap_or(0);
-                    own.map_or(profile, |own| own.visible_stealth_level(entity, profile))
-                },
+                stealth_level,
                 overrides: entity_overrides,
                 remember: remembers
                     .get(entity)

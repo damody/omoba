@@ -56,6 +56,24 @@ impl RuntimeOptions {
     }
 }
 
+// 首次連線以已通過加入檢查的兩層 SnapshotId 為準，不跨局接續輸入。
+fn match_instance(start: &omoba_core::game_proto::TeamGameStart) -> anyhow::Result<[u8; 16]> {
+    let id = start.snapshot_id.as_ref().ok_or_else(|| anyhow::anyhow!("missing match snapshot"))?;
+    let inner = start.filtered_snapshot.as_ref().ok_or_else(|| anyhow::anyhow!("missing filtered snapshot"))?;
+    let key: [u8; 16] = id.match_instance_id.as_slice().try_into()?;
+    anyhow::ensure!(key != [0; 16] && inner.snapshot_id.as_ref() == Some(id)
+        && id.team_id == start.team_id && inner.team_id == start.team_id
+        && id.view_epoch == start.view_epoch && inner.view_epoch == start.view_epoch
+        && id.authoritative_tick == inner.authoritative_tick, "invalid match snapshot");
+    Ok(key)
+}
+
+fn same_match(start: &omoba_core::game_proto::TeamGameStart, incoming: Option<&omoba_core::game_proto::SnapshotId>) -> bool {
+    start.snapshot_id.as_ref().zip(incoming).is_some_and(|(bound, id)| {
+        id.team_id == start.team_id && id.match_instance_id == bound.match_instance_id
+    })
+}
+
 /// Plays one match for one player: joins, runs the team replica, serves the renderer, rejoins
 /// after a lost link. Returns when SHUTDOWN is cancelled or the match ends. Needs a tokio
 /// runtime with IO and time; installs no logger and no signal handler.
@@ -65,6 +83,37 @@ pub async fn run(
     shutdown: ShutdownToken,
     shutdown_rx: tokio::sync::watch::Receiver<Option<ShutdownReason>>,
 ) -> anyhow::Result<()> {
+    if config.protocol_version == omoba_core::private_wire::OUTER_PROTOCOL {
+        run_managed(config, options, shutdown, shutdown_rx).await
+    } else {
+        run_inner(config, options, shutdown, shutdown_rx, false, Default::default()).await
+    }
+}
+
+pub async fn run_managed(
+    config: ClientRuntimeConfig, options: RuntimeOptions, shutdown: ShutdownToken,
+    shutdown_rx: tokio::sync::watch::Receiver<Option<ShutdownReason>>,
+) -> anyhow::Result<()> {
+    anyhow::ensure!(config.protocol_version == omoba_core::private_wire::OUTER_PROTOCOL, "private protocol required");
+    run_inner(config, options, shutdown, shutdown_rx, true, Default::default()).await
+}
+
+/// Opt-in only. The control plane supplies a new authorized cut per attempt.
+pub async fn run_with_cuts(
+    config: ClientRuntimeConfig, options: RuntimeOptions, shutdown: ShutdownToken,
+    shutdown_rx: tokio::sync::watch::Receiver<Option<ShutdownReason>>,
+    source: crate::session::CutSource,
+) -> anyhow::Result<()> {
+    anyhow::ensure!(config.protocol_version == omoba_core::private_wire::OUTER_PROTOCOL, "private protocol required");
+    run_inner(config, options, shutdown, shutdown_rx, true, crate::session::Cuts::linked(source)).await
+}
+
+async fn run_inner(
+    config: ClientRuntimeConfig, options: RuntimeOptions, shutdown: ShutdownToken,
+    shutdown_rx: tokio::sync::watch::Receiver<Option<ShutdownReason>>,
+    managed: bool, mut cuts: crate::session::Cuts,
+) -> anyhow::Result<()> {
+    let mut player_trace=omoba_core::kcp::trace_output()?;
     log::info!(
         "client-runtime starting player_id={} team_id={} server={} presentation={} protocol={} test_mode={}",
         config.player_id,
@@ -97,15 +146,19 @@ pub async fn run(
         });
     }
     // The first join has no time limit of its own: a host that never answers must not outlive a stop.
+    let mut wire_seat=omoba_core::kcp::Seat::new(config.player_id,config.server_addr);
     let mut join_stop = shutdown_rx.clone();
     let mut session = tokio::select! {
-        joined = SelectiveSession::connect(&config, &options.replica.scripts) => joined?,
+        joined = SelectiveSession::connect_series(&mut wire_seat,&config, &options.replica.scripts, &mut cuts) => joined?,
         _ = join_stop.wait_for(Option::is_some) => {
             log::info!("client-runtime stopping: asked to while joining");
             return Ok(());
         }
     };
+    let instance = match_instance(&session.start)?;
     let mut ctx = RuntimeContext {
+        wire_seat, cuts, recovery: None,
+        tick_domain: None, last_session: 0, managed,
         config, replica: options.replica, recorder, presentation: None, evidence: None, presentation_sequence: 1,
         resume_token: Vec::new(), shutdown, shutdown_rx, rejoins: 0, divergence: DivergenceGuard::new(session.start.tick_rate_hz),
     };
@@ -113,12 +166,15 @@ pub async fn run(
     loop {
         match run_session(&mut ctx, session).await? {
             SessionEnd::Stopped => break,
-            SessionEnd::LinkLost => match reconnect(&mut ctx).await? {
+            SessionEnd::LinkLost => match reconnect(&mut ctx, instance).await? {
                 Some(next) => session = next,
                 None => break,
             },
         }
     }
+    // A failed trace drain must not publish a normal presentation seal.
+    player_trace.finish()?;
+    if let Some(mut recorder) = ctx.evidence.take() { recorder.finish()?; }
     Ok(())
 }
 
@@ -154,6 +210,12 @@ async fn stop_on_repeated_divergence(
 /// State that outlives one server session: the renderer link, evidence, the
 /// presentation sequence, the rejoin secret and the process shutdown token.
 struct RuntimeContext {
+    cuts: crate::session::Cuts,
+    recovery: Option<crate::rejoin::RejoinBackoff>,
+    wire_seat:omoba_core::kcp::Seat,
+    tick_domain: Option<[u8; 16]>,
+    last_session: u64,
+    managed: bool,
     config: ClientRuntimeConfig,
     replica: ReplicaEnvironment,
     recorder: Option<Arc<EnvelopeRecorder>>,
@@ -178,11 +240,11 @@ enum SessionEnd {
 
 /// RECONNECTING with backoff until a rejoin succeeds, the player stops the
 /// runtime, or the reconnect window closes. `None` means stop.
-async fn reconnect(ctx: &mut RuntimeContext) -> anyhow::Result<Option<SelectiveSession>> {
+async fn reconnect(ctx: &mut RuntimeContext, instance: [u8; 16]) -> anyhow::Result<Option<SelectiveSession>> {
     use crate::rejoin::{reconnecting_reason, RejoinBackoff, RejoinStep, ATTEMPT_TIMEOUT};
     use omoba_core::game_proto::runtime_session_state::State;
     let stop_requested = |rx: &tokio::sync::watch::Receiver<Option<ShutdownReason>>| rx.borrow().is_some();
-    let mut backoff = RejoinBackoff::new(std::time::Instant::now());
+    let backoff = ctx.recovery.get_or_insert_with(|| RejoinBackoff::new(std::time::Instant::now()));
     loop {
         let (attempt, after) = match backoff.next(std::time::Instant::now()) {
             RejoinStep::Retry { attempt, after } => (attempt, after),
@@ -214,21 +276,31 @@ async fn reconnect(ctx: &mut RuntimeContext) -> anyhow::Result<Option<SelectiveS
             presentation.publish_critical(session_state_envelope(ctx.presentation_sequence, State::Reconnecting, &reconnecting_reason(attempt))).await?;
         }
         let joined = tokio::select! {
-            joined = tokio::time::timeout(ATTEMPT_TIMEOUT, SelectiveSession::connect_resuming(&ctx.config, &ctx.replica.scripts, ctx.resume_token.clone())) => Some(joined),
+            joined = tokio::time::timeout(ATTEMPT_TIMEOUT, ctx.cuts.attempt(&mut ctx.wire_seat,&ctx.config, &ctx.replica.scripts, ctx.resume_token.clone())) => Some(joined),
             _ = ctx.shutdown_rx.changed() => None,
         };
+        if joined.is_some() && ctx.cuts.control_failed() {
+            if let Some(evidence) = ctx.evidence.as_ref() {
+                evidence.record_network_event("rejoin-control-closed", 0, 0, "SERVER_DISCONNECTED")?;
+            }
+            if let Some(presentation) = ctx.presentation.as_mut() {
+                ctx.presentation_sequence = ctx.presentation_sequence.saturating_add(1);
+                presentation.publish_critical(session_state_envelope(
+                    ctx.presentation_sequence, State::ServerDisconnected, "rejoin_control_closed",
+                )).await?;
+            }
+            anyhow::bail!("CUT_CONTROL_MISMATCH");
+        }
         match joined {
             None => return Ok(None),
             Some(Ok(Ok(session))) => {
-                ctx.rejoins = ctx.rejoins.saturating_add(1);
-                log::warn!("client-runtime rejoined player_id={} team_id={} attempt={} server_tick={} replica_tick={} rejoins={}",
-                    ctx.config.player_id, session.start.team_id, attempt, session.start.server_tick, session.start.replica_start_tick, ctx.rejoins);
-                if let Some(evidence) = &ctx.evidence { evidence.record_network_event("rejoined", session.start.next_team_sequence, session.start.replica_start_tick, "READY")?; }
-                if let Some(presentation) = ctx.presentation.as_mut() {
-                    ctx.presentation_sequence = ctx.presentation_sequence.saturating_add(1);
-                    presentation.publish_critical(session_state_envelope(ctx.presentation_sequence, State::Ready, "rejoined")).await?;
-                }
+                anyhow::ensure!(match_instance(&session.start)? == instance, "rejoin match changed");
+                ctx.rejoins = ctx.rejoins.checked_add(1).ok_or_else(|| anyhow::anyhow!("session counter exhausted"))?;
+                log::info!("client-runtime rejoin connected, awaiting replica attempt={attempt}");
                 return Ok(Some(session));
+            }
+            Some(Ok(Err(error))) if error.to_string().contains("TICK_RATE_MISMATCH") => {
+                anyhow::bail!("TICK_RATE_MISMATCH");
             }
             Some(Ok(Err(error))) => log::warn!("client-runtime rejoin attempt {attempt} failed: {error}"),
             Some(Err(_)) => log::warn!("client-runtime rejoin attempt {attempt} timed out after {} ms", ATTEMPT_TIMEOUT.as_millis()),
@@ -247,6 +319,24 @@ async fn run_session(ctx: &mut RuntimeContext, mut session: SelectiveSession) ->
     *resume_token = session.start.resume_token.clone();
     let mut session_end = SessionEnd::Stopped;
     let mut replica = ReplicaHost::bootstrap_with(&session.start, environment)?;
+    if ctx.managed {
+        let decisions = session.client.take_private_start().ok_or_else(|| anyhow::anyhow!("missing private start"))?;
+        let domain: [u8; 16] = session.start.snapshot_id.as_ref()
+            .and_then(|id| id.match_instance_id.as_slice().try_into().ok())
+            .ok_or_else(|| anyhow::anyhow!("missing match identity"))?;
+        anyhow::ensure!(domain != [0; 16] && ctx.tick_domain.is_none_or(|id| id == domain),
+            "unverified match identity");
+        let generation = decisions.session();
+        anyhow::ensure!(generation > ctx.last_session, "stale private session");
+        replica.install_rejoin(&session.start, generation, Arc::new(crate::replica_host::Received(decisions)))?;
+        if session.client.restored_link20(domain, generation).is_err() {
+            session.client.retire_link20();
+            return Ok(SessionEnd::LinkLost);
+        }
+        session.restored_generation = Some(generation);
+        ctx.last_session = generation;
+        ctx.tick_domain = Some(domain);
+    }
     let (checkpoint_queue, checkpoint_writer) =
         spawn_checkpoint_writer(session.client.replica_checkpoint_reporter());
     let mut checkpoint_failure = checkpoint_writer.subscribe_failure();
@@ -268,6 +358,18 @@ async fn run_session(ctx: &mut RuntimeContext, mut session: SelectiveSession) ->
             .to_vec(),
         })
         .await?;
+    let mut awaiting_cut = session.cover.is_some();
+    if !awaiting_cut { ctx.recovery = None; }
+    if ctx.rejoins != 0 && !awaiting_cut {
+        use omoba_core::game_proto::runtime_session_state::State;
+        if let Some(evidence) = evidence_slot.as_ref() {
+            evidence.record_network_event("rejoined", session.start.next_team_sequence, session.start.replica_start_tick, "READY")?;
+        }
+        if let Some(presentation) = hub.as_mut() {
+            *sequence_slot = sequence_slot.saturating_add(1);
+            presentation.publish_critical(session_state_envelope(*sequence_slot, State::Ready, "rejoined")).await?;
+        }
+    }
     // Evidence and the renderer link belong to the process, not to one session.
     if evidence_slot.is_none() { *evidence_slot = EvidenceRecorder::create(config, replica.global_seed())?; }
     let evidence: &Option<EvidenceRecorder> = evidence_slot;
@@ -339,6 +441,8 @@ async fn run_session(ctx: &mut RuntimeContext, mut session: SelectiveSession) ->
     );
     log::info!("{}", replica_steps.enable_line());
     maybe_send_communication_hello(&mut presentation, &session.client, config.player_id, config.team_id, replica.view_epoch(), session.start.server_tick).await;
+    // RuntimeReady holds map metadata and must precede ResetView. It is
+    // distinct from State::Ready, which requires a successful adoption.
     presentation.publish_latest(ready_envelope_for_start(presentation_sequence,&config,&session.start)?);
     presentation_sequence = presentation_sequence.saturating_add(1);
     presentation
@@ -351,7 +455,7 @@ async fn run_session(ctx: &mut RuntimeContext, mut session: SelectiveSession) ->
         ))
         .await?;
     log::info!(
-        "client-runtime ready player_id={} team_id={} replica_tick={} presentation={}",
+        "client-runtime bootstrap player_id={} team_id={} replica_tick={} presentation={}",
         config.player_id,
         replica.team_id(),
         session.start.replica_start_tick,
@@ -365,6 +469,37 @@ async fn run_session(ctx: &mut RuntimeContext, mut session: SelectiveSession) ->
     let mut catch_up = crate::link_liveness::CatchUpWatch::new(session.start.tick_rate_hz);
     let mut server_left = false;
     loop {
+        if session.client.link20_lost() && !presentation.match_over() && shutdown_rx.borrow().is_none() {
+            pending_frames.clear();
+            session.inbound.close();
+            // EOF may follow a terminal notice in the same receive batch.
+            // Discard the retired generation's simulation and adoption events.
+            session_end = SessionEnd::LinkLost;
+            while let Ok(event) = session.inbound.try_recv() {
+                if let LockstepInbound::MatchTerminated { reason_class, .. } = event {
+                    presentation_sequence = presentation_sequence.saturating_add(1);
+                    presentation.publish_critical(session_state_envelope(presentation_sequence,
+                        omoba_core::game_proto::runtime_session_state::State::Terminated,
+                        &format!("match_terminated:{reason_class}"))).await?;
+                    shutdown.cancel(ShutdownReason::MatchTerminated(reason_class));
+                    session_end = SessionEnd::Stopped;
+                    break;
+                }
+            }
+            break;
+        }
+        if awaiting_cut && session.cover.is_none() && shutdown_rx.borrow().is_none() {
+            awaiting_cut = false;
+            ctx.recovery = None;
+            if ctx.rejoins != 0 {
+                presentation_sequence = presentation_sequence.saturating_add(1);
+                use omoba_core::game_proto::runtime_session_state::State;
+                presentation.publish_critical(session_state_envelope(presentation_sequence, State::Ready, "rejoined")).await?;
+                if let Some(e) = evidence {
+                    e.record_network_event("rejoined", replica.expected_team_sequence(), replica.next_replica_tick(), "READY")?;
+                }
+            }
+        }
         tokio::select! {
             biased;
             _ = liveness_interval.tick() => {
@@ -415,6 +550,7 @@ async fn run_session(ctx: &mut RuntimeContext, mut session: SelectiveSession) ->
                         presentation_sequence = presentation_sequence.saturating_add(1);
                         presentation.publish_critical(session_state_envelope(presentation_sequence, State::Stalled, "link_stalled")).await?;
                     }
+                    Some(LinkTransition::Recovered { .. }) if awaiting_cut => continue,
                     Some(LinkTransition::Recovered { stalled_for }) => {
                         log::warn!("authority link recovered after {} ms at replica_tick={}", stalled_for.as_millis(), progress);
                         if let Some(evidence) = &evidence { evidence.record_network_event("link-recovered", replica.expected_team_sequence(), progress, "READY")?; }
@@ -454,6 +590,7 @@ async fn run_session(ctx: &mut RuntimeContext, mut session: SelectiveSession) ->
                 }
             },
             changed = checkpoint_failure.changed() => {
+                if session.client.link20_lost() { if presentation.match_over() { break; } continue; }
                 if changed.is_err() {
                     shutdown.cancel(ShutdownReason::UnsafeSession("checkpoint writer status closed".into()));
                 } else if let Some(error) = checkpoint_failure.borrow().clone() {
@@ -522,7 +659,17 @@ async fn run_session(ctx: &mut RuntimeContext, mut session: SelectiveSession) ->
                 Some(LockstepInbound::CommunicationReplay { msg }) => {
                     dispatch_communication(&mut presentation, &session.client, &mut presentation_sequence, &LockstepInbound::CommunicationReplay { msg }).await?;
                 }
+                Some(LockstepInbound::AdoptLink) => {
+                    let complete = pending_frames.is_empty() && !awaiting_authoritative_rebase
+                        && replay_requested_from.is_none();
+                    if shutdown.while_running(|| {
+                        session.accept_cut(replica.view_epoch(), replica.next_replica_tick(),
+                            replica.expected_team_sequence(), complete);
+                        Ok(())
+                    }).is_err() { session.client.retire_link20(); }
+                }
                 Some(LockstepInbound::TeamTickFrame { msg, encoded, .. }) => {
+    omoba_core::kcp::stamp21("received",config.player_id,msg.team_id,msg.view_epoch.as_ref().map_or(0,|v|v.value),msg.server_tick,msg.replica_tick,msg.team_sequence);
                     maybe_send_communication_hello(&mut presentation, &session.client, config.player_id, config.team_id, replica.view_epoch(), msg.server_tick).await;
                     latest_server_tick = latest_server_tick.max(msg.server_tick);
                     replica_lag.observe_received(msg.replica_tick);
@@ -564,6 +711,7 @@ async fn run_session(ctx: &mut RuntimeContext, mut session: SelectiveSession) ->
                         continue;
                     }
                     if let Some(evidence) = &evidence { evidence.record_wire_frame(&encoded)?; }
+                    omoba_core::kcp::stamp21("captured",config.player_id,msg.team_id,msg.view_epoch.as_ref().map_or(0,|v|v.value),msg.server_tick,msg.replica_tick,msg.team_sequence);
                     if awaiting_authoritative_rebase {
                         if let Some(evidence) = &evidence {
                             evidence.record_network_event(
@@ -611,13 +759,27 @@ async fn run_session(ctx: &mut RuntimeContext, mut session: SelectiveSession) ->
                     ).await?;
                 }
                 Some(LockstepInbound::TeamViewRebaseChunk { msg, .. }) => {
-                    if !replica.receive_rebase_chunk(&msg) {
+                    if !same_match(&session.start, msg.snapshot_id.as_ref()) || !replica.receive_rebase_chunk(&msg) {
                         log::warn!("rejected unverified rebase chunk");
                     }
                 }
-                Some(LockstepInbound::TeamViewRebaseManifest { msg, .. }) => {
-                    match replica.receive_rebase_manifest(&msg) {
-                        Ok(()) => {
+                Some(event @ (LockstepInbound::TeamViewRebaseManifest { .. } | LockstepInbound::PrivateTeamViewRebaseManifest { .. })) => {
+                    let (msg, private) = match event {
+                        LockstepInbound::TeamViewRebaseManifest { msg, .. } => (msg, None),
+                        LockstepInbound::PrivateTeamViewRebaseManifest { msg, private, .. } => (msg, Some(private)),
+                        _ => unreachable!(),
+                    };
+                    anyhow::ensure!(same_match(&session.start, msg.snapshot_id.as_ref()), "rebase match changed");
+                    match replica.receive_rebase_packet(&msg, private) {
+                        Ok(crate::replica_host::RebaseResult::AckOnly) => {
+                            let epoch = msg.view_epoch.as_ref().map_or(0, |v| v.value);
+                            if let Err(error) = session.client.acknowledge_team_rebase(
+                                msg.team_id, msg.resume_team_sequence, epoch,
+                            ).await {
+                                shutdown.cancel(ShutdownReason::UnsafeSession(error.to_string()));
+                            }
+                        }
+                        Ok(crate::replica_host::RebaseResult::Installed) => {
                             if let Some(evidence) = &evidence { evidence.record_network_event("rebase-applied", msg.resume_team_sequence, msg.authoritative_tick, "VERIFIED")?; }
                             divergence.rebased(replica.next_replica_tick());
                             pending_frames.clear();
@@ -672,7 +834,12 @@ async fn run_session(ctx: &mut RuntimeContext, mut session: SelectiveSession) ->
                     }
                 }
                 Some(LockstepInbound::SecureTargetInputResult { msg, .. }) => {
-                    if let Some(evidence) = &evidence { evidence.record_network_event("secure-input-result", 0, replica.next_replica_tick(), if msg.accepted { "SERVER_ACCEPTED" } else { "SERVER_INVALID_TARGET" })?; }
+                    if msg.rejection_class == "INPUT_UNCONFIRMED"
+                        && !pending_unconfirmed(&pending_input_requests, msg.request_id, msg.accepted)
+                    {
+                        continue;
+                    }
+                    if let Some(evidence) = &evidence { evidence.record_network_event("secure-input-result", 0, replica.next_replica_tick(), if msg.accepted { "SERVER_ACCEPTED" } else { (if msg.rejection_class=="INPUT_UNCONFIRMED" {"SERVER_INPUT_UNCONFIRMED"} else {"SERVER_INVALID_TARGET"}) })?; }
                     presentation_sequence = presentation_sequence.saturating_add(1);
                     let renderer_request = secure_result_request_id(&mut pending_input_requests, msg.request_id, msg.accepted);
                     presentation.publish_critical(critical_result(
@@ -680,7 +847,7 @@ async fn run_session(ctx: &mut RuntimeContext, mut session: SelectiveSession) ->
                         renderer_request,
                         u32::try_from(msg.request_id).unwrap_or(0),
                         msg.accepted,
-                        if msg.accepted { "SERVER_ACCEPTED" } else { "SERVER_INVALID_TARGET" },
+                        if msg.accepted { "SERVER_ACCEPTED" } else { (if msg.rejection_class=="INPUT_UNCONFIRMED" {"SERVER_INPUT_UNCONFIRMED"} else {"SERVER_INVALID_TARGET"}) },
                         replica.next_replica_tick(),
                     )).await?;
                 }
@@ -707,6 +874,9 @@ async fn run_session(ctx: &mut RuntimeContext, mut session: SelectiveSession) ->
                 }
             },
         }
+    }
+    if session.client.linked20() && !awaiting_cut {
+        ctx.cuts.remember(replica.view_epoch(), replica.next_replica_tick(), replica.expected_team_sequence());
     }
     drop(checkpoint_queue);
     if let Err(error) = checkpoint_writer.finish().await {
@@ -788,8 +958,15 @@ async fn publish_rebased_presentation(
         replica.owner_ward_protocol(),
         replica.verified_owner_ward_bytes(),
     );
-    let snapshot = presentation.snapshot_envelope(*sequence, authoritative_tick,
+    let mut snapshot = presentation.snapshot_envelope(*sequence, authoritative_tick,
         replica.view_epoch(), source, rtt_us);
+    replica.project_corrections(&mut snapshot);
+    // snapshot_envelope projected retained effects before ResetView reaches
+    // publish_critical. Never replay those one-shots on either baseline channel.
+    if let Some(omoba_core::game_proto::renderer_ipc_envelope::Payload::Snapshot(base)) = &mut snapshot.payload {
+        base.effects.clear();
+        base.audio_cues.clear();
+    }
     presentation.publish_critical(reset).await?;
     if let Some(batch) = communication {
         presentation.publish_critical(batch).await?;
@@ -857,6 +1034,8 @@ async fn handle_renderer_input(
     latest_server_tick: &mut u64,
     renderer_input: RendererInput,
 ) -> anyhow::Result<()> {
+    // The renderer IPC does not supply a platform event timestamp.
+    let command_stamp: Option<omoba_core::game_proto::CommandStamp> = None;
     let request_id = renderer_input.request_id;
     if matches!(renderer_input.intent, Some(omoba_core::game_proto::renderer_input::Intent::Communication(_))) {
         match presentation.prepare_renderer_communication(&renderer_input, replica) {
@@ -1027,6 +1206,7 @@ async fn handle_renderer_input(
                 session
                     .client
                     .submit_secure_target(&omoba_core::game_proto::SecureTargetInput {
+                        command_stamp,
                         request_id: u64::from(input_id),
                         player_id: config.player_id,
                         input_tick: u64::from(target_tick),
@@ -1038,14 +1218,19 @@ async fn handle_renderer_input(
                     .await
                     .map(|_| (0, 0))
             } else {
-                let retry = (is_shop && config.test_mode).then(|| input.clone());
+                let retry = (is_shop && config.test_mode)
+                    .then(|| (input.clone(), command_stamp.clone()));
                 let result = session
                     .client
-                    .submit_input(target_tick, input, input_id)
+                    .submit_stamped_input(target_tick, input, input_id, command_stamp)
                     .await;
-                if let Some(original) = retry.filter(|_| result.is_ok()
+                if let Some((original, stamp)) = retry.filter(|_| result.is_ok()
                     && std::env::var("OMOBA_SHOP_TRANSACTION_SMOKE").as_deref() == Ok("1")) {
-                    for _ in 0..5 { session.client.submit_input(target_tick, original.clone(), input_id).await?; }
+                    for _ in 0..5 {
+                        session.client.submit_stamped_input(
+                            target_tick, original.clone(), input_id, stamp.clone(),
+                        ).await?;
+                    }
                     log::info!("shop smoke exact retries player={} input_id={} count=5", config.player_id, input_id);
                 }
                 result
@@ -1165,6 +1350,7 @@ async fn catch_up_available_frames(
 ) -> anyhow::Result<()> {
     let entered = std::time::Instant::now();
     while !*awaiting_authoritative_rebase {
+        if session.client.link20_lost() { return Ok(()); }
         if pending_frames
             .get(&replica.expected_team_sequence())
             .is_none()
@@ -1186,7 +1372,18 @@ async fn catch_up_available_frames(
                     dispatch_communication(presentation, &session.client, presentation_sequence, &LockstepInbound::CommunicationReplay { msg }).await?;
                     continue;
                 }
+                Ok(LockstepInbound::AdoptLink) => {
+                    let complete = pending_frames.is_empty() && !*awaiting_authoritative_rebase
+                        && replay_requested_from.is_none();
+                    if shutdown.while_running(|| {
+                        session.accept_cut(replica.view_epoch(), replica.next_replica_tick(),
+                            replica.expected_team_sequence(), complete);
+                        Ok(())
+                    }).is_err() { session.client.retire_link20(); }
+                    return Ok(());
+                }
                 Ok(LockstepInbound::TeamTickFrame { msg, encoded, .. }) => {
+                    omoba_core::kcp::stamp21("received",config.player_id,msg.team_id,msg.view_epoch.as_ref().map_or(0,|v|v.value),msg.server_tick,msg.replica_tick,msg.team_sequence);
                     maybe_send_communication_hello(presentation, &session.client, config.player_id, config.team_id, replica.view_epoch(), msg.server_tick).await;
                     *latest_server_tick = (*latest_server_tick).max(msg.server_tick);
                     replica_lag.observe_received(msg.replica_tick);
@@ -1243,6 +1440,7 @@ async fn catch_up_available_frames(
                     if let Some(evidence) = evidence {
                         evidence.record_wire_frame(&encoded)?;
                     }
+                    omoba_core::kcp::stamp21("captured",config.player_id,msg.team_id,msg.view_epoch.as_ref().map_or(0,|v|v.value),msg.server_tick,msg.replica_tick,msg.team_sequence);
                     if *awaiting_authoritative_rebase {
                         if let Some(evidence) = evidence {
                             evidence.record_network_event(
@@ -1263,14 +1461,28 @@ async fn catch_up_available_frames(
                     continue;
                 }
                 Ok(LockstepInbound::TeamViewRebaseChunk { msg, .. }) => {
-                    if !replica.receive_rebase_chunk(&msg) {
+                    if !same_match(&session.start, msg.snapshot_id.as_ref()) || !replica.receive_rebase_chunk(&msg) {
                         log::warn!("rejected unverified rebase chunk");
                     }
                     return Ok(());
                 }
-                Ok(LockstepInbound::TeamViewRebaseManifest { msg, .. }) => {
-                    match replica.receive_rebase_manifest(&msg) {
-                        Ok(()) => {
+                Ok(event @ (LockstepInbound::TeamViewRebaseManifest { .. } | LockstepInbound::PrivateTeamViewRebaseManifest { .. })) => {
+                    let (msg, private) = match event {
+                        LockstepInbound::TeamViewRebaseManifest { msg, .. } => (msg, None),
+                        LockstepInbound::PrivateTeamViewRebaseManifest { msg, private, .. } => (msg, Some(private)),
+                        _ => unreachable!(),
+                    };
+                    anyhow::ensure!(same_match(&session.start, msg.snapshot_id.as_ref()), "rebase match changed");
+                    match replica.receive_rebase_packet(&msg, private) {
+                        Ok(crate::replica_host::RebaseResult::AckOnly) => {
+                            let epoch = msg.view_epoch.as_ref().map_or(0, |v| v.value);
+                            if let Err(error) = session.client.acknowledge_team_rebase(
+                                msg.team_id, msg.resume_team_sequence, epoch,
+                            ).await {
+                                shutdown.cancel(ShutdownReason::UnsafeSession(error.to_string()));
+                            }
+                        }
+                        Ok(crate::replica_host::RebaseResult::Installed) => {
                             if let Some(evidence) = evidence {
                                 evidence.record_network_event(
                                     "rebase-applied",
@@ -1365,6 +1577,11 @@ async fn catch_up_available_frames(
                     continue;
                 }
                 Ok(LockstepInbound::SecureTargetInputResult { msg, .. }) => {
+                    if msg.rejection_class == "INPUT_UNCONFIRMED"
+                        && !pending_unconfirmed(pending_input_requests, msg.request_id, msg.accepted)
+                    {
+                        continue;
+                    }
                     if let Some(evidence) = evidence {
                         evidence.record_network_event(
                             "secure-input-result",
@@ -1373,7 +1590,7 @@ async fn catch_up_available_frames(
                             if msg.accepted {
                                 "SERVER_ACCEPTED"
                             } else {
-                                "SERVER_INVALID_TARGET"
+                                (if msg.rejection_class=="INPUT_UNCONFIRMED" {"SERVER_INPUT_UNCONFIRMED"} else {"SERVER_INVALID_TARGET"})
                             },
                         )?;
                     }
@@ -1388,7 +1605,7 @@ async fn catch_up_available_frames(
                             if msg.accepted {
                                 "SERVER_ACCEPTED"
                             } else {
-                                "SERVER_INVALID_TARGET"
+                                (if msg.rejection_class=="INPUT_UNCONFIRMED" {"SERVER_INPUT_UNCONFIRMED"} else {"SERVER_INVALID_TARGET"})
                             },
                             replica.next_replica_tick(),
                         ))
@@ -1407,6 +1624,7 @@ async fn catch_up_available_frames(
                 Err(_) => break,
             }
         }
+        if session.client.link20_lost() { return Ok(()); }
         let Some((ready_msg, ready_encoded)) =
             pending_frames.remove(&replica.expected_team_sequence())
         else {
@@ -1457,6 +1675,11 @@ async fn catch_up_available_frames(
                     "UNSAFE_FRAME",
                 )?;
             }
+            if session.client.linked20() {
+                session.client.retire_link20();
+                stop_on_repeated_divergence(divergence, ready_tick, presentation, presentation_sequence, shutdown).await?;
+                return Ok(());
+            }
             log::warn!("ordered team frame rejected at sequence {ready_sequence}; requesting authoritative filtered rebase: {error}");
             if let Some(evidence) = evidence {
                 evidence.record_network_event(
@@ -1506,6 +1729,7 @@ async fn catch_up_available_frames(
             .is_some_and(|(&sequence, _)| sequence > expected)
         && *replay_requested_from != Some(expected)
     {
+        if session.client.linked20() { session.client.retire_link20(); return Ok(()); }
         log::warn!("team frame gap; requesting replay from sequence {expected}");
         if let Some(evidence) = evidence {
             evidence.record_network_event(
@@ -1594,12 +1818,42 @@ async fn apply_ready_frame(
         }
     }
     let step_started = std::time::Instant::now();
-    let applied = replica.apply_encoded_frame_profiled(&encoded, revision)?;
+    if session.client.link20_lost() { return Ok(()); }
+    omoba_core::kcp::stamp21("begin",config.player_id,msg.team_id,msg.view_epoch.as_ref().map_or(0,|v|v.value),msg.server_tick,msg.replica_tick,msg.team_sequence);
+    // The transport queue supplies this decoded frame with its original evidence bytes.
+    let applied = replica.apply_decoded_frame_profiled(&msg, &encoded, revision)?;
     let step_ns = step_started.elapsed().as_nanos();
     let Some(report) = applied else {
         let _ = replica.take_stage_profile();
         return Ok(());
     };
+    static SAMPLE_APPLY: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if *SAMPLE_APPLY.get_or_init(|| std::env::var_os("OM_FE_SAMPLE_APPLY").as_deref() == Some(std::ffi::OsStr::new("1"))) {
+        struct ApplyHash<'a>(&'a [u8]);
+        impl std::fmt::Display for ApplyHash<'_> {
+            fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+                let mut encoded = [0; 64];
+                let len = self.0.len() * 2;
+                let bytes = encoded.get_mut(..len).ok_or(std::fmt::Error)?;
+                hex::encode_to_slice(self.0, bytes).map_err(|_| std::fmt::Error)?;
+                f.write_str(std::str::from_utf8(bytes).map_err(|_| std::fmt::Error)?)
+            }
+        }
+        let generation = session.restored_generation;
+        omoba_core::kcp::stamp21_detail(
+            "apply", config.player_id, msg.team_id, msg.view_epoch.as_ref().map_or(0, |v| v.value),
+            msg.server_tick, report.replica_tick, report.team_sequence,
+            Some(format_args!(
+                "generation={generation:?} revision={} pre={} post={} encoded={}",
+                report.authority_revision, ApplyHash(&report.pre_repair_hash),
+                ApplyHash(&report.post_repair_hash), ApplyHash(&report.encoded_frame_hash),
+            )),
+        );
+    } else {
+        omoba_core::kcp::stamp21("apply",config.player_id,msg.team_id,msg.view_epoch.as_ref().map_or(0,|v|v.value),msg.server_tick,msg.replica_tick,msg.team_sequence);
+    }
+    session.client.applied30(report.replica_tick);
+    replica.observe_corrections(&msg, &report);
     // Stage formatting stays after the outer clock stops, and outside OM_PERF.
     if let Some(profile) = replica.take_stage_profile() {
         if let Ok(sample) = omoba_core::comp::replica_stage::ReplicaStageSample::from_durations(
@@ -1624,7 +1878,7 @@ async fn apply_ready_frame(
         if report.replica_tick % 120 == 0 {
             evidence.record_component_digests(
                 report.replica_tick,
-                &replica.disclosed_component_digests(),
+                replica.capture_digests(),
             )?;
         }
         evidence.record_network_event(
@@ -1711,7 +1965,7 @@ async fn apply_ready_frame(
             };
             session
                 .client
-                .submit_secure_target(&omoba_core::game_proto::SecureTargetInput {
+                .submit_secure_target(&omoba_core::game_proto::SecureTargetInput { command_stamp: None,
                     request_id: 0xE000_0000 + u64::from(config.team_id),
                     player_id: config.player_id,
                     input_tick: msg
@@ -1739,21 +1993,24 @@ async fn apply_ready_frame(
             evidence.record_marker("screenshot", report.replica_tick)?;
         }
     }
-    let checkpoint = omoba_core::game_proto::ClientReplicaCheckpointReport {
-        team_id: config.team_id,
-        frame_sequence: report.team_sequence,
-        replica_tick: report.replica_tick,
-        authority_revision: Some(omoba_core::game_proto::AuthorityRevision {
-            value: report.authority_revision,
-        }),
-        view_epoch: Some(omoba_core::game_proto::ViewEpoch {
-            value: replica.view_epoch(),
-        }),
-        pre_repair_hash: report.pre_repair_hash.to_vec(),
-        post_repair_hash: report.post_repair_hash.to_vec(),
-        encoded_frame_hash: report.encoded_frame_hash.to_vec(),
-    };
-    checkpoint_queue.enqueue(checkpoint).await?;
+    if !(session.client.linked20() && omoba_core::lockstep_timing::kcp_operation_only_reports()) {
+        let checkpoint = omoba_core::game_proto::ClientReplicaCheckpointReport {
+            team_id: config.team_id,
+            frame_sequence: report.team_sequence,
+            replica_tick: report.replica_tick,
+            authority_revision: Some(omoba_core::game_proto::AuthorityRevision {
+                value: report.authority_revision,
+            }),
+            view_epoch: Some(omoba_core::game_proto::ViewEpoch {
+                value: replica.view_epoch(),
+            }),
+            pre_repair_hash: report.pre_repair_hash.to_vec(),
+            post_repair_hash: report.post_repair_hash.to_vec(),
+            encoded_frame_hash: report.encoded_frame_hash.to_vec(),
+        };
+        checkpoint_queue.enqueue(checkpoint).await?;
+        omoba_core::kcp::stamp21("checkpoint",config.player_id,msg.team_id,msg.view_epoch.as_ref().map_or(0,|v|v.value),msg.server_tick,msg.replica_tick,msg.team_sequence);
+    }
     if let Some(expected) = msg
         .post_step
         .as_ref()
@@ -1770,7 +2027,8 @@ async fn apply_ready_frame(
                     value: replica.view_epoch(),
                 }),
             };
-            let _ = session.client.report_team_hash_mismatch(&mismatch).await;
+            if session.client.linked20() { session.client.retire_link20(); }
+            else { let _ = session.client.report_team_hash_mismatch(&mismatch).await; }
             stop_on_repeated_divergence(divergence, report.replica_tick, presentation, presentation_sequence, shutdown).await?;
         }
     }
@@ -1813,7 +2071,9 @@ async fn apply_ready_frame(
             }
         }
         if let Some(evidence) = evidence {
+            omoba_core::kcp::stamp21("snapshot",config.player_id,msg.team_id,msg.view_epoch.as_ref().map_or(0,|v|v.value),msg.server_tick,msg.replica_tick,msg.team_sequence);
             evidence.record_filtered_world(&snapshot)?;
+            omoba_core::kcp::stamp21("stored",config.player_id,msg.team_id,msg.view_epoch.as_ref().map_or(0,|v|v.value),msg.server_tick,msg.replica_tick,msg.team_sequence);
         }
         let directives = std::mem::take(&mut snapshot.memory_directives);
         if presentation_trace_enabled() {
@@ -1889,13 +2149,14 @@ async fn apply_ready_frame(
                 replica.owner_ward_protocol(),
                 replica.verified_owner_ward_bytes(),
             );
-            let envelope = presentation.snapshot_envelope(
+            let mut envelope = presentation.snapshot_envelope(
                 *presentation_sequence,
                 msg.server_tick,
                 replica.view_epoch(),
                 snapshot,
                 session.client.latest_rtt_us().unwrap_or(0),
             );
+            replica.project_corrections(&mut envelope);
             if let Some(evidence) = evidence {
                 evidence.record_presentation(&envelope)?;
             }
@@ -1924,6 +2185,7 @@ async fn apply_ready_frame(
             ))
             .await?;
     }
+    omoba_core::kcp::stamp21("finish",config.player_id,msg.team_id,msg.view_epoch.as_ref().map_or(0,|v|v.value),msg.server_tick,msg.replica_tick,msg.team_sequence);
     Ok(())
 }
 
@@ -2080,6 +2342,12 @@ fn critical_result(
             },
         )),
     }
+}
+
+// Never use an unmapped input ID as a renderer request ID for this result.
+// Both receive paths own the map exclusively until secure_result_request_id removes it.
+fn pending_unconfirmed(pending: &BTreeMap<u32, u64>, id: u64, accepted: bool) -> bool {
+    !accepted && u32::try_from(id).is_ok_and(|key| key != 0 && pending.contains_key(&key))
 }
 
 fn secure_result_request_id(

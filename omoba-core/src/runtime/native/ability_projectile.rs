@@ -762,6 +762,104 @@ pub fn emit_launch(world: &World, projectile: Entity) {
 /// per hit (damage, slow, control), then the projectile's own Death.
 pub fn settle_step(world: &mut World, projectile: Entity, from: Vec2, to: Vec2, arrival: bool, terminal: bool,
     removed: &[Entity]) -> Vec<Outcome> {
+
+    let mut writes = HitWrites::default();
+    let children = settle_recording(world, projectile, from, to, arrival, terminal, removed, &mut writes);
+    writes.flush(world);
+    children
+}
+
+const HIT_WINDOW: usize = 32;
+type Contacts = Vec<(u64, Entity)>;
+
+/// Only the private, per-flight hit set can wait. Damage, credit, impact facts
+/// and child insertion stay in the processor's original order. No other step
+/// may read a flight whose previous contacts have not yet been committed.
+#[derive(Default)]
+pub(super) struct HitWrites {
+    // Steps arrive in flight order. Split on an inversion instead of sorting.
+    rows: [Option<(Entity, Contacts)>; HIT_WINDOW],
+    len: usize,
+    scan: FlightScan,
+}
+
+// Only consecutive flight steps share geometry. Keep join order for equal sort keys.
+#[derive(Default)]
+struct FlightScan {
+    faction: Option<Faction>,
+    ready: bool,
+    bodies: Vec<(Entity, Vec2, Fixed64)>,
+    contacts: Contacts,
+}
+
+impl FlightScan {
+    fn recycle(&mut self, mut contacts: Contacts) {
+        if contacts.capacity() > self.contacts.capacity() {
+            contacts.clear();
+            self.contacts = contacts;
+        }
+    }
+}
+
+impl HitWrites {
+    pub(super) fn before(&mut self, world: &World, outcome: &Outcome) {
+        // Even raw damage breaks the scan run, independently of the history barrier.
+        if !matches!(outcome, Outcome::AbilityProjectileStep { .. }) {
+            self.scan.faction = None;
+            self.scan.ready = false;
+        }
+        if self.len == 0 { return; }
+        let last = self.rows[self.len - 1].as_ref().unwrap().0;
+        match outcome {
+            Outcome::AbilityProjectileStep { projectile, .. }
+                if self.len < HIT_WINDOW && *projectile > last => {}
+            // This conversion and its damage handler never inspect flight history.
+            Outcome::RawDamage { origin: Some(_), .. } => {}
+            _ => self.flush(world),
+        }
+    }
+
+    pub(super) fn flush(&mut self, world: &World) {
+        use rayon::prelude::*;
+        if self.len == 0 { return; }
+        let rows = &mut self.rows[..std::mem::take(&mut self.len)];
+        let mut flights = world.write_resource::<AbilityProjectiles>();
+        let pool = (rows.len() > 1).then(|| world.try_fetch::<crate::runtime::OwnedEcsPool>()).flatten();
+        let Some(pool) = pool.filter(|p| p.0.current_num_threads() > 1) else {
+            for slot in rows {
+                let (id, contacts) = slot.take().unwrap();
+                let row = flights.0.get_mut(&id).expect("active linear flight");
+                row.hits.extend(contacts.iter().map(|(_, target)| identity(*target)));
+                self.scan.recycle(contacts);
+            }
+            return;
+        };
+        let first = rows[0].as_ref().unwrap().0;
+        let last = rows.last().unwrap().as_ref().unwrap().0;
+        let mut writes = [const { None }; HIT_WINDOW];
+        let mut count = 0;
+        // range_mut proves disjointness, even when two flights hit the same body.
+        for (id, row) in flights.0.range_mut(first..=last) {
+            if rows[count].as_ref().unwrap().0 == *id {
+                writes[count] = Some((&mut row.hits, rows[count].take().unwrap().1));
+                count += 1;
+                if count == rows.len() { break; }
+            }
+        }
+        assert_eq!(count, rows.len(), "flight removed across a history barrier");
+        pool.0.install(|| {
+            writes[..count].par_iter_mut().for_each(|slot| {
+                let (history, contacts) = slot.take().unwrap();
+                history.extend(contacts.into_iter().map(|(_, target)| identity(target)));
+            });
+        });
+    }
+}
+
+
+pub(super) fn settle_recording(world: &mut World, projectile: Entity, from: Vec2, to: Vec2,
+    arrival: bool, terminal: bool, removed: &[Entity], writes: &mut HitWrites) -> Vec<Outcome> {
+
     let Some(flights) = world.try_fetch::<AbilityProjectiles>() else { return Vec::new() };
     let Some(state) = flights.0.get(&projectile) else {
         return Vec::new();
@@ -782,22 +880,40 @@ pub fn settle_step(world: &mut World, projectile: Entity, from: Vec2, to: Vec2, 
             let radius = state.hit_radius();
             let _scan = crate::runtime::span_probe::tally("flight.scan");
             let factions = world.read_storage::<Faction>();
-            let contact = |target: Entity, pos: &Pos| {
-                if target == state.owner || state.hits.contains(&identity(target)) { return None; }
-                let reach = radius + radii.get(target).map_or(Fixed64::ZERO, |r| r.0.max(Fixed64::ZERO));
-                omoba_sim::terrain::swept_circle_contact_q32(pos.0, from, to, reach).map(|time| (time, target))
+            let scan = &mut writes.scan;
+            let mut rows = std::mem::take(&mut scan.contacts);
+            let extra = |target| radii.get(target).map_or(Fixed64::ZERO, |r| r.0.max(Fixed64::ZERO));
+            let mut contact = |target: Entity, pos: Vec2, body_radius: Fixed64| {
+                if target == state.owner { return; }
+                let reach = radius + body_radius;
+                // Most candidates miss. Avoid a tree lookup for them.
+                if let Some(time) = omoba_sim::terrain::swept_circle_contact_q32(pos, from, to, reach) {
+                    if !state.hits.contains(&identity(target)) { rows.push((time, target)); }
+                }
             };
-            let mut rows: Vec<_> = if let Some(target) = state.only {
-                // The designated body may be friendly. Preserve all three join requirements.
-                positions.get(target)
-                    .filter(|_| entities.is_alive(target) && factions.get(target).is_some())
-                    .and_then(|pos| contact(target, pos)).into_iter().collect()
+            if let Some(target) = state.only {
+                if let Some(pos) = positions.get(target)
+                    .filter(|_| entities.is_alive(target) && factions.get(target).is_some()) {
+                    contact(target, pos.0, extra(target));
+                }
             } else {
-                (&entities, &positions, &factions).join()
-                    .filter(|(_, _, other)| state.faction.is_hostile_to(other))
-                    .filter_map(|(target, pos, _)| contact(target, pos))
-                    .collect()
-            };
+                let repeated = scan.faction.as_ref().is_some_and(|f|
+                    f.team_id == state.faction.team_id && f.faction_id == state.faction.faction_id);
+                if repeated && scan.ready {
+                    for &(target, pos, r) in &scan.bodies { contact(target, pos, r); }
+                } else {
+                    // Single shots never allocate a snapshot. Materialize on the second pass.
+                    scan.bodies.clear();
+                    for (target, pos, other) in (&entities, &positions, &factions).join() {
+                        if !state.faction.is_hostile_to(other) { continue; }
+                        let r = extra(target);
+                        if repeated { scan.bodies.push((target, pos.0, r)); }
+                        contact(target, pos.0, r);
+                    }
+                    scan.ready = repeated;
+                    scan.faction = Some(state.faction.clone());
+                }
+            }
             drop((entities, positions, radii, factions));
             drop(_scan);
             rows.retain(|(_, target)| if state.only.is_some() { reachable_body(world, *target, removed) }
@@ -807,7 +923,11 @@ pub fn settle_step(world: &mut World, projectile: Entity, from: Vec2, to: Vec2, 
             let order = super::scripting::parallel_world_adapter::world_unit_order;
             rows.sort_by_cached_key(|(contact, target)| (*contact, order(world, state.faction.team_id, *target)));
             rows.truncate(remaining);
-            hits = rows;
+            if rows.is_empty() {
+                scan.contacts = rows;
+            } else {
+                hits = rows;
+            }
         }
         _ => {}
     }
@@ -918,6 +1038,16 @@ pub fn settle_step(world: &mut World, projectile: Entity, from: Vec2, to: Vec2, 
         _ => to,
     };
     let done = terminal || spent || homing_resolved;
+
+    if !done && !hits.is_empty() && state.bounce.is_none()
+        && matches!(state.spec.motion, Motion::Linear { .. }) {
+        // Move the already ordered contacts. The next step for this exact
+        // generation must pass the processor's read barrier first.
+        writes.rows[writes.len] = Some((projectile, hits));
+        writes.len += 1;
+        return outcomes;
+    }
+
     drop(flights);
     let retired = {
         let mut rows = world.write_resource::<AbilityProjectiles>();
@@ -931,6 +1061,9 @@ pub fn settle_step(world: &mut World, projectile: Entity, from: Vec2, to: Vec2, 
         }
     };
     if let Some(state) = retired {
+        // Retirement can write Pos before the queued Death reaches before().
+        writes.scan.faction = None;
+        writes.scan.ready = false;
         if let Some(template) = &state.on_end {
             // Once, captures + where the flight ended. A round after the last hit's on_hit, whose
             // state writes settle with its round (E661: on_end read a hit's mark as unset and sent
@@ -949,6 +1082,8 @@ pub fn settle_step(world: &mut World, projectile: Entity, from: Vec2, to: Vec2, 
                 target: None, effect_id: 0, active: false });
         outcomes.push(Outcome::Death { pos: end_pos, ent: projectile });
     }
+    // Deferred history owns its vector and returned above. These contacts are settled.
+    writes.scan.recycle(hits);
     outcomes
 }
 

@@ -232,6 +232,12 @@ pub struct Respawns { pub fresh: Vec<specs::Entity>, pub armed: Vec<specs::Entit
 pub fn note_respawn(world: &mut specs::World, life: specs::Entity) {
     use specs::WorldExt;
     if world.try_fetch::<Respawns>().is_none() { world.insert(Respawns::default()); }
+    crate::runtime::decision_issue::invalidating(world,life);
+    // A respawn can keep the Specs ID and generation. Invalidate both ends immediately.
+    if let Some(mut inbox) = world.try_fetch_mut::<super::scripting::tick_mana::TickManaInbox>() {
+        inbox.invalidate_life(life);
+    }
+    crate::runtime::tick_checkpoint::note_respawn(world, life);
     world.write_resource::<Respawns>().fresh.push(life);
 }
 

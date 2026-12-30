@@ -5,6 +5,10 @@
 //! without adding another library boundary.
 
 #[cfg(not(target_arch = "wasm32"))]
+pub mod tick_checkpoint;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod decision_issue;
+#[cfg(not(target_arch = "wasm32"))]
 pub mod summoner_runtime;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod combat_controls;
@@ -24,6 +28,8 @@ pub mod authority_recovery;
 pub mod filtered_specs;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod native;
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) mod lane_rules;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod observer_validation;
 // Headless observer (E545): projector, team replica and comparison in one process.
@@ -81,6 +87,8 @@ pub mod ward_transport;
 pub(crate) mod behind;
 pub mod expected_view;
 pub mod span_probe;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod team_link;
 pub mod team_projector;
 #[cfg(all(test, not(target_arch = "wasm32")))]
 mod team_replica_contract_tests;

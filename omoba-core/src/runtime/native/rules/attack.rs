@@ -122,10 +122,14 @@ impl AttackEvents {
 
 fn tick(world: &World) -> u64 { world.try_fetch::<Tick>().map_or(0, |tick| tick.0) }
 
+fn attack_events(world: &mut World) -> specs::shred::FetchMut<'_, AttackEvents> {
+    if world.try_fetch::<AttackEvents>().is_none() { world.insert(AttackEvents::default()); }
+    world.write_resource::<AttackEvents>()
+}
+
 fn emit(world: &mut World, event: AttackEvent) {
     let now = tick(world);
-    if world.try_fetch::<AttackEvents>().is_none() { world.insert(AttackEvents::default()); }
-    world.write_resource::<AttackEvents>().push(now, event);
+    attack_events(world).push(now, event);
 }
 
 fn records(world: &mut World) -> specs::shred::FetchMut<'_, AttackRecords> {
@@ -337,13 +341,15 @@ pub fn instant(world: &mut World, attacker: Entity, target: Entity, critical: Op
             cannot_miss: false, is_orb: false });
         seq
     };
-    emit(world, AttackEvent::Windup { attacker, seq, target: Some(target), critical: critical.is_some() });
-    emit(world, AttackEvent::Launch { attacker, seq, target, critical: critical.is_some(), missed });
+    // No callback between these pushes. Keep the entire attack in source order.
+    let mut events = attack_events(world);
+    events.push(now, AttackEvent::Windup { attacker, seq, target: Some(target), critical: critical.is_some() });
+    events.push(now, AttackEvent::Launch { attacker, seq, target, critical: critical.is_some(), missed });
     let event = if missed || evaded {
         AttackEvent::Miss { attacker, target, projectile: None,
             reason: if missed { MissReason::SourceMissed } else { MissReason::Evaded } }
     } else { AttackEvent::Hit { attacker, target, projectile: None } };
-    emit(world, event);
+    events.push(now, event);
 }
 
 /// 腳本的立即攻擊（v3 `attack`，perform_attack）：發出與判定，觸發 on_attack_launch／on_attack_hit／

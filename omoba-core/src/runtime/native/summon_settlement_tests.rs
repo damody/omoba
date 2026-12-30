@@ -90,6 +90,11 @@ fn an_item_use_commits_its_summon_before_the_effects_on_it_and_a_refused_use_rel
     let faction = world.read_storage::<Faction>().get(hero).unwrap().clone();
     let transaction = |world: &World| {
         let entity = world.entities().create();
+        // Match the script adapter: the handle belongs to a live placement.
+        let stats = omoba_template_ids::summon_by_name("dummy")
+            .and_then(omoba_template_ids::active_summon_stats).unwrap();
+        world.read_resource::<super::super::summon_navigation::PlacementReservations>()
+            .0.lock().unwrap().insert(entity, (faction.team_id, at, stats.collision_radius));
         (entity, Outcome::ScriptItemTransaction { owner: hero, owner_pid: pid, slot: 0, item_id: item.clone(), target: None, target_point: None,
             refund: crate::comp::ItemRefund::default(),
             outcomes: vec![Outcome::SpawnSummoned { entity, pos: at, unit_id: "dummy".into(), owner: hero, faction: faction.clone(),

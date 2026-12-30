@@ -218,8 +218,17 @@ impl<'a> System<'a> for Sys {
                 },
                 |_guard, (entity, _hero, property, pos, move_target, facing)| {
                     let position_before = pos.0;
+                    let claim = tr.directional_steps.as_ref().filter(|p|p.tick==tr.tick.0)
+                        .and_then(|p| {
+                            let &(issued,pid,input,_,Some(waypoint))=p.w16_moves.get(&entity)? else {return None};
+                            (issued.checked_add(1)==Some(tr.tick.0) && waypoint==move_target.0
+                                && !p.directions.contains_key(&entity)).then_some((issued,pid,input))
+                        });
                     // Root / stun 狀態：完全凍結（不轉向、不位移、不消耗 MoveTarget）
                     if tr.buff_store.is_rooted(entity) {
+                        if let Some((issued,pid,input))=claim {
+                            eprintln!("W14M|rooted|{}|{pid}|{input}|{issued}",tr.tick.0);
+                        }
                         return (None, None, (entity.id(), pos.0.x.to_f32_for_render(),
                             pos.0.y.to_f32_for_render(), angle_to_rad_f32(facing.0)));
                     }
@@ -240,6 +249,7 @@ impl<'a> System<'a> for Sys {
                     let step: Fixed64 = effective_msd * dt;
 
                     let mut arrived_entity: Option<specs::Entity> = None;
+                    let mut attempted_positive_step = false;
 
                     // 距離 > 0.5 — 固定 64 from_raw(512) = 0.5
                     if distance > Fixed64::from_raw(512) {
@@ -276,6 +286,7 @@ impl<'a> System<'a> for Sys {
                             } else {
                                 advance_measured(pos.0, target, diff, distance, step, radius, regions)
                             };
+                            attempted_positive_step = step > Fixed64::from_raw(0);
                             pos.0 = new_pos;
                             if reached {
                                 arrived_entity = Some(entity);
@@ -284,6 +295,29 @@ impl<'a> System<'a> for Sys {
                         // 角度太大 → 只轉向、不位移（本 tick 不動）
                     } else {
                         arrived_entity = Some(entity);
+                    }
+
+                    if let Some((issued,pid,input))=claim {
+                        let outcome=if pos.0!=position_before {"first_write"}
+                            else if attempted_positive_step {"step_no_displacement"}
+                            else if arrived_entity.is_some() {"already_at_target"}
+                            else {"no_step"};
+                        let (mut qpc,mut hz)=(0_i64,0_i64);
+                        #[cfg(windows)]
+                        if outcome=="first_write" {
+                            #[link(name="Kernel32")]
+                            unsafe extern "system" {
+                                fn QueryPerformanceCounter(value:*mut i64)->i32;
+                                fn QueryPerformanceFrequency(value:*mut i64)->i32;
+                            }
+                            // Both Win32 functions write a LARGE_INTEGER.
+                            if unsafe {QueryPerformanceCounter(&mut qpc)==0
+                                || QueryPerformanceFrequency(&mut hz)==0} {
+                                qpc=0;hz=0;
+                            }
+                        }
+                        eprintln!("W14M|{outcome}|{}|{pid}|{input}|{issued}|{}:{}|{qpc}|{hz}",
+                            tr.tick.0,entity.id(),entity.gen().id());
                     }
 
                     // 廣播值使用後步位置+後旋轉面向。

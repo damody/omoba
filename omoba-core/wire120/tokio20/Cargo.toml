@@ -1,0 +1,18 @@
+[package]
+name = "tokio_kcp"
+version = "0.9.8"
+edition = "2018"
+publish = false
+license-file = "LICENSE"
+[lib]
+path = "../tokio20.rs"
+[dependencies]
+byte_string="1"
+bytes="1.1"
+futures-util="0.3"
+kcp = { path = "../kcp20", version = "=0.5.3" }
+log="0.4"
+rand="0.8"
+spin="0.9"
+tokio={version="1.37",features=["net","sync","rt","macros","time","io-util"]}
+[workspace]

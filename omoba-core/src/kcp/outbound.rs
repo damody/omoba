@@ -12,7 +12,21 @@ use tokio::sync::{mpsc, oneshot};
 /// How long a closing client waits for the queued frames to go out.
 const CLOSE_WITHIN: Duration = Duration::from_secs(1);
 
+use crate::wire_tags::TAG_PING_REQ;
+const DATAGRAM_BYTES:usize=1300;
+use crate::game_proto::PingRequest;
+use std::time::Instant;
+#[path="uplink.rs"] mod uplink;
+pub use uplink::Activity;
+fn frame(bytes:&mut Vec<u8>, tag:u8, msg:&impl prost::Message){
+    let payload=msg.encode_to_vec();
+    bytes.push(tag);
+    bytes.extend((payload.len() as u32).to_be_bytes());
+    bytes.extend(payload);
+}
+
 enum Item {
+    Heard, Ping, Pace(bool),
     Frame(Vec<u8>),
     Close(oneshot::Sender<()>),
 }
@@ -21,6 +35,13 @@ enum Item {
 pub struct Outbound(mpsc::UnboundedSender<Item>);
 
 impl Outbound {
+    pub fn start20(writer:impl AsyncWrite+Unpin+Send+'static,epoch:Instant,activity:Activity)->(Self,tokio::task::JoinHandle<()>){
+        let (tx,rx)=mpsc::unbounded_channel();
+        (Self(tx),tokio::spawn(uplink::send(writer,rx,epoch,activity)))
+    }
+    pub fn heard(&self){let _=self.put(Item::Heard);}
+    pub fn play(&self)->Result<()>{self.put(Item::Pace(true))}
+    pub fn probe(&self)->Result<()>{self.put(Item::Ping)}
     /// The task ends when a write fails or the last `Outbound` is gone.
     pub fn start(mut writer: impl AsyncWrite + Unpin + Send + 'static) -> (Self, tokio::task::JoinHandle<()>) {
         let (tx, mut rx) = mpsc::unbounded_channel();
@@ -28,6 +49,7 @@ impl Outbound {
             while let Some(item) = rx.recv().await {
                 let (bytes, closed) = match item {
                     Item::Frame(bytes) => (bytes, None),
+                    Item::Heard|Item::Ping|Item::Pace(_)=>continue,
                     Item::Close(closed) => ([&[TAG_SESSION_CLOSE][..], &0_u32.to_be_bytes()].concat(), Some(closed)),
                 };
                 let written = async {
@@ -46,6 +68,13 @@ impl Outbound {
             }
         });
         (Self(tx), task)
+    }
+
+    pub(super) fn adopt(&self, ack: [u8; 60]) -> Result<()> {
+        let mut bytes = Vec::with_capacity(65);
+        bytes.extend_from_slice(&[crate::wire_tags::TAG_TEAM_LINK_STATE, 0, 0, 0, 60]);
+        bytes.extend_from_slice(&ack);
+        self.put(Item::Frame(bytes))
     }
 
     pub async fn frame(&self, tag: u8, payload: &[u8]) -> Result<()> {

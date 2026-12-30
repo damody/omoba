@@ -55,7 +55,11 @@ impl std::str::FromStr for JoinTicket {
 
 impl ClientRuntimeConfig {
     pub fn from_env_args() -> Result<Self, ClientRuntimeError> {
-        let mut config = Self::parse(std::env::args().skip(1))?;
+        Self::from_process_args(std::env::args().skip(1))
+    }
+
+    pub fn from_process_args(args: impl IntoIterator<Item = String>) -> Result<Self, ClientRuntimeError> {
+        let mut config = Self::parse(args)?;
         if let Some(ticket) = std::env::var(JOIN_TICKET_ENV).ok().filter(|text| !text.is_empty()) {
             config.join_ticket = ticket.parse()?;
         }
@@ -68,7 +72,7 @@ impl ClientRuntimeConfig {
         let mut player_name = None;
         let mut server_addr = None;
         let mut presentation_bind = None;
-        let mut presentation_hz = 60;
+        let mut presentation_hz = 120;
         let mut evidence_dir = None;
         let mut test_mode = false;
         let mut protocol_version = omoba_core::transport::SELECTIVE_LOCKSTEP_PROTOCOL_VERSION;
@@ -166,9 +170,9 @@ impl ClientRuntimeConfig {
                 "--player-id must be non-zero".into(),
             ));
         }
-        if !matches!(presentation_hz, 30 | 60 | 120) {
+        if presentation_hz != 120 {
             return Err(ClientRuntimeError::Config(
-                "--presentation-hz must be 30, 60, or 120".into(),
+                "rate30 requires --presentation-hz 120".into(),
             ));
         }
         if protocol_version != omoba_core::transport::SELECTIVE_LOCKSTEP_PROTOCOL_VERSION {

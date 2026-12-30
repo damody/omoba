@@ -167,17 +167,29 @@ pub enum SkillTarget {
 #[derive(Default)]
 pub struct ScriptEventQueue {
     events: Vec<ScriptEvent>,
+    direct_input: std::collections::BTreeMap<usize, (u32, u32, u64)>,
 }
 
 impl ScriptEventQueue {
     pub(crate) fn discard_channels_of(&mut self,caster:Entity,registry:&crate::runtime::ability_runtime::AbilityRegistry) {
+        self.direct_input.clear(); // Removing rows changes queue offsets.
         self.events.retain(|event|!matches!(event,ScriptEvent::SkillCast {caster:source,skill_id,..}
             if *source==caster&&registry.get(skill_id).is_some_and(|def|def.cast_type==crate::ability_meta::CastType::Channeled)));
     }
     pub fn push(&mut self, ev: ScriptEvent) {
         self.events.push(ev);
     }
+    pub(crate) fn push_direct_input(&mut self, ev: ScriptEvent, input: Option<(u32, u32, u64)>) {
+        if let Some(input) = input {
+            self.direct_input.insert(self.events.len(), input);
+        }
+        self.push(ev);
+    }
+    pub(crate) fn drain_direct_input(&mut self) -> (Vec<ScriptEvent>, std::collections::BTreeMap<usize, (u32, u32, u64)>) {
+        (std::mem::take(&mut self.events), std::mem::take(&mut self.direct_input))
+    }
     pub fn drain(&mut self) -> Vec<ScriptEvent> {
+        self.direct_input.clear();
         std::mem::take(&mut self.events)
     }
     pub fn len(&self) -> usize {

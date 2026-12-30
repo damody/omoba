@@ -305,7 +305,7 @@ mod tests {
     fn submit(world: &mut World, driver: &mut crate::runtime::SimulationDriver, player_id: u32, input_id: u32,
         action: crate::game_proto::player_input::Action) {
         use prost::Message;
-        let bytes = crate::game_proto::InputSubmit {
+        let bytes = crate::game_proto::InputSubmit { command_stamp: None,
             player_id, target_tick: 0, input_id,
             input: Some(crate::game_proto::PlayerInput { action: Some(action) }),
         }.encode_to_vec();

@@ -6,6 +6,7 @@
 pub mod ability_builder;
 pub mod metadata;
 pub mod module;
+pub mod tick_mana;
 
 // What the Rust generated from v3 documents (docs/character_pipeline/tools/v3_rust.lua) calls:
 // `use ability_kit::*;` brings Cx, Ranked, StatusDef and the script-abi / abi_stable types.

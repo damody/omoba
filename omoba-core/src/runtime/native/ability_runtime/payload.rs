@@ -3,8 +3,15 @@
 use serde_json::Value;
 use std::sync::{Arc, OnceLock};
 
-#[derive(Clone, Default)]
-pub struct Payload(Arc<Row>);
+#[derive(Default)]
+pub struct Payload(Arc<Row>, Option<(u32, u32, u64, usize)>);
+
+impl Clone for Payload {
+    fn clone(&self) -> Self {
+        // Clones are other outcomes, not the original direct effect.
+        Self(Arc::clone(&self.0), None)
+    }
+}
 
 #[derive(Default)]
 struct Row {
@@ -21,6 +28,16 @@ pub enum Icon { None, Buff(u16), /// Its time or its unit's other rows matter, t
     Depends }
 
 impl Payload {
+    pub(crate) fn has_direct_input(&self) -> bool { self.1.is_some() }
+
+    pub(crate) fn attach_direct_input(&mut self, input: (u32, u32, u64, usize)) {
+        self.1 = Some(input);
+    }
+
+    pub(crate) fn take_direct_input(&mut self) -> Option<(u32, u32, u64, usize)> {
+        self.1.take()
+    }
+
     /// The index keys, made once by `make`.
     pub(super) fn keys(&self, make: impl FnOnce(&Value) -> Vec<String>) -> &[String] {
         self.0.keys.get_or_init(|| make(&self.0.value).into_boxed_slice())
@@ -39,7 +56,7 @@ impl Payload {
 }
 
 impl From<Value> for Payload {
-    fn from(value: Value) -> Self { Self(Arc::new(Row { value, keys: OnceLock::new(), icon: OnceLock::new() })) }
+    fn from(value: Value) -> Self { Self(Arc::new(Row { value, keys: OnceLock::new(), icon: OnceLock::new() }), None) }
 }
 
 impl std::ops::Deref for Payload {

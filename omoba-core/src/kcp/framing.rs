@@ -81,6 +81,8 @@ pub async fn write_framed_msg<W: AsyncWriteExt + Unpin, M: prost::Message>(
 /// snapshots, have no ceiling here.
 pub fn communication_decompressed_limit(base_tag: u8) -> Option<usize> {
     match base_tag & !COMPRESSION_FLAG {
+        crate::wire_tags::TAG_TEAM_LINK_STATE => Some(8 * 1024 * 1024),
+        crate::wire_tags::TAG_TEAM_LINK => Some(64 * 1024),
         TAG_COMMUNICATION_HELLO
         | TAG_COMMUNICATION_HELLO_RESULT
         | TAG_COMMUNICATION_REPLAY_QUERY
@@ -95,6 +97,11 @@ pub fn communication_decompressed_limit(base_tag: u8) -> Option<usize> {
 /// Checked wire size. Communication tags are rejected before the payload
 /// buffer is allocated. Legacy tags keep their existing unbounded length.
 pub fn communication_wire_bytes(tag_raw: u8, len: u32) -> std::io::Result<usize> {
+    use crate::wire_tags::{TAG_TEAM_EXACT, EXACT_HEADER_MIN, EXACT_MAX};
+    if tag_raw & !COMPRESSION_FLAG == TAG_TEAM_EXACT
+        && (tag_raw != TAG_TEAM_EXACT || len as usize <= EXACT_HEADER_MIN || len as usize > EXACT_MAX) {
+        return Err(std::io::ErrorKind::InvalidData.into());
+    }
     let len_usize = len as usize;
     if communication_decompressed_limit(tag_raw).is_some_and(|limit| len_usize > limit) {
         return Err(std::io::Error::new(
@@ -112,6 +119,10 @@ pub fn communication_wire_bytes(tag_raw: u8, len: u32) -> std::io::Result<usize>
 /// `decompress_size_prepended` allocates. A prefix shorter than 4 bytes is
 /// truncated. Snapshot tags are not given a new global cap.
 pub fn decode_framed_payload(tag_raw: u8, buf: &[u8]) -> std::io::Result<(u8, Vec<u8>)> {
+    if tag_raw & !COMPRESSION_FLAG == crate::wire_tags::TAG_TEAM_EXACT {
+        let len = u32::try_from(buf.len()).map_err(|_| std::io::ErrorKind::InvalidData)?;
+        communication_wire_bytes(tag_raw, len)?;
+    }
     if tag_raw & COMPRESSION_FLAG != 0 {
         let base = tag_raw & !COMPRESSION_FLAG;
         if buf.len() < 4 {
@@ -166,6 +177,10 @@ pub async fn read_framed<R: AsyncReadExt + Unpin>(
         Err(e) => return Err(e),
     };
     let len = reader.read_u32().await?;
+    if matches!(tag_raw & !COMPRESSION_FLAG, 0x3b | 0x3c)
+        && (tag_raw & COMPRESSION_FLAG != 0 || (!matches!(len, 8 | 12) && !(tag_raw==0x3b && len==20))) {
+        return Err(std::io::Error::new(std::io::ErrorKind::InvalidData,"invalid private capability frame"));
+    }
     let wire_bytes = communication_wire_bytes(tag_raw, len)?;
     let mut buf = vec![0u8; len as usize];
     reader.read_exact(&mut buf).await?;

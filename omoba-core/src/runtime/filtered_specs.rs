@@ -507,6 +507,38 @@ impl SpecsDisclosedWorldStepper {
         self.synchronize_specs_membership(disclosed)
     }
 
+    /// Keep the existing pool, registry and complete old world until installation.
+    pub fn rebootstrap_pending(
+        &mut self, start: &TeamGameStart, disclosed: &DisclosedReplicaWorld,
+        revision: u64, next_tick: u64, fence: &mut crate::runtime::tick_checkpoint::Fence,
+        install: impl FnOnce(&mut FilteredReplicaWorld, &crate::runtime::tick_checkpoint::Fence) -> Result<crate::runtime::tick_checkpoint::Fence, ReplicaRuntimeError>,
+    ) -> Result<(), ReplicaRuntimeError> {
+        use crate::runtime::tick_checkpoint::PendingRollback;
+        let pool = std::sync::Arc::clone(self.dispatcher.thread_pool());
+        let mut staged = FilteredReplicaWorldBuilder::new(self.filtered.component_allowlist.clone(),
+            self.filtered.resource_allowlist.clone()).empty_with_pool(start, &pool);
+        install_disclosed_content(&mut staged.world, &self.script_registry);
+        let rollback = PendingRollback::begin(&mut self.filtered.world, revision, next_tick)
+            .map_err(|_| ReplicaRuntimeError::UnverifiedRebase)?;
+        let mut old = std::mem::replace(&mut self.filtered, staged);
+        let dying = std::mem::take(&mut self.dying);
+        let original = (self.global_seed, self.replica_tick, self.last_script_phase_ns);
+        self.global_seed = start.global_seed;
+        self.replica_tick = start.replica_start_tick;
+        self.last_script_phase_ns = 0;
+        match self.synchronize_specs_membership(disclosed).and_then(|_| install(&mut self.filtered, fence)) {
+            Ok(next) => { *fence = next; Ok(()) }
+            Err(error) => {
+                let restored = rollback.map(|cut| cut.abort(&mut old.world, fence)).transpose();
+                self.filtered = old;
+                self.dying = dying;
+                (self.global_seed, self.replica_tick, self.last_script_phase_ns) = original;
+                restored.map_err(|_| ReplicaRuntimeError::UnverifiedRebase)?;
+                Err(error)
+            }
+        }
+    }
+
     fn synchronize_specs_membership(
         &mut self,
         disclosed: &DisclosedReplicaWorld,
@@ -1355,6 +1387,7 @@ impl SpecsDisclosedWorldStepper {
         // The public night (E453): `game.is_night` reads the same on every peer.
         crate::runtime::native::rules::world::apply_disclosed(&mut self.filtered.world, &hud);
         let gameplay_active = fixed_raw != 0;
+        if !gameplay_active { crate::runtime::tick_checkpoint::inactive(&mut self.filtered.world); }
         self.filtered
             .world
             .write_resource::<crate::runtime::DeltaTime>()
@@ -1614,17 +1647,24 @@ impl SpecsDisclosedWorldStepper {
                         .read_resource::<crate::runtime::DeltaTime>()
                         .0;
                     crate::runtime::scripting::forget_script_visuals(&self.filtered.world);
+                    crate::runtime::tick_checkpoint::private_receive::before_dispatch(&mut self.filtered.world)
+                        .map_err(|_| ReplicaRuntimeError::UnverifiedRebase)?;
                     crate::runtime::run_script_dispatch(
                         &mut self.filtered.world,
                         &self.script_registry,
                         self.global_seed,
                         dt,
                     );
+                    crate::runtime::tick_checkpoint::private_receive::after_dispatch(&mut self.filtered.world)
+                        .map_err(|_| ReplicaRuntimeError::UnverifiedRebase)?;
                 }
                 P::CreepWave => {}
             }
             if matches!(phase, P::PreScriptOutcomes | P::PostScriptOutcomes) {
                 self.filtered.world.maintain();
+            }
+            if phase == P::PostScriptOutcomes {
+                crate::runtime::tick_checkpoint::post_outcomes(&mut self.filtered.world);
             }
             if phase == DeterministicGameplayPhase::ScriptDispatch {
                 self.last_script_phase_ns =
@@ -1969,7 +2009,7 @@ fn superseded_pre_step(settled: &std::collections::BTreeSet<u64>, event: &crate:
 }
 
 /// The match time this step covers, as its public clock fact says.
-fn lane_delta_raw(events: &[crate::game_proto::TeamPublicEvent]) -> Option<i64> {
+pub(crate) fn lane_delta_raw(events: &[crate::game_proto::TeamPublicEvent]) -> Option<i64> {
     events.iter().find_map(|event| {
         let bytes = &event.sanitized_payload;
         (event.event_kind == crate::runtime::FactKind::Hud as u32

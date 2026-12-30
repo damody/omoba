@@ -318,7 +318,7 @@ fn forget_removes_entity_before_same_tick_gameplay() {
             &mut noop,
         )
         .unwrap();
-    let frame = TeamTickFrame {
+    let frame = TeamTickFrame { foretold_wrongly: Default::default(),
         protocol_version: crate::transport::SELECTIVE_LOCKSTEP_PROTOCOL_VERSION,
         frame_schema_version: 1,
         content_schema_version: 1,
@@ -937,7 +937,7 @@ fn duplicate_reorder_missing_and_corrupt_frames_fail_safely() {
 }
 
 fn empty_wire_frame(tick: u64, sequence: u64) -> TeamTickFrame {
-    TeamTickFrame {
+    TeamTickFrame { foretold_wrongly: Default::default(),
         protocol_version: crate::transport::SELECTIVE_LOCKSTEP_PROTOCOL_VERSION,
         frame_schema_version: 1,
         content_schema_version: 1,

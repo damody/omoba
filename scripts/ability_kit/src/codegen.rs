@@ -472,6 +472,19 @@ impl<'a, 'w> Cx<'a, 'w> {
         self.world.set_facing(who, omoba_sim::trig::atan2(d.y, d.x));
         Ok(())
     }
+    /// A09R only. None acknowledges staging, not a successful payment.
+    pub fn stage_forest_debit(&mut self, payer: EntityHandle, limit: Fixed64, ability: &str) -> Res {
+        use omb_script_abi::ext::{ExtArg as A, ExtValue as V};
+        if payer != self.caster || ability != "a09_forest_pulse" || limit < Fixed64::ZERO {
+            return Err("A09R: invalid debit");
+        }
+        if limit == Fixed64::ZERO { return Ok(()); }
+        let args = [A::Unit(payer), A::Num(limit), A::Str(ability.into())];
+        match self.world.ext(33, abi_stable::std_types::RSlice::from_slice(&args)) {
+            ROk(V::None) => Ok(()),
+            _ => Err("A09R: capped debit unavailable"),
+        }
+    }
     /// v3 `spend_mana`: `from` pays `amount` for `ability`, at most the mana it has (its
     /// `on_mana_spent` sees the payment).
     pub fn spend_mana(&mut self, from: EntityHandle, amount: Fixed64, ability: &str) -> Res {
@@ -1006,13 +1019,25 @@ impl<'a, 'w> Cx<'a, 'w> {
 
     pub fn remove_status(&mut self, from: EntityHandle, status: &StatusDef) -> Res {
         if !from.is_valid() { return Ok(()); }
-        let id = self.runtime_id(status);
+        use omoba_core::runtime::native::forced_move::SUFFIX;
+        // Reuse one local name for the base and both auxiliary rows. The
+        // applied map owns a separate key; each ABI borrow ends at the call.
+        let mut id = if status.runtime_id.contains('{') {
+            self.runtime_id(status)
+        } else {
+            let mut name = String::with_capacity(status.runtime_id.len() + SUFFIX.len().max(":slow".len()));
+            name.push_str(status.runtime_id);
+            name
+        };
         self.applied.insert((from.id, from.gen, id.clone()), false);
         if status.state_buffs.contains(&magic_immunity::BUFF) { self.immune_given.remove(&(from.id, from.gen)); }
         self.world.remove_buff(from, RStr::from_str(&id));
         // the slow row of a status with slow_pct (apply_status_slowed) and its forced move (force_move)
-        for row in [format!("{id}:slow"), omoba_core::runtime::native::forced_move::row(&id)] {
-            if self.world.has_buff(from, RStr::from_str(&row)) { self.world.remove_buff(from, RStr::from_str(&row)); }
+        let base_len = id.len();
+        for suffix in [":slow", SUFFIX] {
+            id.truncate(base_len);
+            id.push_str(suffix);
+            if self.world.has_buff(from, RStr::from_str(&id)) { self.world.remove_buff(from, RStr::from_str(&id)); }
         }
         Ok(())
     }

@@ -111,7 +111,18 @@ struct HeroStatsCache {
 const LOCKSTEP_INBOUND_CAPACITY: usize = 8192;
 
 /// KCP客戶端用於與omb遊戲伺服器通訊。
+use crate::runtime::team_link::capability::{Agreed,Offer};
+type LinkGate = Arc<std::sync::OnceLock<std::sync::Mutex<crate::runtime::team_link::adopt::Adoption>>>;
 pub struct KcpClient {
+    link_gate: LinkGate,
+    capability: Option<tokio::sync::oneshot::Receiver<Option<Agreed>>>,
+    offer23: Offer,
+    compact_checkpoints: bool,
+    cap_phase: Arc<std::sync::atomic::AtomicU8>,
+    station: Option<(u32, u32)>,
+    clock30: Option<(std::sync::Arc<w7kcp::budget::Budget>,w7kcp::budget::Lease)>,
+    ready20: Option<tokio::sync::oneshot::Sender<tokio::sync::oneshot::Sender<()>>>,
+    done20: tokio::sync::Mutex<Option<tokio::sync::oneshot::Receiver<()>>>,
     player_name: String,
     outbound: Outbound,
     event_rx: Option<mpsc::Receiver<GameEventData>>,
@@ -121,6 +132,8 @@ pub struct KcpClient {
     lockstep_rx: Option<mpsc::Receiver<LockstepInbound>>,
     /// 第2階段鎖步：由 client 宣告並由 GameStart 驗證；需要標記InputSubmit。
     last_player_id: Option<u32>,
+    join_scope: Arc<std::sync::OnceLock<Option<u32>>>,
+    private_start: Option<crate::runtime::tick_checkpoint::private_receive::Packet>,
     /// 第 2 階段鎖步：為呼叫者快取 master_seed。
     last_master_seed: Option<u64>,
     /// Server-authoritative cadence announced by GameStart.
@@ -152,11 +165,17 @@ impl Drop for KcpClient {
 /// input 與控制訊息依序完整送出，不會交錯寫壞封包。
 #[derive(Clone)]
 pub struct ReplicaCheckpointReporter {
+    compact: bool,
     outbound: Outbound,
 }
 
 impl ReplicaCheckpointReporter {
     pub async fn report(&self, report: &ClientReplicaCheckpointReport) -> Result<()> {
+        if self.compact {
+            if let Some(payload) = super::checkpoint_wire::pack(report) {
+                return self.outbound.frame(TAG_CLIENT_REPLICA_CHECKPOINT_V2, &payload).await;
+            }
+        }
         self.outbound.message(TAG_CLIENT_REPLICA_CHECKPOINT_V2, report).await
     }
 }
@@ -171,6 +190,7 @@ impl ReplicaCheckpointReporter {
 /// 每個事件的廣播可以量化。
 #[derive(Debug, Clone)]
 pub enum LockstepInbound {
+    AdoptLink,
     /// Terminal authority notice: the secure match ended (team-opaque reason).
     MatchTerminated { reason_class: String, last_safe_sequence: u64 },
     ShopReceiptReplay { msg: ShopReceiptReplay },
@@ -183,6 +203,7 @@ pub enum LockstepInbound {
     },
     TeamGameStart {
         msg: TeamGameStart,
+        private: Option<crate::runtime::tick_checkpoint::private_receive::Packet>,
         wire_bytes: usize,
         logical_bytes: usize,
     },
@@ -199,6 +220,12 @@ pub enum LockstepInbound {
     },
     TeamViewRebaseManifest {
         msg: TeamViewRebase,
+        wire_bytes: usize,
+        logical_bytes: usize,
+    },
+    PrivateTeamViewRebaseManifest {
+        msg: TeamViewRebase,
+        private: crate::runtime::tick_checkpoint::private_receive::Packet,
         wire_bytes: usize,
         logical_bytes: usize,
     },
@@ -369,7 +396,11 @@ impl KcpClient {
         Ok(())
     }
     pub async fn shutdown(&self) -> Result<()> {
-        self.outbound.close().await
+        self.outbound.close().await?;
+        if let Some(done)=self.done20.lock().await.take(){
+            tokio::time::timeout(std::time::Duration::from_secs(1),done).await??;
+        }
+        Ok(())
     }
 
     /// 連接到KCP遊戲伺服器。
@@ -388,16 +419,39 @@ impl KcpClient {
         };
         #[cfg(not(windows))]
         let stream = KcpStream::connect(&config, sock_addr).await?;
-        info!("Connected to KCP server at {}", addr);
+        Self::wire(stream,player_name,None,std::time::Instant::now(),None).await
+    }
 
-        let (reader, writer) = tokio::io::split(stream);
-        let (outbound, writer_task) = Outbound::start(writer);
+    pub async fn connect20(peer:std::net::SocketAddr,player_name:String,player:u32,team:u32,seat:&mut super::Seat)->Result<Self>{
+        let (budget,lease)=seat.acquire(player,peer)?;
+        #[cfg(windows)]
+        let udp=udp_socket_no_connreset(&peer)?;
+        #[cfg(not(windows))]
+        let udp=tokio::net::UdpSocket::bind(if peer.is_ipv4(){"0.0.0.0:0"}else{"[::]:0"}).await?;
+        let epoch=std::time::Instant::now();
+        let activity=super::outbound::Activity::new(epoch);
+        let (stream,control)=super::pump20::start(udp,peer,budget.clone(),lease,activity.clone());
+        let mut client=Self::wire(stream,player_name,Some((control,activity)),epoch,Some((player, team))).await?;
+        client.clock30=Some((budget,lease));
+        Ok(client)
+    }
 
-        // 共享單調紀元 — ping 發送者和閱讀者（其中
-        // 根據該單一即時計算 PingResponse 上的 RTT）時間戳
-        // 所以減法是環繞安全的。
-        let epoch = std::time::Instant::now();
-
+    async fn wire<S:tokio::io::AsyncRead+tokio::io::AsyncWrite+Unpin+Send+'static>(
+        stream:S,player_name:String,control:Option<(super::pump20::Control,super::outbound::Activity)>,
+        epoch:std::time::Instant,station:Option<(u32, u32)>)->Result<Self>{
+        let (reader,writer)=tokio::io::split(stream);
+        let mut tasks=Vec::new();
+        let mut ready20=None;
+        let mut done20=None;
+        let (outbound,writer_task)=if let Some((ctrl,activity))=control{
+            tasks.push(ctrl.abort);
+            ready20=Some(ctrl.ready);
+            done20=Some(ctrl.done);
+            Outbound::start20(writer,epoch,activity)
+        }else{Outbound::start(writer)};
+        let offer23=Offer::local();
+        let (answer,capability)=tokio::sync::oneshot::channel();
+        let cap_phase=Arc::new(std::sync::atomic::AtomicU8::new(0));
         // 立即發送訂閱請求
         {
             let sub = SubscribeRequest {
@@ -412,34 +466,48 @@ impl KcpClient {
         let latest_team_server_tick = Arc::new(AtomicU64::new(0));
         let latest_rtt_us = Arc::new(AtomicU64::new(u64::MAX));
         let (loading_tx, loading_roster) = tokio::sync::watch::channel(Vec::new());
-        let reader_task = Self::spawn_reader(
+        let join_scope = Arc::new(std::sync::OnceLock::new());
+        tasks.push(writer_task.abort_handle());
+        let link_gate = LinkGate::default();
+        let reader_task = Self::spawn_reader(link_gate.clone(),
             reader,
             event_tx,
             lockstep_tx.clone(),
             outbound.clone(),
             player_name.clone(),
             epoch,
+            Arc::clone(&join_scope),
             Arc::clone(&latest_team_server_tick),
             Arc::clone(&latest_rtt_us),
-            loading_tx,
+            loading_tx,offer23,answer,cap_phase.clone(),station.is_some(),tasks.clone(),
         );
 
-        // 產生 ping 循環 — 每 1 秒發送一次 TAG_PING_REQ。讀者處理
-        // TAG_PING_RESP 並發出 LockstepInbound::Pong 以及計算出的 RTT。
-        let ping_task = Self::spawn_ping_loop(outbound.clone(), epoch);
-
+        let ping_task=if station.is_some(){
+            let sender=outbound.clone();
+            tokio::spawn(async move{
+                loop{
+                    tokio::time::sleep(std::time::Duration::from_secs(5)).await;
+                    if sender.probe().is_err(){break}
+                }
+            })
+        }else{Self::spawn_ping_loop(outbound.clone(),epoch)};
+        tasks.extend([reader_task.abort_handle(),ping_task.abort_handle()]);
         Ok(Self {
+            link_gate,
+            offer23,compact_checkpoints:false,capability:Some(capability),cap_phase,station,clock30:None,ready20,done20:tokio::sync::Mutex::new(done20),
             player_name,
             outbound,
             event_rx: Some(event_rx),
             lockstep_rx: Some(lockstep_rx),
             last_player_id: None,
+            join_scope,
+            private_start: None,
             last_master_seed: None,
             last_step_fps: None,
             latest_team_server_tick,
             latest_rtt_us,
             loading_roster,
-            tasks: vec![reader_task.abort_handle(), ping_task.abort_handle(), writer_task.abort_handle()],
+            tasks,
             scripts: crate::scripting::loader::ScriptSource::from_env(),
         })
     }
@@ -474,21 +542,26 @@ impl KcpClient {
     }
 
     fn spawn_reader(
-        mut reader: ReadHalf<KcpStream>,
+        link_gate: LinkGate,
+        mut reader: ReadHalf<impl tokio::io::AsyncRead+Unpin+Send+'static>,
         event_tx: mpsc::Sender<GameEventData>,
         lockstep_tx: mpsc::Sender<LockstepInbound>,
         outbound: Outbound,
         player_name_for_resync: String,
         epoch: std::time::Instant,
+        join_scope: Arc<std::sync::OnceLock<Option<u32>>>,
         latest_team_server_tick: Arc<AtomicU64>,
         latest_rtt_us: Arc<AtomicU64>,
         loading_tx: tokio::sync::watch::Sender<Vec<crate::wire_tags::LoadingSeat>>,
+        offer23:Offer,answer:tokio::sync::oneshot::Sender<Option<Agreed>>,phase:Arc<std::sync::atomic::AtomicU8>,paced:bool,shutdown_on_invalid:Vec<tokio::task::AbortHandle>,
     ) -> tokio::task::JoinHandle<()> {
         tokio::spawn(async move {
             // P3：本機快取位於讀取器任務中，因此不需要鎖定。
             // HeroStatic 到達僅更新快取（不發出）；英雄熱門登場
             // 尋找快取+發出合併的舊版hero.stats JSON。
             let mut hero_cache = HeroStatsCache::default();
+            let mut private = crate::runtime::tick_checkpoint::private_receive::Reader::default();
+            let mut answer=Some(answer);
             // P6：每會話序列間隙檢測。直到第一次之前都沒有
             // 遊戲事件到來；之後，每個後續事件的順序
             // 必須等於最後 + 1。
@@ -496,6 +569,9 @@ impl KcpClient {
             // 限制重新同步請求，導致病態的間隙氾濫
             // 不會變成 StateReq 流量的洪流。跟踪最後一個
             // 我們請求重新同步的序列；如果我們已經問過，請跳過。
+            let mut ward_base=Vec::<u8>::new();
+            let mut ward_base_scope = None;
+            let mut ward_delta=false;
             let mut last_resync_req: Option<u64> = None;
             loop {
                 match read_framed(&mut reader).await {
@@ -507,6 +583,66 @@ impl KcpClient {
                             logical_bytes = payload.len(),
                             "omoba_core::kcp::frame_received"
                         );
+                        if paced {outbound.heard()}
+                        if tag==0x3c {
+                            let requested=if link_gate.get().is_some() { offer23 } else { Offer::raw() };
+                            let confirmation = if link_gate.get().is_some() && requested.bytes() == Offer::raw().bytes() {
+                                (payload.as_slice() == b"PD21\x14\x00\x15\x00MA\x02\x01").then_some(None)
+                            } else {
+                                requested.confirm(&payload)
+                            };
+                            let Some(accepted)=confirmation else { phase.store(4,Ordering::Release);break; };
+                            ward_delta=accepted.is_some();
+                            if wire_compressed_bytes!=payload.len()+5 ||
+                               phase.compare_exchange(1,2,Ordering::AcqRel,Ordering::Acquire).is_err() ||
+                               answer.take().is_none_or(|a|a.send(accepted).is_err()){
+                                phase.store(4,Ordering::Release);
+                                break
+                            }
+                            continue
+                        }
+                        use crate::wire_tags::{TAG_TEAM_LINK, TAG_TEAM_LINK_STATE, TAG_TEAM_EXACT};
+                        if matches!(tag, TAG_TEAM_LINK_STATE | TAG_TEAM_LINK | TAG_TEAM_EXACT) {
+                            if !paced || phase.load(Ordering::Acquire) != 3
+                                || (tag == TAG_TEAM_EXACT && wire_compressed_bytes != payload.len()+5)
+                            {
+                                phase.store(4, Ordering::Release);
+                                break;
+                            }
+                            let Some(gate) = link_gate.get() else { phase.store(4, Ordering::Release); break };
+                            if tag == TAG_TEAM_LINK_STATE {
+                                if !gate.lock().is_ok_and(|mut g| g.stage(&payload).is_ok()) { break; }
+                                if lockstep_tx.send(LockstepInbound::AdoptLink).await.is_err() { break; }
+                            } else {
+                                let Some(frames) = gate.lock().ok().and_then(|mut g| {
+                                    if tag == TAG_TEAM_EXACT {
+                                        g.exact_wire(tag, &payload).ok().map(|one| vec![one])
+                                    } else {
+                                        g.delta(&payload).ok()
+                                    }
+                                }) else { break };
+                                for (index,msg) in frames.into_iter().enumerate() {
+                                    latest_team_server_tick.fetch_max(msg.server_tick,Ordering::Relaxed);
+                                    let encoded: Arc<[u8]> = msg.encode_to_vec().into();
+                                    let logical_bytes = encoded.len();
+                                    let wire_bytes = if index == 0 { wire_compressed_bytes } else { 0 };
+                                    if let Some(p)=join_scope.get().copied().flatten(){
+                                        crate::kcp::stamp21("decoded",p,msg.team_id,msg.view_epoch.as_ref().map_or(0,|v|v.value),msg.server_tick,msg.replica_tick,msg.team_sequence);
+                                    }
+                                    if lockstep_tx.send(LockstepInbound::TeamTickFrame {
+                                        msg, encoded, wire_bytes, logical_bytes,
+                                    }).await.is_err() { return; }
+                                }
+                            }
+                            continue;
+                        }
+                        if link_gate.get().is_some() && matches!(tag, TAG_TEAM_REBASE_CHUNK_V2 | TAG_TEAM_REBASE_MANIFEST_V2) {
+                            break;
+                        }
+                        if paced && tag==TAG_TEAM_GAME_START_V2 && phase.load(Ordering::Acquire)!=3 {
+                            phase.store(4,Ordering::Release);
+                            break
+                        }
                         match tag {
                             TAG_GAME_EVENT => {
                                 match GameEvent::decode(payload.as_slice()) {
@@ -713,29 +849,49 @@ impl KcpClient {
                             }
                             TAG_TEAM_GAME_START_V2 => {
                                 let logical_bytes = payload.len();
-                                match TeamGameStart::decode(payload.as_slice()) {
-                                    Ok(msg) => {
-                                        if lockstep_tx
-                                            .send(LockstepInbound::TeamGameStart {
-                                                msg,
-                                                wire_bytes: wire_compressed_bytes,
-                                                logical_bytes,
-                                            })
-                                            .await
-                                            .is_err()
-                                        {
-                                            break;
-                                        }
+                                let decoded = if SELECTIVE_LOCKSTEP_PROTOCOL_VERSION == crate::private_wire::OUTER_PROTOCOL {
+                                    join_scope.get().copied().flatten().and_then(|player| {
+                                        private.start(&payload).filter(|(msg, _)| msg.player_id == player)
+                                    }).map(|(msg, rows)| (msg, Some(rows)))
+                                } else {
+                                    TeamGameStart::decode(payload.as_slice()).ok().map(|msg| (msg, None))
+                                };
+                                let Some((msg, private)) = decoded else {
+                                    warn!("invalid private or public snapshot");
+                                    if SELECTIVE_LOCKSTEP_PROTOCOL_VERSION == crate::private_wire::OUTER_PROTOCOL {
+                                        let _ = lockstep_tx.send(LockstepInbound::MatchTerminated {
+                                            reason_class: "INVALID_PRIVATE_SNAPSHOT".into(), last_safe_sequence: 0,
+                                        }).await;
+                                        break;
                                     }
-                                    Err(error) => {
-                                        warn!("Failed to decode TeamGameStart: {}", error)
-                                    }
+                                    continue;
+                                };
+                                // Reject before warming the predictor, including a replacement stream.
+                                if msg.tick_rate_hz != crate::lockstep_timing::LOCKSTEP_TPS {
+                                    let _ = lockstep_tx.send(LockstepInbound::MatchTerminated {
+                                        reason_class: "TICK_RATE_MISMATCH".into(), last_safe_sequence: 0,
+                                    }).await;
+                                    break;
                                 }
+                                if let Some(gate) = link_gate.get() {
+                                    if !gate.lock().is_ok_and(|mut g| g.start(&msg,private.as_ref().map(|p| p.session())).is_ok()) { break; }
+                                }
+                                if lockstep_tx.send(LockstepInbound::TeamGameStart {
+                                    msg, private, wire_bytes: wire_compressed_bytes, logical_bytes,
+                                }).await.is_err() { break; }
                             }
                             TAG_TEAM_TICK_FRAME_V2 => {
                                 let logical_bytes = payload.len();
                                 match TeamTickFrame::decode(payload.as_slice()) {
                                     Ok(msg) => {
+                                        // Field 17 belongs to the local player, even without a gate.
+                                        if !msg.foretold_wrongly.is_empty() {
+                                            phase.store(4, Ordering::Release);
+                                            break;
+                                        }
+                                        if let Some(gate) = link_gate.get() {
+                                            if !gate.lock().is_ok_and(|mut g| g.raw(&msg).is_ok()) { break; }
+                                        }
                                         latest_team_server_tick
                                             .fetch_max(msg.server_tick, Ordering::Relaxed);
                                         if lockstep_tx
@@ -752,6 +908,7 @@ impl KcpClient {
                                         }
                                     }
                                     Err(error) => {
+                                        if link_gate.get().is_some() { break; }
                                         warn!("Failed to decode TeamTickFrame: {}", error)
                                     }
                                 }
@@ -765,6 +922,24 @@ impl KcpClient {
                                 }
                             }
                             TAG_OWNER_WARD_ENVELOPE => {
+                                let payload=if payload.starts_with(&[0,16]) {
+                                    if !ward_delta || payload.len()<6 {break;}
+                                    let n=u16::from_le_bytes([payload[2],payload[3]]) as usize;
+                                    if n==0 || n>4096 || payload[4]>1 {break;}
+                                    let mut row=vec![0u8;n];
+                                    if lz4_flex::block::decompress_into(&payload[5..],&mut row).ok()!=Some(n){break;}
+                                    if payload[4]==1 {
+                                        if ward_base.len()!=n {break;}
+                                        for (a,b) in row.iter_mut().zip(&ward_base) {*a^=*b;}
+                                    }
+                                    let Ok(envelope) = OwnerWardEnvelope::decode(row.as_slice()) else { break };
+                                    let scope = (envelope.player_id, envelope.session_id, envelope.view_epoch);
+                                    if payload[4] == 1 && ward_base_scope != Some(scope) { break; }
+                                    if crate::runtime::ward_transport::open_owner_ward_envelope(&envelope).is_err() { break; }
+                                    ward_base_scope = Some(scope);
+                                    ward_base.clone_from(&row);
+                                    row
+                                } else {payload};
                                 match OwnerWardEnvelope::decode(payload.as_slice()) {
                                     Ok(msg) => {
                                         if lockstep_tx.send(LockstepInbound::OwnerWardEnvelope { msg }).await.is_err() { break; }
@@ -795,24 +970,30 @@ impl KcpClient {
                             }
                             TAG_TEAM_REBASE_MANIFEST_V2 => {
                                 let logical_bytes = payload.len();
-                                match TeamViewRebase::decode(payload.as_slice()) {
-                                    Ok(msg) => {
-                                        if lockstep_tx
-                                            .send(LockstepInbound::TeamViewRebaseManifest {
-                                                msg,
-                                                wire_bytes: wire_compressed_bytes,
-                                                logical_bytes,
-                                            })
-                                            .await
-                                            .is_err()
-                                        {
-                                            break;
-                                        }
+                                let decoded = if SELECTIVE_LOCKSTEP_PROTOCOL_VERSION == crate::private_wire::OUTER_PROTOCOL {
+                                    private.rebase(&payload).map(|(msg, rows)| (msg, Some(rows)))
+                                } else {
+                                    TeamViewRebase::decode(payload.as_slice()).ok().map(|msg| (msg, None))
+                                };
+                                let Some((msg, private)) = decoded else {
+                                    warn!("invalid private or public snapshot");
+                                    if SELECTIVE_LOCKSTEP_PROTOCOL_VERSION == crate::private_wire::OUTER_PROTOCOL {
+                                        let _ = lockstep_tx.send(LockstepInbound::MatchTerminated {
+                                            reason_class: "INVALID_PRIVATE_SNAPSHOT".into(), last_safe_sequence: 0,
+                                        }).await;
+                                        break;
                                     }
-                                    Err(error) => {
-                                        warn!("Failed to decode TeamViewRebase: {}", error)
-                                    }
-                                }
+                                    continue;
+                                };
+                                let event = match private {
+                                    Some(private) => LockstepInbound::PrivateTeamViewRebaseManifest {
+                                        msg, private, wire_bytes: wire_compressed_bytes, logical_bytes,
+                                    },
+                                    None => LockstepInbound::TeamViewRebaseManifest {
+                                        msg, wire_bytes: wire_compressed_bytes, logical_bytes,
+                                    },
+                                };
+                                if lockstep_tx.send(event).await.is_err() { break; }
                             }
                             TAG_SECURE_TARGET_INPUT_RESULT_V2 => {
                                 let logical_bytes = payload.len();
@@ -935,6 +1116,13 @@ impl KcpClient {
                     }
                 }
             }
+            if let Some(gate) = link_gate.get() {
+                if let Ok(mut g) = gate.lock() { g.retire(); }
+                phase.store(4,Ordering::Release);
+            }
+            if phase.swap(4,Ordering::AcqRel)==4 {
+                for handle in shutdown_on_invalid {handle.abort()}
+            }
         })
     }
 
@@ -988,6 +1176,93 @@ impl KcpClient {
             .ok_or_else(|| anyhow::anyhow!("subscribe_lockstep can only be called once"))
     }
 
+    // A cancelled join may already have written bytes. Never repurpose its
+    // private reader for a new seat. None denotes the public protocol.
+    /// Only the separate, authorized negotiation may call this before Join.
+    pub fn authorize_link20(&mut self, seat: crate::runtime::team_link::bootstrap::Seat,
+        deadline: std::time::Instant) -> Result<()> {
+        anyhow::ensure!(self.station == Some((seat.player,seat.team)) && self.join_scope.get().is_none()
+            && self.cap_phase.load(Ordering::Acquire) == 0, "late link grant");
+        let state = crate::runtime::team_link::adopt::Adoption::new(seat, deadline)?;
+        self.link_gate.set(std::sync::Mutex::new(state)).map_err(|_|anyhow::anyhow!("duplicate grant"))?;
+        let gate = self.link_gate.clone();
+        let expiry_phase = self.cap_phase.clone();
+        let tasks = self.tasks.clone();
+        let timer = tokio::spawn(async move {
+            tokio::time::sleep_until(deadline.into()).await;
+            if let Some(gate) = gate.get() {
+                if let Ok(mut state) = gate.lock() {
+                    if state.deadline().is_none() { return; }
+                    expiry_phase.store(4, Ordering::Release);
+                    state.retire();
+                }
+                for task in tasks { task.abort(); }
+            }
+        });
+        self.tasks.push(timer.abort_handle());
+        Ok(())
+    }
+
+    // Both ML and EX v2 require a reserved generation. Reject legacy direct claims.
+    pub fn supports_reserved_ml20(&self) -> bool {
+        self.offer23.bytes() == Offer::raw().bytes() || self.offer23.bytes().len()==12
+    }
+
+    // Inspect the private bootstrap without taking it from replica restoration.
+    // MA by itself confirms only a capability, not an admitted generation.
+    pub fn admitted_ml20(&self, generation: u64) -> bool {
+        self.supports_reserved_ml20()
+            && self.cap_phase.load(Ordering::Acquire) == 3
+            && self.private_start.as_ref().is_some_and(|p| p.session() == generation)
+            && self.link_gate.get().is_some_and(|gate| gate.lock()
+                .is_ok_and(|g| g.reserved_generation() == generation))
+    }
+
+    pub fn applied30(&self,tick:u64){
+        if let Some((budget,lease))=&self.clock30{budget.replica_tick(*lease,tick);}
+    }
+    pub fn linked20(&self) -> bool { self.link_gate.get().is_some() }
+
+    pub fn link20_lost(&self) -> bool {
+        self.linked20() && self.cap_phase.load(Ordering::Acquire) == 4
+    }
+
+    pub fn retire_link20(&self) {
+        if let Some(gate) = self.link_gate.get() {
+            self.cap_phase.store(4, Ordering::Release);
+            if let Ok(mut state) = gate.lock() { state.retire(); }
+            for task in &self.tasks { task.abort(); }
+        }
+    }
+
+    pub fn restored_link20(&self, id:[u8;16], generation:u64) -> Result<()> {
+        if let Some(gate) = self.link_gate.get() {
+            gate.lock().map_err(|_|anyhow::anyhow!("closed link"))?.restored(id,generation)?;
+        }
+        Ok(())
+    }
+
+    pub fn adopt_link20(&self, epoch:u64, tick:u64, sequence:u64) -> Result<()> {
+        let gate = self.link_gate.get().ok_or_else(||anyhow::anyhow!("no grant"))?;
+        let mut gate = gate.lock().map_err(|_|anyhow::anyhow!("closed link"))?;
+        anyhow::ensure!(self.ready20.is_none() && self.cap_phase.load(Ordering::Acquire)==3, "inactive seat");
+        gate.adopt(epoch,tick,sequence,|ack|self.outbound.adopt(ack))
+    }
+
+    fn claim_join_scope(&mut self, seat: Option<u32>) -> Result<()> {
+        if SELECTIVE_LOCKSTEP_PROTOCOL_VERSION != crate::private_wire::OUTER_PROTOCOL {
+            return Ok(());
+        }
+        if self.lockstep_rx.is_none()
+            || (self.join_scope.set(seat).is_err()
+                && !(seat.is_none() && self.join_scope.get() == Some(&None)))
+        {
+            self.private_start = None;
+            anyhow::bail!("join requires a fresh transport");
+        }
+        Ok(())
+    }
+
     /// 發送JoinRequest（標籤0x13）並等待伺服器的GameStart回复
     /// （標籤 0x14）。`player_id` 必須在連線前由 client 決定；
     /// server 成功時會回覆同一個 id。從 GameStart 傳回指定的 `master_seed`
@@ -1009,6 +1284,8 @@ impl KcpClient {
         if !observer && player_id == 0 {
             anyhow::bail!("player join requires non-zero client-declared player_id");
         }
+        if self.station.is_some(){anyhow::bail!("PRIVATE_SEAT_MISMATCH")}
+        self.claim_join_scope(None)?;
         let role = if observer {
             JoinRole::RoleObserver
         } else {
@@ -1095,6 +1372,38 @@ impl KcpClient {
         if player_id == 0 {
             anyhow::bail!("player join requires non-zero player_id");
         }
+        if self.station.map(|s| s.0)!=Some(player_id){anyhow::bail!("PRIVATE_SEAT_MISMATCH: selective play requires connect20")}
+        if SELECTIVE_LOCKSTEP_PROTOCOL_VERSION!=20 || crate::private_wire::VERSION!=21{
+            anyhow::bail!("PRIVATE_CAPABILITY_MISMATCH")
+        }
+        self.claim_join_scope(Some(player_id))?;
+        let answer=self.capability.take().ok_or_else(||anyhow::anyhow!("PRIVATE_CAPABILITY_MISMATCH"))?;
+        self.cap_phase.compare_exchange(0,1,Ordering::AcqRel,Ordering::Acquire)
+            .map_err(|_|anyhow::anyhow!("PRIVATE_CAPABILITY_MISMATCH"))?;
+        let offer=if self.link_gate.get().is_some() { self.offer23 } else { Offer::raw() };
+        let mut claim20 = [0u8;20];
+        let bytes = if self.link_gate.get().is_some() {
+            let generation = self.link_gate.get().and_then(|v|v.lock().ok().map(|a|a.reserved_generation()))
+                .ok_or_else(||anyhow::anyhow!("missing reserved seat"))?;
+            anyhow::ensure!(generation!=0,"missing reserved generation");
+            let kind=if offer.bytes()==Offer::raw().bytes(){b"PD21\x14\x00\x15\x00ML\x02\x01".as_slice()}else{offer.bytes()};
+            anyhow::ensure!(kind.len()==12,"unsupported reserved capability");
+            claim20[..12].copy_from_slice(kind);
+            claim20[12..].copy_from_slice(&generation.to_be_bytes());
+            claim20.as_slice()
+        } else { offer.bytes() };
+        self.outbound.frame(0x3b,bytes).await?;
+        let reply=tokio::time::timeout(std::time::Duration::from_secs(5),answer).await;
+        if !matches!(&reply,Ok(Ok(_)))
+            || self.cap_phase.compare_exchange(2,3,Ordering::AcqRel,Ordering::Acquire).is_err(){
+            for task in &self.tasks{task.abort()}
+            anyhow::bail!("PRIVATE_CAPABILITY_MISMATCH")
+        }
+        if let Ok(Ok(Some(grant)))=reply {
+            let gate=self.link_gate.get().ok_or_else(||anyhow::anyhow!("exact without grant"))?;
+            gate.lock().map_err(|_|anyhow::anyhow!("closed gate"))?.negotiate(grant)?;
+            self.compact_checkpoints = true;
+        }
         let mut req = selective_lockstep_join_request(player_name, player_id, &self.scripts);
         req.resume_token = resume_token;
         {
@@ -1106,12 +1415,15 @@ impl KcpClient {
             .ok_or_else(|| anyhow::anyhow!("lockstep_rx already taken"))?;
         loop {
             match rx.recv().await {
-                Some(LockstepInbound::TeamGameStart { msg, .. }) => {
-                    if msg.player_id != player_id {
-                        anyhow::bail!("secure bootstrap player mismatch");
+                Some(LockstepInbound::TeamGameStart { msg, private, .. }) => {
+                    if self.station != Some((msg.player_id, msg.team_id)) {
+                        anyhow::bail!("PRIVATE_SEAT_MISMATCH: bootstrap player or team");
                     }
                     if msg.protocol_version != SELECTIVE_LOCKSTEP_PROTOCOL_VERSION {
                         anyhow::bail!("secure bootstrap protocol mismatch");
+                    }
+                    if msg.tick_rate_hz != crate::lockstep_timing::LOCKSTEP_TPS {
+                        anyhow::bail!("TICK_RATE_MISMATCH: {}", msg.tick_rate_hz);
                     }
                     if crate::runtime::shop_transport::negotiate_shop_catalog(msg.shop_catalog_version, &msg.shop_catalog_hash) != Ok(true) {
                         anyhow::bail!("secure bootstrap shop catalog agreement missing or mismatched");
@@ -1148,6 +1460,15 @@ impl KcpClient {
                     info!("secure ward protocol player={} enabled={}", player_id, ward);
                     self.last_player_id = Some(msg.player_id);
                     self.last_step_fps = Some(msg.tick_rate_hz);
+                    if let Some(ready)=self.ready20.take(){
+                        self.applied30(msg.replica_start_tick);
+                        let (tx,rx)=tokio::sync::oneshot::channel();
+                        ready.send(tx).map_err(|_|anyhow::anyhow!("uplink retired"))?;
+                        tokio::time::timeout(std::time::Duration::from_secs(5),rx).await??;
+                        self.outbound.play()?;
+                    }
+                    if self.cap_phase.load(Ordering::Acquire)!=3{anyhow::bail!("PRIVATE_CAPABILITY_MISMATCH")}
+                    self.private_start = private;
                     return Ok(msg);
                 }
                 Some(LockstepInbound::MatchTerminated { reason_class, .. }) => {
@@ -1204,6 +1525,7 @@ impl KcpClient {
 
     pub fn replica_checkpoint_reporter(&self) -> ReplicaCheckpointReporter {
         ReplicaCheckpointReporter {
+            compact: self.compact_checkpoints,
             outbound: self.outbound.clone(),
         }
     }
@@ -1248,10 +1570,17 @@ impl KcpClient {
         input: PlayerInput,
         input_id: u32,
     ) -> Result<(usize, usize)> {
+        self.submit_stamped_input(target_tick, input, input_id, None).await
+    }
+
+    pub async fn submit_stamped_input(
+        &mut self, target_tick: u32, input: PlayerInput, input_id: u32,
+        command_stamp: Option<crate::game_proto::CommandStamp>,
+    ) -> Result<(usize, usize)> {
         let player_id = self
             .last_player_id
             .ok_or_else(|| anyhow::anyhow!("submit_input before join_lockstep"))?;
-        let req = InputSubmit {
+        let req = InputSubmit { command_stamp,
             player_id,
             target_tick,
             input: Some(input),
@@ -1282,7 +1611,7 @@ impl KcpClient {
         self.last_master_seed
     }
 
-    /// Server-authoritative cadence from GameStart. Defaults to 120 for older
+    /// Server-authoritative cadence from GameStart. Defaults to LOCKSTEP_TPS for older
     /// servers that do not populate the proto3 field.
     pub fn lockstep_step_fps(&self) -> Option<u32> {
         self.last_step_fps
@@ -2017,7 +2346,7 @@ mod seq_gap_tests {
 
     #[test]
     fn game_start_step_fps_defaults_only_for_legacy_zero() {
-        assert_eq!(normalize_game_start_step_fps(0), 120);
+        assert_eq!(normalize_game_start_step_fps(0), LOCKSTEP_TPS);
         assert_eq!(normalize_game_start_step_fps(90), 90);
         assert_eq!(normalize_game_start_step_fps(60), 60);
     }
@@ -2106,4 +2435,8 @@ mod seq_gap_tests {
         }
         assert!(gap_seen, "expected to observe one gap in the stream");
     }
+}
+
+impl KcpClient {
+    pub fn take_private_start(&mut self) -> Option<crate::runtime::tick_checkpoint::private_receive::Packet> { self.private_start.take() }
 }

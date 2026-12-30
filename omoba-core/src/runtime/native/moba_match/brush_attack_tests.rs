@@ -54,13 +54,13 @@ fn admitted_native_and_script_attacks_reveal_refresh_and_expire_without_wall_tim
 }
 
 #[test]
-fn reveal_keeps_range_los_stealth_denials_and_other_brush_occupants_private() {
+fn reveal_bypasses_range_los_but_keeps_stealth_denials_and_other_brush_occupants_private() {
     let (mut world,attacker,victim)=fixture();
     record_brush_attack_reveal(&world,attacker,victim);
     assert!(visible(&world,attacker,2));
     world.write_storage::<VisionSource>().get_mut(victim).unwrap().radius=Fixed64::ONE;
-    assert!(!visible(&world,attacker,2));
-    assert!(!super::super::game_processor::item_entity_visible_to_team(&world,attacker,2));
+    assert!(visible(&world,attacker,2));
+    assert!(super::super::game_processor::item_entity_visible_to_team(&world,attacker,2));
     world.write_storage::<VisionSource>().get_mut(victim).unwrap().radius=Fixed64::from_i32(100);
     world.write_storage::<StealthProfile>().insert(attacker,StealthProfile {stealth_level:1}).unwrap();
     assert!(!visible(&world,attacker,2));
@@ -69,8 +69,8 @@ fn reveal_keeps_range_los_stealth_denials_and_other_brush_occupants_private() {
     const WALLS:[omoba_template_ids::MobaTerrainConst;1]=[omoba_template_ids::MobaTerrainConst {id:"wall",min:(4,-3),max:(6,3),passes_vision:false}];
     world.insert(crate::runtime::moba_map_layout::compiled_vision_occluders(&omoba_template_ids::MobaMapConst {
         terrain:&WALLS,..omoba_template_ids::MOBA_MAPS[0]}));
-    assert!(!visible(&world,attacker,2));
-    assert!(!super::super::game_processor::item_entity_visible_to_team(&world,attacker,2));
+    assert!(visible(&world,attacker,2));
+    assert!(super::super::game_processor::item_entity_visible_to_team(&world,attacker,2));
     world.insert(crate::runtime::VisionOccluderSet::default());
     world.write_storage::<VisibilityOverride>().insert(attacker,VisibilityOverride {team:Some(2),
         kind:VisibilityOverrideKind::ForceHide,priority:0,stable_rule_id:1}).unwrap();
@@ -113,13 +113,13 @@ fn grants_freeze_while_paused_retire_on_death_and_participate_in_digest() {
 }
 
 #[test]
-fn invalid_neutral_allied_outside_brush_and_inactive_attacks_never_grant_sight() {
+fn invalid_neutral_allied_invisible_and_inactive_attacks_never_grant_sight() {
     for case in 0..7 {
         let (world,attacker,victim)=fixture();
         match case {
             0=>world.write_storage::<Faction>().get_mut(victim).unwrap().team_id=0,
             1=>world.write_storage::<Faction>().get_mut(victim).unwrap().team_id=1,
-            2=>world.write_storage::<Pos>().get_mut(attacker).unwrap().0=p(30,0),
+            2=>{world.write_storage::<StealthProfile>().insert(attacker,StealthProfile {stealth_level:1}).unwrap();},
             3=>world.write_storage::<CProperty>().get_mut(attacker).unwrap().hp=Fixed64::ZERO,
             4=>world.write_storage::<CProperty>().get_mut(victim).unwrap().hp=Fixed64::ZERO,
             5=>world.write_resource::<GamePause>().is_paused=true,
@@ -190,12 +190,27 @@ fn invisibility_buff_keeps_an_attacking_hero_hidden_until_detected() {
     // H05 inahime R: the timed invisibility buff (BuffStore::stealth_level), not only StealthProfile,
     // denies the brush attack reveal; attacking never removes it.
     let (mut world,attacker,victim)=fixture();
-    world.write_resource::<crate::runtime::BuffStore>().add(attacker,"stealth_test",Fixed64::from_i32(20),
+    world.write_resource::<crate::runtime::BuffStore>().add(attacker,"a02_shadow_meld",Fixed64::from_i32(20),
         serde_json::json!({"invisibility_level":1024}));
     record_brush_attack_reveal(&world,attacker,victim);
     assert!(!visible(&world,attacker,2),"an invisible attacker stays hidden after attacking");
     assert!(!super::super::game_processor::item_entity_visible_to_team(&world,attacker,2));
     assert_eq!(world.read_resource::<crate::runtime::BuffStore>().stealth_level(attacker),1,"the attack kept the buff");
+    world.insert(BrushVisionRegions::default());
     world.write_storage::<VisionSource>().get_mut(victim).unwrap().detection_level=1;
     assert!(visible(&world,attacker,2),"detection at the stealth level reveals the attacker");
+}
+#[test]
+fn attack_outside_all_vision_reveals_only_attacker_for_two_seconds() {
+    let (mut world,attacker,victim)=fixture();
+    world.insert(BrushVisionRegions::default());
+    world.write_storage::<VisionSource>().clear();
+    assert!(!visible(&world,attacker,2));
+    record_brush_attack_reveal(&world,attacker,victim);
+    for raw in [0,2047,2048] {
+        world.write_resource::<MobaMatch>().elapsed=Fixed64::from_raw(raw);
+        assert_eq!(visible(&world,attacker,2),raw<2048);
+        assert_eq!(super::super::game_processor::item_entity_visible_to_team(&world,attacker,2),raw<2048);
+        assert!(!visible(&world,attacker,3));
+    }
 }

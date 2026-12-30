@@ -3053,7 +3053,7 @@ pub fn begin_moba_match_tick(world: &mut World) -> bool {
                 tracked.attack_duration = interval;
                 tracked.attack_remaining = interval;
                 brush_attacks.push((unit.entity, aim.entity));
-                tracked.attack_sequence = tracked.attack_sequence.wrapping_add(1).max(1);
+                tracked.attack_sequence = crate::runtime::lane_rules::next_seq(tracked.attack_sequence);
             }
             lane_combat::Act::Walk { to, waypoint } => {
                 tracked.next_waypoint = waypoint;
@@ -3379,11 +3379,13 @@ pub(crate) fn record_brush_attack_reveal(world: &World, attacker: Entity, victim
 const BRUSH_ATTACK_REVEAL_DURATION:Fixed64=Fixed64::from_raw(2048);
 
 fn record_brush_attack_reveal_in(world:&World,state:&mut MobaMatch,attacker:Entity,victim:Entity) {
-    let Some(regions)=world.try_fetch::<crate::runtime::brush_vision::BrushVisionRegions>() else {return};
-    if regions.regions().is_empty() {return;}
-    let positions=world.read_storage::<Pos>();
-    let Some(position)=positions.get(attacker) else {return};
-    if !regions.regions().iter().any(|region|region.contains(position.0)) {return;}
+    // A committed basic attack discloses only its attacker to the opposing
+    // victim team, even outside normal vision. Hidden attacks grant no timer.
+    if world.read_storage::<Pos>().get(attacker).is_none() {return;}
+    let profile = world.read_storage::<crate::runtime::StealthProfile>()
+        .get(attacker).map_or(0, |profile| profile.stealth_level);
+    if world.try_fetch::<crate::runtime::BuffStore>().map_or(profile, |buffs|
+        buffs.visible_stealth_level(attacker, profile)) != 0 { return; }
     let factions=world.read_storage::<Faction>();
     let (Some(source),Some(target))=(factions.get(attacker),factions.get(victim)) else {return};
     if target.team_id<=0 || source.team_id==target.team_id {return;}

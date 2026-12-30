@@ -42,6 +42,9 @@ pub enum Outcome {
         outcomes: Vec<Outcome>,
         cues: Vec<CastSettlementCue>,
         aggression_target: Option<Entity>,
+        /// Owner passives queued before spell effects, conditional on final admission.
+        #[serde(default)]
+        before_effects: Vec<Outcome>,
     },
     /// Host-local scripted item use (items.dll, M7): settlement commits the use (cooldown, shared
     /// cooldowns, consumable, mana) and then the effects, or neither when the item changed.
@@ -58,7 +61,7 @@ pub enum Outcome {
         refund: ItemRefund,
     },
     /// Batch pre-admission result of a `ScriptCastTransaction` (host-only).
-    ScriptCastPreAdmitted { transaction: Box<Outcome>, admitted: bool },
+    ScriptCastPreAdmitted { transaction: Box<Outcome>, admitted: bool, deferred: bool },
     /// Internal completion marker inserted only after transaction admission.
     ScriptCastCommitted { caster: Entity, cues: Vec<CastSettlementCue> },
     /// Internal provenance envelope. Only damage, hit callbacks and child
@@ -347,6 +350,16 @@ pub enum Outcome {
     /// Authority-only ability projectile step. Hits resolve at serial settlement
     /// from private state; `terminal` ends the flight after those hits.
     AbilityProjectileStep { projectile:Entity, from:SimVec2, to:SimVec2, arrival:bool, terminal:bool },
+    #[serde(skip)]
+    TickManaBatch { requests: Vec<crate::runtime::native::scripting::tick_mana::Request> },
+    /// Nested only in a managed cast. Pool is after ordinary costs, before the cap.
+    CappedCastMana {
+        issued_tick: u64,
+        attempt: u64,
+        change: ManaSettlementChange,
+        notifications: Vec<ManaSettlementNotification>,
+        limit: Fixed64,
+    },
 }
 
 /// The successful-cast subset of native presentation, without ABI policy handles.

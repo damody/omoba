@@ -18,3 +18,5 @@ pub use event::{
 pub use parallel_world_adapter::{ParallelAdapterCache, ParallelWorldAdapter};
 pub use registry::ScriptRegistry;
 pub use tag::ScriptUnitTag;
+pub mod tick_mana;
+pub mod cast_mana;

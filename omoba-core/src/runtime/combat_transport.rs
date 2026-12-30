@@ -70,10 +70,21 @@ pub fn decode_projection(projection: Option<&CombatPreferencesProjection>, epoch
 /// they never enter these wire rows. Dead own-team roster settings remain visible.
 pub fn project(state: &super::MobaMatch, team: u32, visible: &BTreeSet<u64>, epoch: u64)
     -> Option<CombatPreferencesProjection> {
+    project_sighted(state, team, visible, visible, epoch)
+}
+
+/// Wave B tracks actual sight separately from delayed disclosure and action grace.
+/// Check only roster entities, without allocating a per-tick set intersection.
+pub(super) fn project_sighted(
+    state: &super::MobaMatch, team: u32, admitted: &BTreeSet<u64>, sighted: &BTreeSet<u64>, epoch: u64,
+) -> Option<CombatPreferencesProjection> {
     if epoch == 0 || state.heroes.len() > MAX_OWNERS { return None; }
     let mut rows: Vec<_> = state.heroes.iter().filter(|slot| {
         state.config.teams.get(slot.side).copied() == Some(team)
-            || slot.entity.is_some_and(|entity| visible.contains(&super::canonical_entity_id(entity)))
+            || slot.entity.is_some_and(|entity| {
+                let id = super::canonical_entity_id(entity);
+                admitted.contains(&id) && sighted.contains(&id)
+            })
     }).map(|slot| {
         let preferences = slot.combat_preferences();
         CombatPreferencesRow { player_id: preferences.owner_id(),

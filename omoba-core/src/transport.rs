@@ -16,7 +16,8 @@ use serde_json::json;
 // Version 19 sends a unit's public states only when they change and lets attack progress run on in
 // the replica, and hashes a team view by one digest per unit; a v18 replica would freeze its attack
 // bars and fail the first checkpoint.
-pub const SELECTIVE_LOCKSTEP_PROTOCOL_VERSION: u32 = 19;
+// Paired authority and player only. Player starts and manifests require PD21.
+pub const SELECTIVE_LOCKSTEP_PROTOCOL_VERSION: u32 = crate::private_wire::OUTER_PROTOCOL;
 pub const SELECTIVE_LOCKSTEP_PROTOCOL_V2: u32 = SELECTIVE_LOCKSTEP_PROTOCOL_VERSION;
 
 /// Only these protobuf message types may cross the secure V2 player boundary.

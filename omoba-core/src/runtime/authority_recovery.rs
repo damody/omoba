@@ -10,6 +10,7 @@ use crate::runtime::{
 
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub struct ClientCheckpointReport {
+    pub audit_id: Option<u64>,
     pub key: ReplicaCheckpointKey,
     pub pre_repair_hash: [u8; 32],
     pub post_repair_hash: [u8; 32],
@@ -18,6 +19,7 @@ pub struct ClientCheckpointReport {
 
 #[derive(Clone, Debug, Default, Eq, PartialEq)]
 pub struct ThreeWayCheckpoint {
+    pub client_audit_id: Option<u64>,
     pub expected_hash: Option<[u8; 32]>,
     pub observer_pre_repair_hash: Option<[u8; 32]>,
     pub observer_post_repair_hash: Option<[u8; 32]>,
@@ -234,7 +236,7 @@ pub struct AuthorityRepairCoordinator {
     pub entity_replace_count_by_team: BTreeMap<u32, u64>,
     pub filtered_rebase_count_by_team: BTreeMap<u32, u64>,
     pub three_way_checkpoints: BTreeMap<ReplicaCheckpointKey, ThreeWayCheckpoint>,
-    pending_evidence: Vec<ReplicaCheckpointKey>,
+    pending_evidence: Vec<(ReplicaCheckpointKey, Option<u64>)>,
 }
 
 /// Keep a few seconds of in-memory three-way rows so observer/client lag can
@@ -271,7 +273,7 @@ impl AuthorityRepairCoordinator {
         checkpoint.observer_post_repair_hash = Some(report.observer_post_repair_hash);
         checkpoint.observer_frame_hash = Some(report.encoded_frame_hash);
         update_three_way_parity(checkpoint);
-        self.pending_evidence.push(report.key);
+        self.pending_evidence.push((report.key, None));
         if report.expected_hash == Some(report.observer_post_repair_hash) {
             if let Some(state) = self.teams.get_mut(&report.key.team_id) {
                 state.in_sync(report.key.team_id, report.key.team_sequence);
@@ -290,14 +292,15 @@ impl AuthorityRepairCoordinator {
 
     pub fn report_client_checkpoint(&mut self, report: ClientCheckpointReport) {
         let checkpoint = self.three_way_checkpoints.entry(report.key).or_default();
+        checkpoint.client_audit_id = report.audit_id;
         checkpoint.client_pre_repair_hash = Some(report.pre_repair_hash);
         checkpoint.client_post_repair_hash = Some(report.post_repair_hash);
         checkpoint.client_frame_hash = Some(report.encoded_frame_hash);
         update_three_way_parity(checkpoint);
-        self.pending_evidence.push(report.key);
+        self.pending_evidence.push((report.key, report.audit_id));
     }
 
-    pub fn drain_pending_evidence_keys(&mut self) -> Vec<ReplicaCheckpointKey> {
+    pub fn drain_pending_evidence_keys(&mut self) -> Vec<(ReplicaCheckpointKey, Option<u64>)> {
         std::mem::take(&mut self.pending_evidence)
     }
 
@@ -567,6 +570,7 @@ mod checkpoint_tests {
             encoded_frame_hash: [4; 32],
         });
         coordinator.report_client_checkpoint(ClientCheckpointReport {
+            audit_id: None,
             key: key(),
             pre_repair_hash: divergent,
             post_repair_hash: expected,
@@ -587,6 +591,7 @@ mod checkpoint_tests {
         let expected = [3; 32];
         let mut coordinator = AuthorityRepairCoordinator::configured();
         coordinator.report_client_checkpoint(ClientCheckpointReport {
+            audit_id: None,
             key: key(),
             pre_repair_hash: expected,
             post_repair_hash: expected,
@@ -614,12 +619,14 @@ mod checkpoint_tests {
             authority_revision: 0,
         };
         coordinator.report_client_checkpoint(ClientCheckpointReport {
+            audit_id: None,
             key: old,
             pre_repair_hash: [1; 32],
             post_repair_hash: [1; 32],
             encoded_frame_hash: [1; 32],
         });
         coordinator.report_client_checkpoint(ClientCheckpointReport {
+            audit_id: None,
             key: recent,
             pre_repair_hash: [2; 32],
             post_repair_hash: [2; 32],

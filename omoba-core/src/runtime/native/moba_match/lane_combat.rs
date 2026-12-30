@@ -168,20 +168,11 @@ fn choose(state: &MobaMatch, index: &Index, unit: &LaneUnit, from: Vec2, range: 
         return Some((*foe, false));
     }
     // The nearest minion.
-    let reach = aggro.max(range + radius + foes.widest).max(Fixed64::ZERO);
-    let nearest = std::cell::Cell::new(None::<(i64, u64, u32)>);
-    foes.grid.each_outward(from, reach.raw(), |at| {
-        let (foe, open) = &foes.creeps[at as usize];
-        if !open || foe.lane != unit.lane { return; }
-        // This grid contains only creeps and the lane was checked above.
-        let squared = distance(foe);
-        let row = (squared.raw(), foe.key, at);
-        if nearest.get().is_none_or(|best| row < best) && in_range(foe, squared) { nearest.set(Some(row)); }
-    }, |bound| nearest.get().is_none_or(|(best, _, _)| {
-        let bound = Fixed64::from_raw(bound);
-        (bound * bound).raw() <= best
-    }));
-    if let Some((_, _, at)) = nearest.get() { return Some((foes.creeps[at as usize].0, false)); }
+    let nearest=crate::runtime::lane_rules::nearest(&foes.grid,from,aggro,range,radius,foes.widest,|at|{
+        let (foe,open)=&foes.creeps[at as usize];
+        (*open && foe.lane==unit.lane).then_some((foe.at,foe.radius,foe.key))
+    });
+    if let Some(at)=nearest{return Some((foes.creeps[at as usize].0,false));}
     foes.others.iter().filter(|foe| admits(foe)).min_by_key(|foe| (rank(foe.role), distance(foe).raw(), foe.key)).map(|foe| (*foe, false))
 }
 
@@ -237,7 +228,7 @@ fn decide(state: &MobaMatch, index: &Index, field: &Field, at: usize, unit: &Lan
     if let Some((foe, _)) = chosen {
         // Edge-to-edge attack reach (E555); short of it the creep keeps walking in.
         if within_attack_reach(from, foe.at, range, radius, foe.radius) {
-            let strikes = remaining <= Fixed64::ZERO && !(creep && field.buffs.is_disarmed(unit.entity));
+            let strikes = crate::runtime::lane_rules::strike(remaining,creep && field.buffs.is_disarmed(unit.entity));
             return decision(Act::Engage { strike: strikes.then(|| {
                 let base = Fixed64::from_i32(body.map_or(if creep { 24 } else { 90 }, |body| body.base_damage));
                 if creep {
@@ -256,14 +247,9 @@ fn decide(state: &MobaMatch, index: &Index, field: &Field, at: usize, unit: &Lan
     };
     let mut waypoint = unit.next_waypoint;
     let mapped = state.config.map_id.is_some();
-    let to = match chosen {
-        Some((foe, _)) if mapped => crate::tick::hero_command_tick::static_step_toward(from, foe.at, step, Fixed64::from_i32(20), field.regions),
-        Some((foe, _)) => straight(foe.at),
-        // Preserve the previously verified straight-lane integration.
-        None if !mapped => straight(position(&state.config, 1 - usize::from(unit.team), Fixed64::ZERO)),
-        None => crate::tick::hero_command_tick::static_advance_route(&state.routes[unit.lane][usize::from(unit.team)],
-            &mut waypoint, from, step, Fixed64::from_i32(20), field.regions),
-    };
+    let to=if mapped {
+        crate::runtime::lane_rules::walk(from,chosen.map(|(foe,_)|foe.at),&state.routes[unit.lane][usize::from(unit.team)],&mut waypoint,step,field.regions)
+    } else { straight(chosen.map_or_else(||position(&state.config,1-usize::from(unit.team),Fixed64::ZERO),|(foe,_)|foe.at)) };
     // A walking creep slips past its own side's of the same lane. Overlaps add up in any order.
     let to = if mapped {
         let own = Fixed64::from_i32(CREEP_BODY_RADIUS);

@@ -1,3 +1,4 @@
+pub(crate) mod spawn_batch;
 use abi_stable::std_types::{RNone, ROption, RSome, RStr, RVec};
 use omb_script_abi::{
     stat_keys::StatKey,
@@ -36,8 +37,8 @@ impl RetiredPositions {
     /// How long the engine keeps a removed unit's body (its position, and its team for dead
     /// selectors): one minute. A dead selector without its own `dead_within` uses this (E539).
     pub const KEEP_SECONDS: i32 = 60;
-    /// [`RetiredPositions::KEEP_SECONDS`] at 60 Hz.
-    pub const KEEP_TICKS: u64 = Self::KEEP_SECONDS as u64 * 60;
+    /// [`RetiredPositions::KEEP_SECONDS`] at the shared authority and replica rate.
+    pub const KEEP_TICKS: u64 = Self::KEEP_SECONDS as u64 * crate::lockstep_timing::LOCKSTEP_TPS_U64;
     pub const MAX: usize = 4_096;
 
     pub fn record(&mut self, entity: Entity, at: Vec2, tick: u64) {
@@ -300,6 +301,8 @@ pub struct ParallelWorldAdapter<'a> {
     cast_rejection: Option<&'static str>,
     /// The `Err` text of a cast handler that did not succeed (test cast trace).
     script_error: Option<String>,
+    // An error before the first spawn must not look like an idle passive.
+    tentacle_hook_failed: bool,
     /// The cast running now was released from a windup (ext CAST_RELEASED).
     cast_released: bool,
     /// The end of the vector cast running now (ext VECTOR_END).
@@ -307,6 +310,10 @@ pub struct ParallelWorldAdapter<'a> {
     /// The inventory slot of the item whose cast runs now (ext EVENT_ITEM_SLOT, E571).
     event_item_slot: Option<u32>,
     hook_panicked: bool,
+    pub(super) tick_mana: Option<super::tick_mana::Hook>,
+    pub(super) capped_caster: Option<(Entity, (u64,u64))>,
+    pub(super) unmetered_forest: Option<Entity>,
+    capped_limit: Option<Fixed64>,
     mana_transaction: bool,
     mana_views: HashMap<Entity, crate::runtime::ability_runtime::ManaPool>,
     mana_dirty: Vec<Entity>,
@@ -817,10 +824,15 @@ impl<'a> ParallelWorldAdapter<'a> {
             refund_mana: false,
             cast_rejection: None,
             script_error: None,
+            tentacle_hook_failed: false,
             cast_released: false,
             vector_end: None,
             event_item_slot: None,
             hook_panicked: false,
+            tick_mana: None,
+            capped_caster: None,
+            unmetered_forest: None,
+            capped_limit: None,
             mana_transaction: false,
             mana_views: HashMap::new(),
             mana_dirty: Vec::new(),
@@ -869,6 +881,49 @@ impl<'a> ParallelWorldAdapter<'a> {
     pub(crate) fn order_refused(&self) -> bool { self.order_filter == Some(true) }
 
     pub fn mark_cast_succeeded(&mut self) { self.cast_succeeded = true; }
+
+    /// Only the A09 owner hook may prefix W with T's two passive summons.
+    /// A generated passive can report an error without failing execute; reject
+    /// truncated output here, before the dispatch ledger or cues are committed.
+    pub(super) fn complete_elder_cast(&self, caster: Entity, hook: usize, body: usize) -> bool {
+        if self.tentacle_hook_failed { return false; }
+        let Some(prefix) = self.outcomes.get(hook..body) else { return false };
+        let Some(main) = self.outcomes.get(body..) else { return false };
+        let mut elders = main.iter().filter_map(|row| match row {
+            Outcome::SpawnSummoned { entity, owner, unit_id, .. } => Some((*entity, *owner, unit_id.as_str())),
+            _ => None,
+        });
+        let Some((elder, owner, "a09_treant_elder")) = elders.next() else { return false };
+        if owner != caster || elders.next().is_some() { return false; }
+        let mut summons = prefix.iter().filter_map(|row| match row {
+            Outcome::SpawnSummoned { entity, owner, unit_id, .. } => Some((*entity, *owner, unit_id.as_str())),
+            _ => None,
+        });
+        let Some(first) = summons.next() else { return true };
+        let Some(second) = summons.next() else { return false };
+        const HERO: &str = "hachisuka_masakatsu";
+        if summons.next().is_some() || first.0 == second.0 || self.retired_source(caster).is_some()
+            || self.cache.unit.get(caster).is_none_or(|u| u.id != HERO)
+            || self.cache.tags.get(caster).is_none_or(|tag| tag.unit_id != HERO)
+            || !self.cache.buffs.has(caster, "a09_deep_tentacles")
+            || self.cache.buffs.has(caster, "a09t_lock")
+        { return false; }
+        let marked = |entity, name: &str| prefix.iter().any(|row| matches!(row,
+            Outcome::AddBuff { target, buff_id, .. } if *target == entity && buff_id == name));
+        // The on-hit marker records the original caster including generation.
+        let sourced = |entity| prefix.iter().any(|row| match row {
+            Outcome::AddBuff { target, buff_id, payload, .. }
+                if *target == entity && buff_id == "a09t_tentacle" =>
+                super::super::status_event::Spec::from_payload(payload).is_some_and(|event|
+                    event.ability == "a09_deep_tentacles" && event.status == "a09t_tentacle"
+                        && Self::handle_to_entity(event.source) == Some(caster)),
+            _ => false,
+        });
+        [first, second].into_iter().all(|(entity, owner, id)|
+            owner == caster && entity != elder && id == "a09_tentacle"
+                && marked(entity, "a09_tentacle_passive") && sourced(entity))
+            && marked(caster, "a09t_lock")
+    }
 
     /// How many outcomes this invocation has produced so far.
     pub(crate) fn outcome_count(&self) -> usize { self.outcomes.len() }
@@ -1274,7 +1329,7 @@ impl<'a> ParallelWorldAdapter<'a> {
         self.mana_dirty.sort_by_key(|e|(e.id(),e.gen().id()));
         let dirty=std::mem::take(&mut self.mana_dirty);
         let mut changes=Vec::new();
-        let result=dirty.into_iter().map(|entity| {
+        let mut result=dirty.into_iter().map(|entity| {
             let pool=self.mana_views[&entity].clone();
             let expected=self.mana_originals.insert(entity,pool.clone()).expect("managed mana baseline");
             changes.push(crate::comp::ManaSettlementChange {entity,expected,pool:pool.clone()});
@@ -1292,7 +1347,26 @@ impl<'a> ParallelWorldAdapter<'a> {
                 },
                 _=>true,
             });
-            self.outcomes.push(Outcome::ScriptManaCommit {changes,notifications});
+            if let Some(limit) = self.capped_limit.take() {
+                // Predict only for later casts in this dispatch. Settlement checks the original
+                // pool and repeats the clamp on the post-cost balance, never charging twice.
+                let (payer, (issued_tick, attempt)) = self.capped_caster.expect("validated capped cast");
+                let at = changes.iter().position(|c| c.entity == payer).expect("reserved metadata");
+                let projected = &mut result[at].1;
+                let debit = limit.min(projected.current());
+                projected.spend(debit).expect("bounded projected mana");
+                let change = changes.remove(at);
+                let (own, other) = notifications.into_iter().partition(|n| match n {
+                    crate::comp::ManaSettlementNotification::Spent {entity,..}
+                    | crate::comp::ManaSettlementNotification::Gained {entity,..} => *entity == payer,
+                });
+                self.outcomes.push(Outcome::CappedCastMana { change, notifications: own, limit, issued_tick, attempt });
+                if !changes.is_empty() {
+                    self.outcomes.push(Outcome::ScriptManaCommit { changes, notifications: other });
+                }
+            } else {
+                self.outcomes.push(Outcome::ScriptManaCommit {changes,notifications});
+            }
         }
         result
     }
@@ -1331,6 +1405,9 @@ impl<'a> ParallelWorldAdapter<'a> {
         self.refund_cooldown = false;
         self.refund_mana = false;
         self.hook_panicked = false;
+        self.capped_caster = None;
+        self.unmetered_forest = None;
+        self.capped_limit = None;
         self.mana_transaction = false;
         self.mana_views.clear();
         self.mana_dirty.clear();
@@ -2227,7 +2304,111 @@ impl<'a> GameWorld for ParallelWorldAdapter<'a> {
         use omb_script_abi::ext::{op, ExtArg as A, ExtValue as V};
         let _lap = crate::runtime::span_probe::tally(match op { op::STATUS_IMMUNE => "ext.immune", op::UNITS_IN_RANGE => "ext.units", op::UNIT_ATTR => "ext.attr", op::IS_VISIBLE_TO => "ext.visible",
             op::CUE => "ext.cue", op::TREE_ALIVE => "ext.tree", op::STATUS_INSTANCES => "ext.instances", op::RETIRED_IN_RANGE => "ext.retired", op::UNIT_ABILITY_ATTR => "ext.ability", _ => "ext.rest" });
+        if let Some(hook) = self.tick_mana.as_mut() {
+            if hook.summoning { return RErr("spawn continuation closed".into()); }
+            // An intervening ext call ends the old grant, including an empty slot read.
+            if op != 32 { hook.grant = None; }
+        }
         match (op, args.as_slice()) {
+            (33, [A::Unit(from), A::Num(limit), A::Str(ability)]) => {
+                if self.unmetered_forest.is_some() && self.unmetered_forest == Self::handle_to_entity(*from)
+                    && self.mana_transaction && *limit >= Fixed64::ZERO
+                    && ability.as_str() == super::cast_mana::FOREST_PULSE {
+                    self.unmetered_forest = None;
+                    return ROk(V::None);
+                }
+                let payer = self.managed_mana_entity(*from);
+                if payer.is_none() || payer != self.capped_caster.map(|row| row.0) || !self.mana_transaction
+                    || self.capped_limit.is_some() || *limit < Fixed64::ZERO
+                    || ability.as_str() != super::cast_mana::FOREST_PULSE {
+                    return RErr("invalid capped cast debit".into());
+                }
+                self.capped_limit = Some(*limit);
+                ROk(V::None)
+            }
+            (29, [A::Unit(owner), A::Num(amount), A::Str(ability), A::Str(slot), A::Str(context)]) => {
+                let Some(owner) = self.managed_mana_entity(*owner) else { return RErr("invalid mana owner".into()) };
+                let Some(hook) = self.tick_mana.as_mut() else { return RErr("not a tick hook".into()) };
+                let source = hook.source;
+                let Some(tag) = self.cache.tags.get(source) else { return RErr("missing tick source".into()) };
+                if *amount <= Fixed64::ZERO || !(1..=256).contains(&ability.len())
+                    || !(1..=256).contains(&slot.len()) || context.len() > 4096
+                    || !hook.spawns.is_empty()
+                    || hook.replies.iter().any(|r| r.request.slot == slot.as_str())
+                    || hook.cancellations.iter().any(|r| r.slot == slot.as_str())
+                    || hook.requests.len() >= 64 || hook.requests.iter().any(|r| r.slot == slot.as_str())
+                    || !super::tick_mana::same_team(&self.cache.faction, source, owner) {
+                    return RErr("invalid tick mana request".into());
+                }
+                hook.requests.push(super::tick_mana::Request {
+                    issued_team: self.cache.faction.get(source).map(|f| f.team_id),
+                    tick: self.cache.tick.0, source, owner, ordinal: hook.requests.len() as u32,
+                    amount: *amount, script: tag.unit_id.clone(), ability: ability.as_str().to_owned(),
+                    slot: slot.as_str().to_owned(), context: context.as_str().to_owned(),
+                });
+                ROk(V::None)
+            }
+            (30 | 31, [A::Str(slot)]) => {
+                if !(1..=256).contains(&slot.len()) { return RErr("invalid mana slot".into()); }
+                let Some(hook) = self.tick_mana.as_mut() else { return RErr("not a tick hook".into()) };
+                if let Some((index,c)) = hook.cancellations.iter().enumerate().find(|(_,c)| c.slot == slot.as_str()) {
+                    if index >= 64 || hook.cancellation_used & (1u64 << index) != 0 {
+                        return RErr("cancelled slot already consumed".into());
+                    }
+                    if op == 31 { return ROk(V::None); }
+                    hook.cancellation_used |= 1u64 << index;
+                    hook.consumed = true;
+                    hook.grant = None;
+                    return if c.paid { ROk(V::Str(format!("cancelled:{}",c.order).into())) }
+                        else { ROk(V::Bool(false)) };
+                }
+                let Some(i) = hook.replies.iter().position(|row| row.request.slot == slot.as_str()) else {
+                    if op == 31 {
+                        if let Some(pending) = hook.requests.iter().find(|r| r.slot == slot.as_str()) {
+                            return ROk(V::Str(pending.context.as_str().into()));
+                        }
+                    }
+                    return ROk(V::None);
+                };
+                if op == 31 { ROk(V::Str(hook.replies[i].request.context.as_str().into())) }
+                else {
+                    let reply = hook.replies.remove(i);
+                    let paid = reply.paid;
+                    hook.paid |= paid;
+                    hook.grant = paid.then_some(reply.request);
+                    hook.consumed = true;
+                    ROk(V::Bool(paid))
+                }
+            }
+            (32, [A::Unit(owner), A::Str(unit), A::Point(pos), A::Num(duration), A::Str(slot)]) => {
+                let Some(hook) = self.tick_mana.as_mut() else { return RErr("not a tick hook".into()) };
+                let Some(grant) = hook.grant.take() else { return RErr("missing spawn grant".into()) };
+                if !self.outcomes.is_empty() { return RErr("requires a dedicated spawn continuation".into()); }
+                let Some(owner) = Self::handle_to_entity(*owner) else { return RErr("bad summon owner".into()) };
+                if grant.owner != owner || grant.source != hook.source || grant.slot != slot.as_str()
+                    || grant.tick >= self.cache.tick.0 || grant.amount <= Fixed64::ZERO
+                    || grant.issued_team != self.cache.faction.get(hook.source).map(|f| f.team_id)
+                    || !self.cache.tags.get(hook.source).is_some_and(|t| t.unit_id == grant.script) {
+                    return RErr("wrong spawn payment".into());
+                }
+                let Some(faction) = self.cache.faction.get(owner).cloned() else { return RErr("missing faction".into()) };
+                if !hook.paid || !hook.requests.is_empty() || hook.spawns.len() >= 128
+                    || !(1..=256).contains(&unit.len()) || self.overlay_pos.contains_key(&owner)
+                    || !super::tick_mana::same_team(&self.cache.faction, hook.source, owner) {
+                    return RErr("invalid deferred summon".into());
+                }
+                hook.summoning = true;
+                hook.spawns.push(spawn_batch::Request {
+                    key: spawn_batch::Key { tick: self.cache.tick.0, source: hook.source, local: hook.spawns.len() as u32 },
+                    ordinal: hook.ordinal, owner, faction, player: self.cache.player_owner.get(owner).map(|p| p.player_id),
+                    unit: unit.as_str().to_owned(), pos: *pos, duration: *duration, cancelled: false,
+                });
+                ROk(V::None)
+            }
+            (32, _) => {
+                if let Some(hook) = self.tick_mana.as_mut() { hook.grant = None; }
+                RErr("expected payer, template, point, duration, slot".into())
+            }
             (op::DAMAGE_TRACE_ENABLED, []) => ROk(V::Bool(self.cache.damage_trace)),
             (op::CUE, [A::Num(cue), A::Unit(source), at, to, A::Num(radius), A::Num(duration)]) => {
                 // One hook over a crowd stops here: the tick's bound would drop these anyway.
@@ -2306,7 +2487,9 @@ impl<'a> GameWorld for ParallelWorldAdapter<'a> {
                 let (Some(rows), true) = (self.cache.retired_positions.as_ref(), *radius >= Fixed64::ZERO && *within >= Fixed64::ZERO)
                     else { return ROk(V::Units(abi_stable::std_types::RVec::new())) };
                 let now = self.cache.tick.0 as u64;
-                let span = u64::try_from((*within * Fixed64::from_i32(60)).raw() >> 10).unwrap_or(0);
+                // Nonnegative Q10 seconds. Widen before multiplying and keep the inclusive lower bound.
+                let span = (u128::from(within.raw() as u64) * u128::from(crate::lockstep_timing::LOCKSTEP_TPS)
+                    / crate::lockstep_timing::LOCKSTEP_FIXED_SCALE as u128) as u64;
                 let found = rows.units_in_range(omoba_sim::Vec2::new(center.x, center.y), *radius, now.saturating_sub(span));
                 ROk(V::Units(found.into_iter().filter(|(_, t)| team.is_none_or(|ally| (*t == mine) == ally))
                     .map(|(entity, _)| Self::entity_to_handle(entity)).collect()))
@@ -2391,6 +2574,9 @@ impl<'a> GameWorld for ParallelWorldAdapter<'a> {
                 }
             }
             (op::SCRIPT_ERROR, [A::Unit(holder), A::Str(ability), A::Str(hook), A::Str(message)]) => {
+                if ability.as_str() == "a09_deep_tentacles" && hook.as_str() == "on_ability_executed" {
+                    self.tentacle_hook_failed = true;
+                }
                 log::warn!("[scripting] {} {} on {}:{}: {}", ability.as_str(), hook.as_str(), holder.id, holder.gen, message.as_str());
                 if let Some(log) = &self.cache.script_errors {
                     let clip = |text: &str| text.chars().take(512).collect::<String>();

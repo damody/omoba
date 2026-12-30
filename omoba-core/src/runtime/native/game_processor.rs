@@ -1,5 +1,20 @@
 use std::borrow::Cow;
 
+// Consume the start exactly once, after validation and before any payment.
+fn start_mind_burst(world: &mut World, removed: &Removed, caster: Entity, effects: &mut Vec<Outcome>) -> bool {
+    let Some(at) = effects.iter().position(|row| matches!(row, Outcome::ScriptAbilityChannel { .. })) else {
+        return false;
+    };
+    let Outcome::ScriptAbilityChannel {
+        caster: source, owner, skill_id, level, spec, anchor: anchor @ super::ability_channel::Anchor::Unit(target),
+    } = effects.remove(at) else { return false };
+    if source != caster || skill_id != cast_wave::MIND_BURST
+        || removed.contains(&caster) || removed.contains(&target) {
+        return false;
+    }
+    begin_ability_channel(world, caster, owner, skill_id, level, spec, anchor)
+}
+
 /// One common transition for item and authored-skill recovery channels.
 fn begin_recovery_channel(world:&mut World,hero:Entity,owner:u32,spec:super::recovery_channel::Spec)->bool {
     if !super::recovery_channel::can_start(world,hero,owner,spec){return false;}
@@ -144,6 +159,11 @@ pub(crate) fn entity_by_id(world: &World, entity_id: u32) -> Option<Entity> {
 }
 
 pub(crate) fn clear_hero_command_queue(world: &mut World, hero: Entity) {
+    if let Some(mut plan) = world.try_fetch_mut::<crate::runtime::input_scheme::DirectionalStepPlan>() {
+        if let Some((issued,pid,input,_,_)) = plan.w16_moves.remove(&hero) {
+            eprintln!("W14M|queue_clear|{pid}|{input}|{issued}");
+        }
+    }
     {
         let mut queues = world.write_storage::<HeroCommandQueue>();
         if let Some(queue) = queues.get_mut(hero) {
@@ -382,6 +402,27 @@ pub fn drain_pending_moves(world: &mut World) {
                     .map(|buff_id| Outcome::ScriptRemoveBuff { target: hero, buff_id }));
             }
         }
+        let journal_move16 = |world: &World, stage: &str| {
+            if w16_trace(world) && stage != "queue_limit" {
+                if let Some(mut diags) = world.try_fetch_mut::<crate::runtime::input_scheme::DirectionalStepPlan>() {
+                    diags.w16_moves.remove(&hero);
+                    if let ("replace",HeroCommand::MoveTo { pos }) = (stage,command) {
+                        if req.admitted_correlation != 0 {
+                            let tick = world.read_resource::<Tick>().0;
+                            diags.w16_moves.insert(hero,(tick,req.owner_pid,req.admitted_correlation,pos,None));
+                        }
+                    }
+                }
+            }
+            if req.admitted_correlation == 0 || !w16_trace(world) { return; }
+            let (kind,pos) = match command {
+                HeroCommand::MoveTo { pos } => ("move",pos),
+                HeroCommand::AttackMove { pos } => ("attack_move",pos),
+                _ => return,
+            };
+            eprintln!("W16T|order|{}|{}|{}|{}:{}|{stage}|{kind}|{}|{}", world.read_resource::<Tick>().0,
+                req.owner_pid,req.admitted_correlation,hero.id(),hero.gen().id(),pos.x.raw(),pos.y.raw());
+        };
         if req.queued {
             let accepted = {
                 let mut queues = world.write_storage::<HeroCommandQueue>();
@@ -393,6 +434,7 @@ pub fn drain_pending_moves(world: &mut World) {
                     .expect("HeroCommandQueue just inserted but missing");
                 queue.append(command)
             };
+            journal_move16(world, if accepted { "append" } else { "queue_limit" });
             if !accepted {
                 log::warn!(
                     "HeroCommand rejected pid={} hero={:?} kind={} reason=queue_limit limit={}",
@@ -423,6 +465,7 @@ pub fn drain_pending_moves(world: &mut World) {
             .get_mut(hero)
             .expect("HeroCommandQueue just inserted but missing");
         queue.replace(command);
+        journal_move16(world, "replace");
     }
     drop(drain_span);
 }
@@ -1017,7 +1060,7 @@ pub fn handle_ability_cast_from_input(
     target_entity: Option<u32>,
     owner_pid: u32,
 ) -> Result<(), failure::Error> {
-    admit_ability_cast(world, ability_index, target_pos, None, target_entity, owner_pid)
+    admit_ability_cast(world, ability_index, target_pos, None, target_entity, owner_pid, 0)
         .map(|_| ())
         .map_err(|rejection| failure::err_msg(rejection.message))
 }
@@ -1040,6 +1083,7 @@ fn admit_ability_cast(
     vector_end: Option<omoba_sim::Vec2>,
     target_entity: Option<u32>,
     owner_pid: u32,
+    correlation: u32,
 ) -> Result<(Entity, String, Option<&'static str>), CommandRejection> {
     use super::command_outcome as code;
     register_projection_policy(
@@ -1156,14 +1200,16 @@ fn admit_ability_cast(
         super::order_targets::record(world, caster, *target, super::order_targets::OrderKind::Cast, Some(&ability_id));
     }
 
+    let direct_input = (correlation != 0 && w16_trace(world))
+        .then(|| (owner_pid, correlation, world.read_resource::<Tick>().0));
     world
         .write_resource::<ScriptEventQueue>()
-        .push(ScriptEvent::SkillCast {
+        .push_direct_input(ScriptEvent::SkillCast {
             caster,
             skill_id: ability_id.clone(),
             vector_end: vector_end.filter(|end| vector_end_in_reach(&target, *end)),
             target,
-        });
+        }, direct_input);
 
     log::info!(
         "AbilityCast ok pid={} slot={} ability='{}'",
@@ -1200,10 +1246,16 @@ pub fn drain_pending_ability_casts(world: &mut World) {
             req.vector_end,
             req.target_entity,
             req.owner_pid,
+            req.correlation,
         ) {
-            Ok((caster, skill_id, shape)) => world
-                .write_resource::<super::command_outcome::OwnerCommandOutcomes>()
-                .track_cast(caster, &skill_id, req.owner_pid, req.correlation, shape),
+            Ok((caster, skill_id, shape)) => {
+                world.write_resource::<super::command_outcome::OwnerCommandOutcomes>()
+                    .track_cast(caster, &skill_id, req.owner_pid, req.correlation, shape);
+                if req.correlation != 0 && w16_trace(world) {
+                    let tick = world.read_resource::<Tick>().0;
+                    eprintln!("W16J|track|{tick}|{}|{}|{}:{}|{skill_id}",req.owner_pid,req.correlation,caster.id(),caster.gen().id());
+                }
+            }
             Err(rejection) => {
                 log::warn!(
                     "AbilityCast failed pid={} ability_index={} code={}: {}",
@@ -2613,8 +2665,8 @@ impl<'a> TeamSight<'a> {
     }
     let occluders = self.occluders.get_or_init(|| world.try_fetch::<VisionOccluderSet>().map(|set| set.committed()).unwrap_or_default());
     let brushes = world.try_fetch::<crate::runtime::brush_vision::BrushVisionRegions>();
-    let brush_revealed=override_kind==Some(VisibilityOverrideKind::RevealBrush)
-        || state.is_some_and(|state|
+    let brush_revealed=override_kind==Some(VisibilityOverrideKind::RevealBrush);
+    let attack_revealed = state.is_some_and(|state|
             state.brush_reveal_teams(target).any(|team|team==viewer_team)
                 && world.read_storage::<CProperty>().get(target).is_some_and(|p|p.hp>Fixed64::ZERO));
     // A team never loses its own units to high ground.
@@ -2626,6 +2678,7 @@ impl<'a> TeamSight<'a> {
         let buffs = world.try_fetch::<BuffStore>();
         // Invisibility hides a unit from the other teams only (E645, same rule as Wave B).
         let stealth = if team == viewer_team { 0 } else { buffs.as_ref().map_or(profile, |buffs| buffs.visible_stealth_level(target, profile)) };
+        if attack_revealed && stealth == 0 { return true; }
         // A carrier that provides vision is seen by the other teams (E392; same rule as Wave B).
         let provided = stealth == 0 && team != viewer_team
             && buffs.as_ref().is_some_and(|buffs| buffs.has(target, super::ability_runtime::PROVIDES_VISION));
@@ -3361,6 +3414,330 @@ pub fn drain_pending_item_uses(world: &mut World) {
     drop(drain_span);
 }
 
+// These setters only touch the named TAttack. They consume one ordinal,
+// emit no facts or events and draw no RNG. All other outcomes are barriers.
+#[derive(Clone, Copy)]
+enum AttackEdit {
+    Count(Fixed64),
+    Power(Fixed64),
+    Range(Fixed64),
+    Interval(Fixed64),
+}
+
+fn attack_edit(row: &Outcome) -> Option<(Entity, AttackEdit)> {
+    match *row {
+        Outcome::ScriptSetAsdCount { entity, asd_count } => Some((entity, AttackEdit::Count(asd_count))),
+        Outcome::ScriptSetTowerAtk { entity, value } => Some((entity, AttackEdit::Power(value))),
+        Outcome::ScriptSetTowerRange { entity, value } => Some((entity, AttackEdit::Range(value))),
+        Outcome::ScriptSetAsdInterval { entity, value } => Some((entity, AttackEdit::Interval(value))),
+        _ => None,
+    }
+}
+
+fn settle_attack_run(
+    world: &World,
+    first: (Entity, AttackEdit),
+    pending: &mut std::collections::VecDeque<Outcome>,
+    next: &mut usize,
+    pool: &rayon::ThreadPool,
+    mask: &mut specs::BitSet,
+) {
+    settle_local_run(world, pool, mask, first, pending, next, attack_edit,
+        |_, attack: &mut TAttack, edit| {
+            match edit {
+                AttackEdit::Count(value) => attack.asd_count = value,
+                AttackEdit::Power(value) => {
+                    attack.atk_physic.bv = value;
+                    attack.atk_physic.v = value;
+                }
+                AttackEdit::Range(value) => {
+                    attack.range.bv = value;
+                    attack.range.v = value;
+                }
+                AttackEdit::Interval(value) => {
+                    attack.asd.bv = value;
+                    attack.asd.v = value;
+                }
+            }
+        });
+}
+
+// The first setter lives in the map. Only repeat writes to one entity
+// allocate a tail. Admission advances the global ordinal; these event-free
+// writes only need insertion order within each owner.
+struct SetterLane<T> {
+    first: T,
+    tail: Vec<T>,
+}
+
+impl<T> SetterLane<T> {
+    fn append(lanes: &mut BTreeMap<Entity, Self>, owner: Entity, row: T) {
+        use std::collections::btree_map::Entry;
+        match lanes.entry(owner) {
+            Entry::Vacant(entry) => { entry.insert(Self { first: row, tail: Vec::new() }); }
+            Entry::Occupied(mut entry) => entry.get_mut().tail.push(row),
+        }
+    }
+
+    fn ordered(self) -> impl Iterator<Item = T> {
+        std::iter::once(self.first).chain(self.tail)
+    }
+}
+
+// A batch may only consume consecutive setters of the same kind. Each write
+// owns one component and may consult immutable inputs, never another output.
+fn settle_local_run<C, V>(
+    world: &World,
+    pool: &rayon::ThreadPool,
+    mask: &mut specs::BitSet,
+    first: (Entity, V),
+    pending: &mut std::collections::VecDeque<Outcome>,
+    next: &mut usize,
+    decode: fn(&Outcome) -> Option<(Entity, V)>,
+    apply: impl Fn(Entity, &mut C, V) + Sync,
+) where
+    C: specs::Component<Storage = specs::storage::VecStorage<C>> + Send + Sync,
+    V: Send,
+{
+    use rayon::prelude::*;
+    let mut lanes = BTreeMap::new();
+    let mut row = first;
+    loop {
+        SetterLane::append(&mut lanes, row.0, row.1);
+        *next += 1;
+        let Some(next_row) = pending.front().and_then(decode) else { break };
+        pending.pop_front();
+        row = next_row;
+    }
+    let entities = world.entities();
+    let mut storage = world.write_storage::<C>();
+    mask.clear();
+    for &entity in lanes.keys() {
+        if storage.mask().contains(entity.id()) { mask.add(entity.id()); }
+    }
+    // Generation is checked again after joining by numeric index.
+    let mut work = Vec::with_capacity(lanes.len());
+    work.extend((&*mask, &entities, &mut storage).join().filter_map(|(_, entity, slot)| {
+        lanes.remove(&entity).map(|rows| (entity, slot, rows))
+    }));
+    let apply = &apply;
+    pool.install(|| work.into_par_iter().with_max_len(1).for_each(|(entity, slot, rows)| {
+        for value in rows.ordered() { apply(entity, slot, value); }
+    }));
+}
+
+fn tower_timer(row: &Outcome) -> Option<(Entity, Fixed64)> {
+    match *row {
+        Outcome::ScriptSetTowerInternalCooldown { entity, duration } => Some((entity, duration)),
+        _ => None,
+    }
+}
+
+
+fn script_position(row: &Outcome) -> Option<(Entity, omoba_sim::Vec2)> {
+    match *row {
+        Outcome::ScriptSetPos { entity, pos } => Some((entity, pos)),
+        _ => None,
+    }
+}
+
+// Summon movement emits position then facing per unit. Only enter the paired
+// path when both complete pairs are present, without skipping a boundary.
+fn paired_moves(first: Entity, pending: &std::collections::VecDeque<Outcome>) -> bool {
+    matches!(
+        (pending.front(), pending.get(1), pending.get(2)),
+        (Some(Outcome::ScriptSetFacing { entity: a, .. }),
+         Some(Outcome::ScriptSetPos { entity: b, .. }),
+         Some(Outcome::ScriptSetFacing { entity: c, .. }))
+        | (Some(Outcome::ScriptSetFacing { entity: a, .. }),
+           Some(Outcome::ScriptSetFacing { entity: b, .. }),
+           Some(Outcome::ScriptSetAsdCount { entity: c, .. }))
+         if *a == first && b == c && *b != first
+    )
+}
+
+
+fn settle_position_run(
+    world: &World,
+    pool: &rayon::ThreadPool,
+    mask: &mut specs::BitSet,
+    first: (Entity, omoba_sim::Vec2),
+    pending: &mut std::collections::VecDeque<Outcome>,
+    next: &mut usize,
+) {
+    use specs::storage::MaskedStorage;
+    let team = world.try_fetch::<crate::runtime::summoner_transport::DisclosedSummonerAuthority>()
+        .map(|team| team.0);
+    let factions = (team.is_some() && world.has_value::<MaskedStorage<Faction>>())
+        .then(|| world.read_storage::<Faction>());
+    let heroes = world.has_value::<MaskedStorage<Hero>>().then(|| world.read_storage::<Hero>());
+    let radii = world.has_value::<MaskedStorage<CollisionRadius>>().then(|| world.read_storage::<CollisionRadius>());
+    let regions = world.try_fetch::<BlockedRegions>();
+    // Same rules as handle_script_set_pos. Only public terrain participates,
+    // never the dynamic positions of the other lanes or their collision grid.
+    let place = |entity: Entity, slot: &mut Pos, pos: omoba_sim::Vec2| {
+        if let Some(team) = team {
+            let own = factions.as_ref().and_then(|storage| storage.get(entity))
+                .is_some_and(|f| u32::try_from(f.team_id).ok() == Some(team));
+            if !own { return; }
+        }
+        if heroes.as_ref().is_some_and(|storage| storage.get(entity).is_some()) {
+            if let Some(regions) = regions.as_deref() {
+                let radius = radii.as_ref().and_then(|storage| storage.get(entity))
+                    .map_or(Fixed64::ZERO, |r| r.0.max(Fixed64::ZERO));
+                if let Some(at) = super::blink_landing::clear_space(regions, pos, radius) {
+                    slot.0 = at;
+                }
+                return;
+            }
+        }
+        slot.0 = pos;
+    };
+    if !matches!(pending.front(), Some(Outcome::ScriptSetFacing { .. })) {
+        settle_local_run(world, pool, mask, first, pending, next, script_position, place);
+        return;
+    }
+
+    use rayon::prelude::*;
+    let mut positions = world.write_storage::<Pos>();
+    let mut facings = world.write_storage::<Facing>();
+    mask.clear();
+    let mut lanes = BTreeMap::new();
+    enum Pair {
+        Move(omoba_sim::Vec2, omoba_sim::Angle),
+        Charge(omoba_sim::Angle, Fixed64),
+    }
+    let Some(Outcome::ScriptSetFacing { facing, .. }) = pending.pop_front() else {
+        unreachable!("paired facing checked before consuming position")
+    };
+    SetterLane::append(&mut lanes, first.0, Pair::Move(first.1, facing));
+    *next += 2;
+
+    // After the opening move, a unit may be moving or charging independently
+    // of its predecessor. Peek both rows before consuming either one.
+    let mut attacks = None;
+    while let (Some(head), Some(tail)) = (pending.front(), pending.get(1)) {
+        let (owner, pair) = match (head, tail) {
+            (Outcome::ScriptSetPos { entity, pos },
+             Outcome::ScriptSetFacing { entity: other, facing }) if entity == other =>
+                (*entity, Pair::Move(*pos, *facing)),
+            (Outcome::ScriptSetFacing { entity, facing },
+             Outcome::ScriptSetAsdCount { entity: other, asd_count }) if entity == other => {
+                if attacks.is_none() {
+                    if !world.has_value::<MaskedStorage<TAttack>>() { break; }
+                    attacks = Some(world.write_storage::<TAttack>());
+                }
+                (*entity, Pair::Charge(*facing, *asd_count))
+            }
+            _ => break,
+        };
+        SetterLane::append(&mut lanes, owner, pair);
+        *next += 2;
+        pending.pop_front();
+        pending.pop_front();
+    }
+    for &owner in lanes.keys() {
+        if positions.mask().contains(owner.id()) || facings.mask().contains(owner.id())
+            || attacks.as_ref().is_some_and(|a| a.mask().contains(owner.id()))
+        {
+            mask.add(owner.id());
+        }
+    }
+    let entities = world.entities();
+    let mut work = Vec::with_capacity(lanes.len());
+    let moving = (&*mask, &entities, (&mut positions).maybe(), (&mut facings).maybe());
+    if let Some(storage) = attacks.as_mut() {
+        work.extend((moving, storage.maybe()).join().filter_map(|((_, entity, point, turn), attack)| {
+            lanes.remove(&entity).map(|rows| (entity, point, turn, attack, rows))
+        }));
+    } else {
+        work.extend(moving.join().filter_map(|(_, entity, point, turn)| {
+            lanes.remove(&entity).map(|rows| (entity, point, turn, None, rows))
+        }));
+    }
+    pool.install(|| work.into_par_iter().with_max_len(1).for_each(|(entity, mut point, mut turn, mut attack, rows)| {
+        for pair in rows.ordered() {
+            match pair {
+                Pair::Move(pos, facing) => {
+                    if let Some(slot) = point.as_deref_mut() { place(entity, slot, pos); }
+                    if let Some(slot) = turn.as_deref_mut() { slot.0 = facing; }
+                }
+                Pair::Charge(facing, count) => {
+                    if let Some(slot) = turn.as_deref_mut() { slot.0 = facing; }
+                    if let Some(slot) = attack.as_deref_mut() { slot.asd_count = count; }
+                }
+            }
+        }
+    }));
+}
+
+
+// Only complete Facing -> Count pairs, beginning with two different owners.
+// Neither setter publishes events or reads the other owner's components.
+fn settle_turn_counts(
+    world: &World,
+    first: (Entity, omoba_sim::Angle),
+    pending: &mut std::collections::VecDeque<Outcome>,
+    next: &mut usize,
+    pool: &rayon::ThreadPool,
+    mask: &mut specs::BitSet,
+) {
+    use rayon::prelude::*;
+    let mut lanes = BTreeMap::new();
+    let (mut owner, mut angle) = first;
+    loop {
+        let Some(Outcome::ScriptSetAsdCount { asd_count, .. }) = pending.pop_front() else {
+            unreachable!("count checked before consuming facing")
+        };
+        SetterLane::append(&mut lanes, owner, (angle, asd_count));
+        *next += 2;
+        let (Some(Outcome::ScriptSetFacing { entity, facing }),
+             Some(Outcome::ScriptSetAsdCount { entity: other, .. })) =
+            (pending.front(), pending.get(1)) else { break };
+        if entity != other { break; }
+        (owner, angle) = (*entity, *facing);
+        pending.pop_front();
+    }
+    let entities = world.entities();
+    let mut facings = world.write_storage::<Facing>();
+    let mut attacks = world.write_storage::<TAttack>();
+    mask.clear();
+    for &entity in lanes.keys() {
+        if facings.mask().contains(entity.id()) || attacks.mask().contains(entity.id()) {
+            mask.add(entity.id());
+        }
+    }
+    // Either component can be absent. The generation must match for both.
+    let mut work = Vec::with_capacity(lanes.len());
+    work.extend((&*mask, &entities, (&mut facings).maybe(), (&mut attacks).maybe())
+        .join().filter_map(|(_, entity, facing, attack)| {
+            lanes.remove(&entity).map(|rows| (facing, attack, rows))
+        }));
+    pool.install(|| work.into_par_iter().with_max_len(1).for_each(|(mut facing, mut attack, rows)| {
+        for (angle, count) in rows.ordered() {
+            if let Some(slot) = facing.as_deref_mut() { slot.0 = angle; }
+            if let Some(slot) = attack.as_deref_mut() { slot.asd_count = count; }
+        }
+    }));
+}
+
+
+// ScriptSetFacing has no fact, callback or random draw. Consume exactly the
+// adjacent setters; every other outcome is a visibility boundary.
+fn settle_facing_run(
+    world: &World,
+    first: (Entity, omoba_sim::Angle),
+    pending: &mut std::collections::VecDeque<Outcome>,
+    next: &mut usize,
+    pool: &rayon::ThreadPool,
+    mask: &mut specs::BitSet,
+) {
+    settle_local_run(world, pool, mask, first, pending, next, |row| match *row {
+        Outcome::ScriptSetFacing { entity, facing } => Some((entity, facing)),
+        _ => None,
+    }, |_, slot: &mut Facing, facing| slot.0 = facing);
+}
+
 /// The units a batch of outcomes takes away, in order.
 #[derive(Default)]
 struct Removed { list: Vec<Entity>, set: std::collections::HashSet<Entity> }
@@ -3446,6 +3823,8 @@ fn outcome_kind(outcome: &Outcome) -> &'static str {
         Outcome::ScriptStartCooldown { .. } => "ScriptStartCooldown",
         Outcome::ScriptConsumeCharge { .. } => "ScriptConsumeCharge",
         Outcome::ScriptSetMana { .. } => "ScriptSetMana",
+        Outcome::CappedCastMana { .. } => "CappedCastMana",
+        Outcome::TickManaBatch { .. } => "TickManaBatch",
         Outcome::ScriptManaCommit { .. } => "ScriptManaCommit",
         Outcome::ScriptManaGained { .. } => "ScriptManaGained",
         Outcome::ScriptManaSpent { .. } => "ScriptManaSpent",
@@ -3468,17 +3847,64 @@ fn game_end_event(_winner: &str, data: serde_json::Value) -> RuntimeEvent {
 #[path = "summon_settlement_tests.rs"]
 mod summon_settlement_tests;
 
+#[path = "cast_wave.rs"]
+mod cast_wave;
 #[path = "cast_settlement.rs"]
 mod cast_settlement;
+pub(super) fn release_unbound_passive(world:&World, effects:&[Outcome]) {
+    cast_settlement::release_spawns(world,effects);
+}
 #[path = "raw_damage.rs"]
 mod raw_damage;
 #[path = "zone_pulse_settlement.rs"]
 mod zone_pulse_settlement;
 
+/// Script transactions own reservations after adapter handoff. The managed
+/// tick guard handles its own published rows, not these nested transactions.
+struct PendingCasts<'a> {
+    world: &'a mut World,
+    rows: std::collections::VecDeque<Outcome>,
+}
+
+impl Drop for PendingCasts<'_> {
+    fn drop(&mut self) {
+        for row in &self.rows {
+            let tx = match row {
+                Outcome::ScriptCastPreAdmitted { transaction, .. } => transaction.as_ref(),
+                other => other,
+            };
+            match tx {
+                Outcome::ScriptCastTransaction { before_effects, outcomes, .. } => {
+                    cast_settlement::release_spawns(self.world, before_effects);
+                    cast_settlement::release_spawns(self.world, outcomes);
+                }
+                Outcome::SpawnSummoned { entity, .. } => {
+                    // The tail also owns standalone, non-managed script summons.
+                    cast_settlement::release_spawns(self.world, std::slice::from_ref(tx));
+                    super::scripting::parallel_world_adapter::spawn_batch::finish(self.world, *entity);
+                }
+                Outcome::ScriptItemTransaction { outcomes, .. } => {
+                    cast_settlement::release_spawns(self.world, outcomes);
+                }
+                _ => {}
+            }
+        }
+    }
+}
+
 pub fn process_outcomes(
     world: &mut World,
     events: &mut impl RuntimeEventSink,
 ) -> Result<(), failure::Error> {
+    let guard = super::scripting::parallel_world_adapter::spawn_batch::Settlement(world);
+    process_outcomes_inner(guard.0, events)
+}
+
+fn process_outcomes_inner(
+    world: &mut World,
+    events: &mut impl RuntimeEventSink,
+) -> Result<(), failure::Error> {
+    super::scripting::cast_mana::CastManaReceipts::begin(world);
     // Life before this tick's first batch: script dispatch reads it (E194).
     super::tick_start_hp::capture(world);
     prune_projectile_origins(world);
@@ -3502,42 +3928,23 @@ pub fn process_outcomes(
     .entered();
 
     let projection_tick = world.try_fetch::<Tick>().map(|tick| tick.0).unwrap_or(0);
-    fn pre_admit(world:&World,remove_uids:&[Entity],transaction:Outcome) -> Outcome {
-        let mut transaction = transaction;
-        let admitted = match &mut transaction {
-            Outcome::ScriptCastTransaction {caster,skill_id,rank,faction,player_owner,expected_mana,outcomes,cues,..} => {
-                let refusal = if remove_uids.contains(caster) {Some("caster_removed")} else {
-                    cast_settlement::admission(world,*caster,skill_id,*rank,faction.as_ref(),*player_owner,expected_mana.as_ref(),outcomes,cues.len()).err()
-                        // Summon placement is judged on the same batch-start world as mana.
-                        .or_else(||cast_settlement::plan_summons(world,outcomes).is_none().then_some("summon_placement"))
-                };
-                // Like AbilityCast's own refusals, the settlement's reason is in the log (E614).
-                if let Some(reason) = refusal {
-                    log::info!("[scripting] cast refused at settlement caster={} ability='{}' reason={}", caster.id(), skill_id, reason);
-                }
-                if let Some(reason) = refusal.filter(|_| super::cast_trace::enabled(world)) {
-                    super::cast_trace::record(world, [super::cast_trace::CastTraceRow { tick: world.try_fetch::<Tick>().map_or(0, |tick| tick.0),
-                        caster: *caster, ability: skill_id.clone(), result: super::cast_trace::CastTraceResult::SettlementRefused(reason) }]);
-                }
-                let admitted = refusal.is_none();
-                if admitted {cast_settlement::apply_caster_mana(world,*caster,outcomes);}
-                admitted
-            }
-            _ => return transaction,
-        };
-        Outcome::ScriptCastPreAdmitted {transaction: Box::new(transaction), admitted}
-    }
+    let observe16 = w16_trace(world);
+    let mut trace16: Vec<(Entity,String,Vec<(Entity,String,i64,i64)>)> = Vec::new();
+    use cast_wave::pre_admit;
     // Admit every managed cast of this batch against the batch-start world,
     // in order, before any effect settles. A hidden same-tick effect of
     // another player (mana drain, control, lethal damage) must not flip
     // admission: the casting team's replica cannot see it and would diverge.
     // Only the admitted cast's own mana commit applies now, so the same
     // caster's next cast in this batch admits against its reserved ledger.
-    let mut pending: std::collections::VecDeque<_> = outcomes.into_iter().map(|outcome|pre_admit(world,&remove_uids,outcome)).collect();
+    let rows = cast_wave::admit_batch(world, &remove_uids, outcomes);
+    let mut batch = PendingCasts { world, rows };
+    let world = &mut *batch.world;
+    let mut pending = &mut batch.rows;
     // A cast the settlement refused commits its cooldown like a refused handler (E635).
     if world.try_fetch::<crate::runtime::MobaMatch>().is_some() {
         let refused: Vec<(Entity, String)> = pending.iter().filter_map(|outcome| match outcome {
-            Outcome::ScriptCastPreAdmitted {transaction, admitted: false} => match &**transaction {
+            Outcome::ScriptCastPreAdmitted {transaction, admitted: false, ..} => match &**transaction {
                 Outcome::ScriptCastTransaction {caster, skill_id, ..} => Some((*caster, skill_id.clone())),
                 _ => None,
             },
@@ -3558,16 +3965,95 @@ pub fn process_outcomes(
     let mut credit_set = false;
     // An instant attack's damage: the packet right after its InstantAttack (E475).
     let mut instant_hit: Option<(Entity, Entity)> = None;
+    // Only capacity survives a setter run. The join yields the live generation;
+    // lanes.remove uses the full Entity, never just its numeric mask index.
+    let mut setter_mask = specs::BitSet::new();
     let mut next_ordinal = 0usize;
     // The units whose statuses already heard their death this batch (scripting::owner_death).
     let mut death_heard: Vec<Entity> = Vec::new();
     let mut zone_damage: Option<zone_pulse_settlement::ZoneDamage> = None;
+    let mut flight_hits = super::ability_projectile::HitWrites::default();
+    let mut projectile_defenses = raw_damage::ProjectileDefenses::default();
     // Zone hits go through the same numbered settlement as other raw packets.
     // Their handlers write follow-ups to next_outcomes, leaving pending intact.
     while let Some(outcome) = zone_damage.as_mut().and_then(Iterator::next).or_else(|| {
         zone_damage = None;
         pending.pop_front()
     }) {
+        flight_hits.before(world, &outcome);
+        if let Some(first) = tower_timer(&outcome) {
+            if damage_tag.is_none() && instant_hit.is_none() && damage_credit.is_none()
+                && !credit_set && zone_damage.is_none()
+                && pending.front().and_then(tower_timer).is_some_and(|(other, _)| other != first.0)
+            {
+                if let Some(pool) = world.try_fetch::<crate::runtime::OwnedEcsPool>() {
+                    let _lap = crate::runtime::span_probe::tally("ScriptSetTowerInternalCooldown*");
+                    settle_local_run(world, &pool.0, &mut setter_mask, first, &mut pending, &mut next_ordinal,
+                        tower_timer, |_, tower: &mut Tower, duration| {
+                            tower.ultimate_cooldown = duration.max(Fixed64::ZERO);
+                        });
+                    continue;
+                }
+            }
+        }
+
+        if let Some(first) = script_position(&outcome) {
+            if damage_tag.is_none() && instant_hit.is_none() && damage_credit.is_none()
+                && !credit_set && zone_damage.is_none()
+                && (pending.front().and_then(script_position).is_some_and(|(other, _)| other != first.0)
+                    || paired_moves(first.0, &pending))
+            {
+                if let Some(pool) = world.try_fetch::<crate::runtime::OwnedEcsPool>() {
+                    let _lap = crate::runtime::span_probe::tally("ScriptSetPos*");
+                    settle_position_run(world, &pool.0, &mut setter_mask, first, &mut pending, &mut next_ordinal);
+                    continue;
+                }
+            }
+        }
+
+        if let Outcome::ScriptSetFacing { entity, facing } = &outcome {
+            if damage_tag.is_none() && instant_hit.is_none() && damage_credit.is_none()
+                && !credit_set && zone_damage.is_none()
+                && matches!((pending.front(), pending.get(1), pending.get(2)),
+                    (Some(Outcome::ScriptSetAsdCount { entity: a, .. }),
+                     Some(Outcome::ScriptSetFacing { entity: b, .. }),
+                     Some(Outcome::ScriptSetAsdCount { entity: c, .. }))
+                     if a == entity && b == c && b != entity)
+            {
+                if let Some(pool) = world.try_fetch::<crate::runtime::OwnedEcsPool>() {
+                    let _lap = crate::runtime::span_probe::tally("FacingAndCount*");
+                    settle_turn_counts(world, (*entity, *facing), &mut pending, &mut next_ordinal, &pool.0, &mut setter_mask);
+                    continue;
+                }
+            }
+        }
+
+        if let Outcome::ScriptSetFacing { entity, facing } = &outcome {
+            if damage_tag.is_none() && instant_hit.is_none() && damage_credit.is_none()
+                && !credit_set && zone_damage.is_none()
+                && matches!(pending.front(), Some(Outcome::ScriptSetFacing { entity: other, .. }) if entity != other)
+            {
+                if let Some(pool) = world.try_fetch::<crate::runtime::OwnedEcsPool>() {
+                    let _lap = crate::runtime::span_probe::tally("ScriptSetFacing*");
+                    settle_facing_run(world, (*entity, *facing), &mut pending, &mut next_ordinal, &pool.0, &mut setter_mask);
+                    continue;
+                }
+            }
+        }
+
+        if let Some(first) = attack_edit(&outcome) {
+            if damage_tag.is_none() && instant_hit.is_none() && damage_credit.is_none()
+                && !credit_set && zone_damage.is_none()
+                && pending.front().and_then(attack_edit).is_some_and(|(other, _)| other != first.0)
+            {
+                if let Some(pool) = world.try_fetch::<crate::runtime::OwnedEcsPool>() {
+                    let _lap = crate::runtime::span_probe::tally("AttackEdit*");
+                    settle_attack_run(world, first, &mut pending, &mut next_ordinal, &pool.0, &mut setter_mask);
+                    continue;
+                }
+            }
+        }
+
         // An aura gives a crowd plain rows, one after another: they all go in at once.
         if matches!(&outcome, Outcome::AddBuff {buff_id, payload, ..} if plain_buff(buff_id, payload))
             && damage_tag.is_none() && instant_hit.is_none() && damage_credit.is_none() && !credit_set {
@@ -3575,7 +4061,8 @@ pub fn process_outcomes(
             let mut guard = world.try_fetch_mut::<crate::runtime::vitals_guard::VitalsGuard>();
             let mut buffs = world.write_resource::<BuffStore>();
             let mut first = Some(outcome);
-            buffs.add_all(std::iter::from_fn(|| {
+            let pool = world.try_fetch::<crate::runtime::OwnedEcsPool>();
+            buffs.add_plain_in_pool(pool.as_ref().map(|p| &*p.0), std::iter::from_fn(|| {
                 let next = first.take().or_else(|| pending.pop_front_if(|next| matches!(next, Outcome::AddBuff {buff_id, payload, ..} if plain_buff(buff_id, payload))))?;
                 let Outcome::AddBuff {target, buff_id, duration, payload} = next else { unreachable!("only rows are taken") };
                 next_ordinal += 1;
@@ -3617,6 +4104,7 @@ pub fn process_outcomes(
         };
         // Raw packets cannot be inferred from predeclared or a damage profile.
         // Convert before facts/vitals tracking and never feed settled packets back here.
+        let raw16 = matches!(&outcome, Outcome::RawDamage { origin: None, .. });
         let outcome=match outcome {
             Outcome::IndependentDamageZonePulse {source,key,lease}=>{
                 let (damage, effects) = zone_pulse_settlement::independent_pulse(world, source, &key, lease, &remove_uids);
@@ -3625,7 +4113,7 @@ pub fn process_outcomes(
                 continue;
             },
             Outcome::AbilityProjectileStep {projectile,from,to,arrival,terminal}=>{
-                for child in super::ability_projectile::settle_step(world,projectile,from,to,arrival,terminal,&remove_uids).into_iter().rev(){pending.push_front(child);}
+                for child in super::ability_projectile::settle_recording(world,projectile,from,to,arrival,terminal,&remove_uids,&mut flight_hits).into_iter().rev(){pending.push_front(child);}
                 continue;
             },
             // Launch envelope: never stored as a buff, never published as AddBuff.
@@ -3697,6 +4185,10 @@ pub fn process_outcomes(
                 continue;
             },
             Outcome::RawDamage {pos,phys,magi,real,source,target,damage_profile,origin}=>{
+                if origin.is_none() && w16_async(world) {
+                    eprintln!("W16D|raw|{projection_tick}|{outcome_ordinal}|{}:{}|{}:{}|{}|{}|{}|{damage_profile}",
+                        source.id(),source.gen().id(),target.id(),target.gen().id(),phys.raw(),magi.raw(),real.raw());
+                }
                 let tag=tag_now;
                 let trace=super::damage_trace::enabled(world).then(||{
                     let tag=tag.unwrap_or_default();
@@ -3710,7 +4202,11 @@ pub fn process_outcomes(
                     continue;
                 }
                 let attack=origin.as_ref().is_some_and(|origin|origin.normal_attack||origin.script_attack);
-                let settled=raw_damage::settle(world,target,phys,magi,real,damage_profile,attack);
+                let settled = if origin.is_some() {
+                    projectile_defenses.resolve(world, &pending, target, [phys, magi, real], damage_profile, attack)
+                } else {
+                    raw_damage::settle(world,target,phys,magi,real,damage_profile,attack)
+                };
                 if let Some(mut row)=trace {
                     // handle_damage admits the converted packet later in this same iteration, against
                     // this same world: the trace records that decision.
@@ -3827,22 +4323,48 @@ pub fn process_outcomes(
             Outcome::ScriptDamageCredit {..}=>unreachable!("damage credit taken before settlement"),
             // A transaction produced mid-batch (not seen by pre-admission) admits here.
             transaction @ Outcome::ScriptCastTransaction {..} => pending.push_front(pre_admit(world,&remove_uids,transaction)),
-            Outcome::ScriptCastPreAdmitted {transaction, admitted} => {
-                let Outcome::ScriptCastTransaction {caster,skill_id,mut outcomes,cues,aggression_target,..} = *transaction
+            Outcome::ScriptCastPreAdmitted {transaction, admitted, deferred} => {
+                let Outcome::ScriptCastTransaction {caster,skill_id,mut outcomes,cues,aggression_target,expected_mana,mut before_effects,..} = *transaction
                     else {unreachable!("pre-admission wraps cast transactions only")};
-                let planned = admitted.then(||cast_settlement::plan_summons(world,&outcomes)).flatten();
+                let ready = admitted && (!deferred || cast_settlement::balance_ready(world,caster,&skill_id,expected_mana.as_ref(),&mut outcomes,before_effects.is_empty()));
+                let mixed = if ready && deferred {cast_settlement::mixed_payment(caster,&remove_uids,&outcomes)} else {Some(false)};
+                let planned = (ready && mixed.is_some()).then(||cast_settlement::plan_at(world,&before_effects,&outcomes,&Default::default())).flatten()
+                    .filter(|_| skill_id != cast_wave::MIND_BURST
+                    || start_mind_burst(world, &remove_uids, caster, &mut outcomes));
                 if let Some(planned) = planned {
+                    w16_proposals(world,caster,&skill_id,None,&outcomes);
                     let mut spawned_units:Vec<String>=Vec::new();
                     for outcome in &outcomes {if let Outcome::SpawnSummoned {unit_id,..}=outcome {
                         if !spawned_units.contains(unit_id) {spawned_units.push(unit_id.clone());}}}
-                    for spawn in planned {spawn.commit(world,projection_tick,&mut next_ordinal)?;}
+                    for spawn in planned {
+                        spawn.commit(world, projection_tick, &mut next_ordinal).inspect_err(|_| {
+                            cast_settlement::release_spawns(world, &before_effects);
+                            cast_settlement::release_spawns(world, &outcomes);
+                        })?;
+                    }
+                    // All reserved siblings now exist. Never enqueue a second standalone spawn.
+                    before_effects.retain(|effect| !matches!(effect, Outcome::SpawnSummoned {..}));
+                    if mixed == Some(true) {cast_settlement::confirm_mixed(world,&mut outcomes);}
+                    else if deferred {cast_settlement::apply_caster_mana(world,caster,&mut outcomes);}
                     outcomes.retain(|outcome|!matches!(outcome,Outcome::SpawnSummoned {..}));
                     // Per-owner live cap (content `summon.owner_cap`): the earliest beyond it leave now.
                     let retired=super::summon_owner_cap::after_cast(world,caster,&skill_id,&spawned_units);
                     if let Some(target)=aggression_target {super::moba_match::record_moba_champion_aggression(world,caster,target,true);}
+                    if observe16 {
+                        let store = world.read_resource::<BuffStore>();
+                        let mut direct = Vec::new();
+                        for row in &outcomes {
+                            if let Outcome::AddBuff {target,buff_id,duration,..} = row {
+                                let was = store.get(*target,buff_id).map_or(0,|b| b.remaining.raw());
+                                direct.push((*target,buff_id.clone(),duration.raw(),was));
+                            }
+                        }
+                        trace16.push((caster,skill_id.clone(),direct));
+                    }
                     pending.push_front(Outcome::ScriptCastCommitted {caster,cues});
                     for effect in outcomes.into_iter().rev() {pending.push_front(effect);}
                     for entity in retired.into_iter().rev() {pending.push_front(Outcome::EntityRemoved {entity});}
+                    for effect in before_effects.into_iter().rev() {pending.push_front(effect);}
                 } else {
                     // Late serial admission: the owner's input is rejected, never silently scheduled.
                     // Only an authoritative world can judge it (host lifecycles need MobaMatch).
@@ -3850,10 +4372,28 @@ pub fn process_outcomes(
                     if let Some(mut journal)=world.try_fetch_mut::<super::command_outcome::OwnerCommandOutcomes>() {
                         journal.reject_cast_if(caster,&skill_id,super::command_outcome::CAST_REJECTED,authoritative);
                     }
+                    cast_settlement::release_spawns(world,&before_effects);
                     cast_settlement::reject(world,caster,&skill_id,&outcomes);
                 }
             }
-            Outcome::ScriptCastCommitted {caster,cues} => {cast_settlement::publish(world,caster,cues);}
+            Outcome::ScriptCastCommitted {caster,cues} => {
+                if observe16 {
+                    if let Some((owner,skill,direct)) = trace16.pop().filter(|row| row.0 == caster) {
+                        let store = world.read_resource::<BuffStore>();
+                        eprintln!("W16J|commit|{projection_tick}|{}:{}|{skill}|{}",owner.id(),owner.gen().id(),direct.len());
+                        for (target,key,duration,was) in direct {
+                            let now = store.get(target,&key).map_or(0,|b| b.remaining.raw());
+                            if now > 0 && now != was {
+                                eprintln!("W16J|changed|{projection_tick}|{}:{}|{skill}|{}:{}|{key}|{duration}|{was}|{now}",
+                                    owner.id(),owner.gen().id(),target.id(),target.gen().id());
+                            }
+                        }
+                    } else {
+                        eprintln!("W16J|unpaired|{projection_tick}");
+                    }
+                }
+                cast_settlement::publish(world,caster,cues);
+            }
             Outcome::ScriptItemTransaction {owner,owner_pid,slot,item_id,target,target_point,outcomes,refund} => {
                 // items.dll: the use and its effects commit together, or neither (item changed).
                 // Its summons are planned like a cast's (cast_settlement plan_summons) before the use
@@ -3870,7 +4410,10 @@ pub fn process_outcomes(
                     committed_charges.insert((crate::runtime::canonical_entity_id(owner), Hero::ITEM_CHARGE_SLOT | u32::from(catalog.catalog_id)),
                         (owner, item_charge_key(&item_id)));
                 }
-                for spawn in planned {spawn.commit(world,projection_tick,&mut next_ordinal)?;}
+                for spawn in planned {
+                    spawn.commit(world, projection_tick, &mut next_ordinal)
+                        .inspect_err(|_| cast_settlement::release_spawns(world, &outcomes))?;
+                }
                 for effect in outcomes.into_iter().filter(|o|!matches!(o,Outcome::SpawnSummoned {..})).rev() {pending.push_front(effect);}
             }
             Outcome::ProjectileContext {..} => unreachable!("nested projectile contexts are rejected"),
@@ -3943,7 +4486,8 @@ pub fn process_outcomes(
             } => {
                 let attack = instant_now == Some((source, target));
                 if attack { world.insert(super::rules::damage::AttackPacket); }
-                let result = handle_damage(world, &mut next_outcomes, pos, phys, magi, real, source, target, damage_profile, predeclared);
+                let trace16 = (raw16 && w16_async(world)).then_some((projection_tick as u64, outcome_ordinal));
+                let result = handle_damage_record16(world, &mut next_outcomes, pos, phys, magi, real, source, target, damage_profile, predeclared, trace16);
                 if attack { world.remove::<super::rules::damage::AttackPacket>(); }
                 result?
             }
@@ -3960,7 +4504,7 @@ pub fn process_outcomes(
                 let result = handle_damage(world, &mut next_outcomes, pos, phys, magi, real,
                     source, target, damage_profile, predeclared);
                 world.remove::<ProjectileImpactOrigin>();
-                result?;
+                result.inspect_err(|_| flight_hits.flush(world))?;
             }
             Outcome::AttackJudged { attacker, target, projectile, hit, source_missed } =>
                 super::rules::attack::judged(world, attacker, target, projectile, hit, source_missed),
@@ -4004,8 +4548,48 @@ pub fn process_outcomes(
                 target,
                 buff_id,
                 duration,
-                payload,
-            } => handle_add_buff(world, target, buff_id, duration, payload)?,
+                mut payload,
+            } => {
+                if let Some((seat,input,admitted_tick,slot))=payload.take_direct_input() {
+                    let purge=buff_id==super::dispel::PURGE_BUFF
+                        || payload.get(super::dispel::PURGE_KEY).is_some();
+                    let valid_purge=purge && super::dispel::PurgeSpec::from_payload(&buff_id,duration,&payload).is_some();
+                    let before=world.read_resource::<BuffStore>().diagnostic_status_counters(target,&buff_id);
+                    let count_before=valid_purge.then(||world.read_resource::<BuffStore>().iter_for(target).count());
+                    let key=buff_id.clone();
+                    handle_add_buff(world,target,buff_id,duration,payload)?;
+                    let store=world.read_resource::<BuffStore>();
+                    let after=store.diagnostic_status_counters(target,&key);
+                    // Filtered purge only removes rows through the existing handler.
+                    let removed=count_before.and_then(|n|n.checked_sub(store.iter_for(target).count()));
+                    let wrote=if purge { removed.is_some_and(|n|n>0) } else { before!=after && after.is_some() };
+                    drop(store);
+                    let (mut qpc,mut hz)=(0_i64,0_i64);
+                    #[cfg(windows)]
+                    if wrote {
+                        #[link(name="Kernel32")]
+                        unsafe extern "system" {
+                            fn QueryPerformanceCounter(value:*mut i64)->i32;
+                            fn QueryPerformanceFrequency(value:*mut i64)->i32;
+                        }
+                        // Both Win32 calls write a LARGE_INTEGER.
+                        if unsafe {QueryPerformanceCounter(&mut qpc)==0
+                            || QueryPerformanceFrequency(&mut hz)==0} {qpc=0;hz=0;}
+                    }
+                    if purge {
+                        if let Some(removed)=removed {
+                            eprintln!("W14C|purge|{projection_tick}|{seat}|{input}|{admitted_tick}|{slot}|{outcome_ordinal}|{wrote}|{qpc}|{hz}|{removed}");
+                        } else {
+                            eprintln!("W14C|purge|{projection_tick}|{seat}|{input}|{admitted_tick}|{slot}|{outcome_ordinal}|unknown|0|0|-");
+                        }
+                    } else {
+                        let status=if wrote {"true"} else {"unknown"};
+                        eprintln!("W14C|direct|{projection_tick}|{seat}|{input}|{admitted_tick}|{slot}|{outcome_ordinal}|{status}|{qpc}|{hz}");
+                    }
+                } else {
+                    handle_add_buff(world,target,buff_id,duration,payload)?;
+                }
+            }
             Outcome::Explosion {
                 pos,
                 radius,
@@ -4152,6 +4736,9 @@ pub fn process_outcomes(
                 super::unit_mana::apply_delta(world, entity, amount);
             }
             Outcome::ScriptEndChannel { entity } => super::ability_channel::cancel(world, entity),
+            // Capped mana is valid only inside an admitted caster transaction.
+            Outcome::CappedCastMana { .. } => log::warn!("discarding standalone capped mana"),
+            Outcome::TickManaBatch { requests } => super::scripting::tick_mana::settle(world, requests, &remove_uids),
             Outcome::ScriptManaCommit {changes,notifications} => {
                 if changes.iter().all(|row|!remove_uids.contains(&row.entity)) {
                     cast_settlement::commit_mana(world,changes,notifications);
@@ -4187,17 +4774,35 @@ pub fn process_outcomes(
             }
             Outcome::SpawnUnit { .. } => {}
             Outcome::SpawnSummoned {entity,pos,unit_id,owner,faction,player_owner,duration} => {
-                if handle_summoned_spawn(world,entity,pos,&unit_id,owner,faction,player_owner,duration)? {
+                use super::scripting::parallel_world_adapter::spawn_batch;
+                let Some(allowed) = spawn_batch::claim(world, entity, owner, &remove_uids) else { continue };
+                // A legacy row has no Published key. Consume its placement once,
+                // even if a rejected duplicate still looks alive before maintain.
+                let reserved = world.try_fetch::<super::summon_navigation::PlacementReservations>()
+                    .is_none_or(|book| book.0.lock().unwrap_or_else(|e| e.into_inner()).remove(&entity).is_some());
+                if !reserved || !world.entities().is_alive(entity) {
+                    spawn_batch::finish(world, entity);
+                    continue;
+                }
+                if !allowed
+                    || remove_uids.contains(&owner) || remove_uids.contains(&entity) {
+                    if !world.read_storage::<Unit>().contains(entity)
+                        && !world.read_storage::<Pos>().contains(entity)
+                        && !world.read_storage::<CProperty>().contains(entity) {
+                        let _ = world.entities().delete(entity);
+                    }
+                } else if handle_summoned_spawn(world,entity,pos,&unit_id,owner,faction,player_owner,duration)? {
                     if let Some(fact) = committed_fact.take() {
                         let _ = world.read_resource::<crate::runtime::ObservableFactBuffer>().emit(fact);
                     }
                 }
+                spawn_batch::finish(world, entity);
             }
         }
         if let Some(critical)=critical {critical.emit(world,projection_tick,outcome_ordinal as u32);}
         if let Some(leech)=leech {
             if let Some((source,amount))=leech.healing(world) {
-                handle_heal(world,source,amount)?;
+                handle_heal(world,source,amount).inspect_err(|_| flight_hits.flush(world))?;
                 if world.try_fetch::<crate::runtime::MobaMatch>().is_some() {
                     committed_vitals.insert(crate::runtime::canonical_entity_id(source),source);
                 }
@@ -4205,6 +4810,7 @@ pub fn process_outcomes(
         }
         log::trace!("processed outcome {}", kind);
     }
+    flight_hits.flush(world);
     // A credit no packet took does not outlive the batch.
     if credit_set { world.insert(super::rules::damage::DamageCredit(None)); }
 
@@ -4223,11 +4829,12 @@ pub fn process_outcomes(
 
     // The dead (Outcome::Death) and leaked go here, not through EntityRemoved: their last
     // position stays readable to their death hooks too (E535).
-    for entity in remove_uids.iter() { retire_position(world, *entity); }
+    retire_batch(world, &remove_uids);
     // Their statuses end with them: on_death and on_removed run (E669, FC-107).
     {
         let mut buffs = world.write_resource::<BuffStore>();
-        for entity in remove_uids.iter() { buffs.remove_all_for(*entity); }
+        let pool = world.try_fetch::<crate::runtime::OwnedEcsPool>();
+        buffs.clear_retired(&remove_uids, pool.as_ref().map(|p| &*p.0));
     }
     let _ = world.delete_entities(&remove_uids[..]);
     // The batch took every queued outcome at its start, so what the resource holds now was pushed
@@ -4636,20 +5243,62 @@ fn merge_damage_outcomes(mut raw: Vec<Outcome>) -> Vec<Outcome> {
     raw
 }
 
+/// Read disjoint bodies at the same batch boundary as the old loop.
+/// RetiredPositions evicts by age and capacity, so publish in removal order.
+fn retire_batch(world: &mut World, removed: &[Entity]) {
+    use rayon::prelude::*;
+    use super::scripting::parallel_world_adapter::RetiredPositions;
+    let pool = (removed.len() >= 32).then(|| world.try_fetch::<crate::runtime::OwnedEcsPool>()
+        .map(|pool| std::sync::Arc::clone(&pool.0))).flatten();
+    let Some(pool) = pool.filter(|pool| pool.current_num_threads() > 1) else {
+        for &entity in removed { retire_position(world, entity); }
+        return;
+    };
+    let _lap = crate::runtime::span_probe::tally("de.retire");
+    let mut slots = [None; 128];
+    for block in removed.chunks(slots.len()) {
+        let output = &mut slots[..block.len()];
+        {
+            let view: &World = world;
+            pool.install(|| {
+                output.par_iter_mut().zip(block.par_iter()).for_each(|(slot, &entity)| {
+                    *slot = retired_body(view, entity);
+                });
+            });
+        }
+        if output.iter().all(Option::is_none) { continue; }
+        let tick = world.read_resource::<Tick>().0;
+        if world.try_fetch::<RetiredPositions>().is_none() { world.insert(RetiredPositions::default()); }
+        let mut rows = world.write_resource::<RetiredPositions>();
+        for (&entity, slot) in block.iter().zip(output.iter()) {
+            if let Some((at, team)) = *slot {
+                match team {
+                    Some(team) => rows.record_unit(entity, at, tick, team),
+                    None => rows.record(entity, at, tick),
+                }
+            }
+        }
+    }
+}
+
+fn retired_body(world: &World, entity: Entity) -> Option<(omoba_sim::Vec2, Option<i32>)> {
+    let at = world.read_storage::<Pos>().get(entity)?.0;
+    let units = world.read_storage::<Unit>();
+    let combat = units.get(entity).is_some_and(|u| !matches!(u.unit_type, UnitType::TrainingDummy))
+        && world.read_storage::<IsBuilding>().get(entity).is_none();
+    let team = combat.then(|| world.read_storage::<Faction>().get(entity).map(|f| f.team_id)).flatten();
+    Some((at, team))
+}
+
+
 /// Keep where `entity` stood before it is deleted (E526): scripts' `get_pos` of the gone unit
 /// reads it, and a combat unit keeps its team for dead selectors (E532).
 pub(crate) fn retire_position(world: &mut World, entity: Entity) {
     let _lap = crate::runtime::span_probe::tally("de.retire");
     use super::scripting::parallel_world_adapter::RetiredPositions;
-    let Some(at) = world.read_storage::<Pos>().get(entity).map(|p| p.0) else { return };
+    let Some((at, team)) = retired_body(world, entity) else { return };
     let tick = world.read_resource::<Tick>().0;
     if world.try_fetch::<RetiredPositions>().is_none() { world.insert(RetiredPositions::default()); }
-    let team = {
-        let units = world.read_storage::<Unit>();
-        let combat = units.get(entity).is_some_and(|u| !matches!(u.unit_type, UnitType::TrainingDummy))
-            && world.read_storage::<IsBuilding>().get(entity).is_none();
-        combat.then(|| world.read_storage::<Faction>().get(entity).map(|f| f.team_id)).flatten()
-    };
     let mut rows = world.write_resource::<RetiredPositions>();
     match team { Some(team) => rows.record_unit(entity, at, tick, team), None => rows.record(entity, at, tick) }
 }
@@ -5051,7 +5700,6 @@ fn handle_projectile(
 
 fn handle_summoned_spawn(world:&mut World,entity:Entity,pos:omoba_sim::Vec2,unit_id:&str,
     owner:Entity,faction:Faction,player_owner:Option<u32>,duration:Fixed64) -> Result<bool,failure::Error> {
-    if let Some(ledger)=world.try_fetch::<super::summon_navigation::PlacementReservations>() {ledger.release(entity);}
     // A duplicate result must neither overwrite nor retire a committed body.
     if world.read_storage::<Unit>().get(entity).is_some()
         || world.read_storage::<Pos>().get(entity).is_some()
@@ -5105,14 +5753,36 @@ pub(crate) fn commit_summoned_spawn(world:&mut World,entity:Entity,pos:omoba_sim
     let owner_level=world.read_storage::<Hero>().get(owner).map_or(1,|hero|hero.level.max(1));
     let damage=stats.damage+stats.damage_per_owner_level*Fixed64::from_i32(owner_level-1);
     unit.base_damage=(damage.raw()/1024) as i32;
-    world.write_storage::<Unit>().insert(entity,unit)?;
-    world.write_storage::<Pos>().insert(entity,Pos(pos))?;
-    world.write_storage::<Faction>().insert(entity,faction)?;
+
     // A dummy (dummy_unit.rs) without life: one raw point keeps it a living holder.
     let breakable=stats.dummy && stats.hp>Fixed64::ZERO;
     let life=if stats.dummy && !breakable {Fixed64::from_raw(1)} else {stats.hp};
-    world.write_storage::<CProperty>().insert(entity,CProperty {hp:life,mhp:life,
-        msd:stats.move_speed,def_physic:stats.armor,def_magic:stats.magic_resistance})?;
+    // Split by component storage. Both writers finish before observers, buffs or events.
+    let mut units = world.write_storage::<Unit>();
+    let mut positions = world.write_storage::<Pos>();
+    let mut factions = world.write_storage::<Faction>();
+    let mut properties = world.write_storage::<CProperty>();
+    let body = || -> Result<(), failure::Error> {
+        units.insert(entity, unit)?;
+        positions.insert(entity, Pos(pos))?;
+        Ok(())
+    };
+    let attributes = || -> Result<(), failure::Error> {
+        factions.insert(entity, faction)?;
+        properties.insert(entity, CProperty {hp:life,mhp:life,msd:stats.move_speed,
+            def_physic:stats.armor,def_magic:stats.magic_resistance})?;
+        Ok(())
+    };
+    if let Some(pool) = world.try_fetch::<crate::runtime::OwnedEcsPool>() {
+        let (a, b) = pool.0.join(body, attributes);
+        a?;
+        b?;
+    } else {
+        body()?;
+        attributes()?;
+    }
+    drop((units, positions, factions, properties));
+
     if !stats.dummy {
         world.write_storage::<TAttack>().insert(entity,TAttack::new(damage,stats.attack_interval,stats.attack_range,stats.projectile_speed))?;
     }
@@ -5176,7 +5846,36 @@ pub(crate) fn commit_summoned_spawn(world:&mut World,entity:Entity,pos:omoba_sim
     super::dummy_unit::hold_base_stats(&mut world.write_resource::<crate::runtime::BuffStore>(),entity,stats);
     if let Some(player_id)=player_owner {world.write_storage::<PlayerOwner>().insert(entity,PlayerOwner::new(player_id))?;}
     world.write_resource::<ScriptEventQueue>().push(ScriptEvent::Spawn {e:entity});
+    if w16_async(world) {
+        let at = world.read_resource::<Tick>().0;
+        eprintln!("W16D|spawn|{at}|{}:{}|{}:{}|{unit_id}|{player_owner:?}|{}",
+            owner.id(),owner.gen().id(),entity.id(),entity.gen().id(),duration.raw());
+    }
     Ok(())
+}
+
+pub(crate) fn w16_async(world: &World) -> bool {
+    static FLAG: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *FLAG.get_or_init(|| std::env::var_os("OM_W16_JOURNAL").as_deref() == Some(std::ffi::OsStr::new("1")))
+        && world.has_value::<crate::runtime::MobaMatch>()
+        && !world.has_value::<crate::runtime::filtered_specs::DisclosedAuthorityCombatTargets>()
+}
+
+pub(crate) fn w16_proposals(world: &World, caster: Entity, skill: &str, key: Option<&str>, rows: &[Outcome]) {
+    if !w16_async(world) { return; }
+    let at = world.read_resource::<Tick>().0;
+    let key = key.unwrap_or("direct");
+    for (i,row) in rows.iter().enumerate() {
+        match row {
+            Outcome::RawDamage {source,target,phys,magi,real,damage_profile,origin:None,..} =>
+                eprintln!("W16D|propose_hp|{at}|{}:{}|{skill}|{key}|{i}|{}:{}|{}:{}|{}|{}|{}|{damage_profile}",
+                    caster.id(),caster.gen().id(),source.id(),source.gen().id(),target.id(),target.gen().id(),phys.raw(),magi.raw(),real.raw()),
+            Outcome::SpawnSummoned {owner,entity,unit_id,..} =>
+                eprintln!("W16D|propose_spawn|{at}|{}:{}|{skill}|{key}|{i}|{}:{}|{}:{}|{unit_id}",
+                    caster.id(),caster.gen().id(),owner.id(),owner.gen().id(),entity.id(),entity.gen().id()),
+            _ => {}
+        }
+    }
 }
 
 fn handle_creep_spawn(world: &mut World, cd: CreepData) -> Result<(), failure::Error> {
@@ -6269,7 +6968,7 @@ mod tests {
         order(&mut world);
         drain_pending_moves(&mut world);
         assert!(world.read_storage::<HeroCommandQueue>().get(hero).and_then(|q| q.active).is_none(), "restricted: ignored");
-        let rejection = admit_ability_cast(&mut world, 0, None, None, None, 1).unwrap_err();
+        let rejection = admit_ability_cast(&mut world, 0, None, None, None, 1, 0).unwrap_err();
         assert_eq!(rejection.code, super::super::command_outcome::HERO_INACTIVE);
         world.write_resource::<BuffStore>().tick(Fixed64::from_raw(102));
         order(&mut world);
@@ -7671,6 +8370,13 @@ fn handle_add_buff(
     Ok(())
 }
 
+fn w16_trace(world: &World) -> bool {
+    static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ENABLED.get_or_init(|| std::env::var_os("OM_W16_JOURNAL").as_deref() == Some(std::ffi::OsStr::new("1")))
+        && world.has_value::<crate::runtime::MobaMatch>()
+        && !world.has_value::<crate::runtime::filtered_specs::DisclosedAuthorityCombatTargets>()
+}
+
 fn handle_creep_leaked(
     world: &mut World,
     events: &mut impl RuntimeEventSink,
@@ -7978,6 +8684,16 @@ fn handle_damage(
     damage_profile: u32,
     _predeclared: bool,
 ) -> Result<(), failure::Error> {
+    handle_damage_record16(world, next_outcomes, pos, phys, magi, real, source, target,
+        damage_profile, _predeclared, None)
+}
+
+#[allow(clippy::too_many_arguments)]
+fn handle_damage_record16(
+    world: &mut World, next_outcomes: &mut Vec<Outcome>, pos: omoba_sim::Vec2,
+    phys: Fixed64, magi: Fixed64, real: Fixed64, source: Entity, target: Entity,
+    damage_profile: u32, _predeclared: bool, trace16: Option<(u64,usize)>,
+) -> Result<(), failure::Error> {
     use super::rules::damage as pipeline;
     // ① The packet, and whether it may settle at all.
     let mut packet = pipeline::Packet::new(source, target, phys, magi, real, damage_profile);
@@ -8000,16 +8716,12 @@ fn handle_damage(
     // (armor and resistance settled when the raw packet was converted).
     let mitigated = pipeline::mitigate(world, &packet);
     let total_damage = mitigated.total;
-    let td_snapshot = {
-        let creeps = world.read_storage::<Creep>();
-        let properties = world.read_storage::<CProperty>();
-        creeps.get(target).and_then(|creep| {
-            creep
-                .td_layer
-                .clone()
-                .zip(properties.get(target).map(|property| property.hp))
-        })
-    };
+    // Ordinary hits need no TD health snapshot. Keep a layer's HP read here,
+    // before any shield or status mutation.
+    let td_snapshot = world.read_storage::<Creep>().get(target)
+        .and_then(|creep| creep.td_layer.as_ref())
+        .and_then(|state| world.read_storage::<CProperty>().get(target)
+            .map(|property| (state.clone(), property.hp)));
     if let Some((state, current_hp)) = td_snapshot {
         // Multiple same-tick outcomes (for example projectile damage followed
         // by an on-hit critical bonus) can target a layer already reduced to
@@ -8129,6 +8841,12 @@ fn handle_damage(
         (hit || (total_damage > Fixed64::ZERO && alive), dealt)
     };
     let applied = pipeline::apply(world, target, dealt);
+    if let Some((at,ord)) = trace16 {
+        if let Some(a) = applied.as_ref() {
+            eprintln!("W16D|hp|{at}|{ord}|{}:{}|{}:{}|{}|{}",
+                source.id(),source.gen().id(),target.id(),target.gen().id(),a.hp_before.raw(),a.hp_after.raw());
+        }
+    }
     let told = |applied: &pipeline::Applied| log::log_enabled!(log::Level::Debug)
         || (applied.died && applied.max_hp > Fixed64::from_i32(100) && log::log_enabled!(log::Level::Info));
     if let Some(applied) = applied.filter(told) {
@@ -8160,11 +8878,14 @@ fn handle_damage(
     // v3 spell_lifesteal_pct: an ability's actual hp loss on a hostile non-building heals its source.
     if let (true, Some(applied)) = (spell, applied.as_ref()) {
         let lost = (applied.hp_before - applied.hp_after).max(Fixed64::ZERO);
-        let ratio = crate::runtime::ability_runtime::UnitStats::from_refs(&world.read_resource::<BuffStore>(), false).spell_lifesteal(source);
-        let hostile = crate::runtime::ability_runtime::UnitStats::ordinary_leech_target(world.read_storage::<Faction>().get(source),
-            world.read_storage::<Faction>().get(target), world.read_storage::<IsBuilding>().get(target).is_some());
-        if lost > Fixed64::ZERO && ratio > Fixed64::ZERO && hostile && world.entities().is_alive(source) {
-            handle_heal(world, source, lost * ratio)?;
+        if lost > Fixed64::ZERO {
+            let ratio = crate::runtime::ability_runtime::UnitStats::from_refs(
+                &world.read_resource::<BuffStore>(), false).spell_lifesteal(source);
+            if ratio > Fixed64::ZERO && raw_damage::ordinary_target(world, source, target)
+                && world.entities().is_alive(source)
+            {
+                handle_heal(world, source, lost * ratio)?;
+            }
         }
     }
     pipeline::after_mitigation(world, &packet, &mitigated, was_hit, applied.as_ref());

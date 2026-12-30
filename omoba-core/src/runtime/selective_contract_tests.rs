@@ -19,7 +19,7 @@ fn allowlist() -> BTreeSet<u32> {
 }
 
 fn empty_frame(tick: u64, sequence: u64, revision: u64) -> TeamTickFrame {
-    TeamTickFrame {
+    TeamTickFrame { foretold_wrongly: Default::default(),
         protocol_version: crate::transport::SELECTIVE_LOCKSTEP_PROTOCOL_VERSION,
         frame_schema_version: 1,
         content_schema_version: 1,

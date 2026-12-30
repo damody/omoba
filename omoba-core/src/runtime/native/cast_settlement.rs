@@ -19,6 +19,12 @@ pub(super) fn admit(world:&World,caster:Entity,skill:&str,rank:u32,faction:Optio
 #[allow(clippy::too_many_arguments)]
 pub(super) fn admission(world:&World,caster:Entity,skill:&str,rank:u32,faction:Option<&Faction>,
     player:Option<u32>,expected:Option<&ManaPool>,effects:&[Outcome],cue_count:usize)->Result<(),&'static str> {
+    admission_ordered(world,caster,skill,rank,faction,player,expected,effects,cue_count,Balance::Live)
+}
+
+#[allow(clippy::too_many_arguments)]
+pub(super) fn admission_ordered(world:&World,caster:Entity,skill:&str,rank:u32,faction:Option<&Faction>,
+    player:Option<u32>,expected:Option<&ManaPool>,effects:&[Outcome],cue_count:usize,balance:Balance)->Result<(),&'static str> {
     let summons=effects.iter().any(|e|matches!(e,Outcome::SpawnSummoned {..}));
     let channels=effects.iter().filter(|effect|matches!(effect,Outcome::ScriptRecoveryChannel {..}|Outcome::ScriptAbilityChannel {..})).count();
     if channels>1 || (channels>0&&summons){return Err("channel_with_summons");}
@@ -52,7 +58,7 @@ pub(super) fn admission(world:&World,caster:Entity,skill:&str,rank:u32,faction:O
         Some(h)=>h.get_ability_level(skill),
         None=>super::super::unit_abilities::level(&world.read_resource::<BuffStore>(),caster,skill).map_or(0,i32::from),
     };
-    if hero.and_then(|h|h.mana_pool.as_ref())!=expected
+    if (!balance.matches(caster,hero,expected))
         || hero.is_some_and(|h|!h.cast_ready(skill))
         || (rank>0 && held!=rank as i32) {return Err("mana_cooldown_or_rank");}
     // A charge ability spends exactly one stored use per admitted cast.
@@ -144,8 +150,13 @@ pub(super) fn admission(world:&World,caster:Entity,skill:&str,rank:u32,faction:O
     let own_summon=|target:&Entity|world.has_value::<specs::storage::MaskedStorage<SummonedUnit>>()
         && world.read_storage::<SummonedUnit>().get(*target).is_some_and(|summon|summon.summoner==caster);
     let refused=effects.iter().enumerate().find(|(index,effect)|!match effect {
-        Outcome::ScriptCastTransaction {..}|Outcome::ScriptCastCommitted {..}|Outcome::DamageZonePulse {..}|Outcome::IndependentDamageZonePulse {..}|Outcome::DamageWithLeech {..}|Outcome::DamageWithCritical {..}=>false,
-        Outcome::ScriptManaCommit {changes,notifications}=>mana_admitted(world,changes,notifications)
+        Outcome::TickManaBatch {..}|Outcome::ScriptCastTransaction {..}|Outcome::ScriptCastCommitted {..}|Outcome::DamageZonePulse {..}|Outcome::IndependentDamageZonePulse {..}|Outcome::DamageWithLeech {..}|Outcome::DamageWithCritical {..}=>false,
+        Outcome::CappedCastMana {change,notifications,limit,issued_tick,..} =>
+            *issued_tick == world.try_fetch::<crate::runtime::Tick>().map_or(0, |t| t.0) &&
+            skill == super::super::scripting::cast_mana::FOREST_PULSE && change.entity == caster
+            && *limit >= Fixed64::ZERO && mana_at(world, std::slice::from_ref(change), notifications,balance)
+            && effects.iter().filter(|row| matches!(row, Outcome::CappedCastMana {..} | Outcome::ScriptManaCommit {..})).count() == 1,
+        Outcome::ScriptManaCommit {changes,notifications}=>mana_at(world,changes,notifications,balance)
             && ((!summons&&channels==0) || changes.iter().all(|row|row.entity==caster)),
         Outcome::ScriptRecoveryChannel {caster:source,owner,amount,duration,interval}=>*source==caster&&Some(*owner)==player
             && super::super::recovery_channel::can_start(world,caster,*owner,super::super::recovery_channel::Spec {amount:*amount,duration:*duration,interval:*interval}),
@@ -388,12 +399,191 @@ fn plain_status(buff_id:&str)->bool {
         || buff_id.strip_prefix(CONTROL_SOURCE_PREFIX).is_some_and(known)
 }
 
+/// A09W creates a fixed elder and schedules its spawner independently of
+/// remaining mana. Do not infer that property for other scripts from a delta:
+/// they can already have chosen damage, targets or continuations from the pool.
+pub(super) fn elder_fee(caster: Entity, skill: &str, expected: Option<&ManaPool>,
+    effects: &[Outcome]) -> Option<(usize, Fixed64)> {
+    if skill != "a09_treant_summon" { return None; }
+    let expected = expected?;
+    // Dispatch verifies the owner hook boundary and T markers. Recheck
+    // the final ordered spawn list after the adapter has finished staging.
+    let mut tentacles = 0;
+    let mut elder = false;
+    let mut debit = None;
+    for (index, effect) in effects.iter().enumerate() {
+        match effect {
+            Outcome::SpawnSummoned { owner, unit_id, .. } => {
+                if elder || *owner != caster { return None; }
+                match unit_id.as_str() {
+                    "a09_tentacle" if tentacles < 2 => tentacles += 1,
+                    "a09_treant_elder" if matches!(tentacles, 0 | 2) => elder = true,
+                    _ => return None,
+                }
+            }
+            Outcome::CappedCastMana { .. } => return None,
+            Outcome::ScriptManaCommit { changes, notifications } => {
+                let [row] = changes.as_slice() else { return None };
+                if debit.is_some() || row.entity != caster || &row.expected != expected { return None; }
+                let fee = match notifications.as_slice() {
+                    [] => Fixed64::ZERO,
+                    [crate::comp::ManaSettlementNotification::Spent { entity, amount, ability_id }]
+                        if *entity == caster && ability_id == skill && *amount > Fixed64::ZERO => *amount,
+                    _ => return None,
+                };
+                // Verify the entire predicted transition, including capacity and remainder.
+                let mut predicted = expected.clone();
+                predicted.spend(fee).ok()?;
+                if predicted != row.pool { return None; }
+                debit = Some((index, fee));
+            }
+            _ => {}
+        }
+    }
+    if elder { debit } else { None }
+}
+
+/// Mind Burst stages only the channel. Its pulses read maximum mana, never the
+/// prepayment balance. Keep the original adjusted cost and reject extra effects.
+fn mind_burst_fee(caster: Entity, original: &ManaPool, live: &ManaPool, effects: &[Outcome])
+    -> Option<(usize, Fixed64)>
+{
+    use crate::comp::ManaSettlementNotification::Spent;
+    use super::cast_wave::MIND_BURST;
+    if live.maximum() != original.maximum() { return None; }
+    let mut channel = false;
+    let mut debit = None;
+    for (i, effect) in effects.iter().enumerate() {
+        match effect {
+            Outcome::ScriptAbilityChannel {
+                caster: source, skill_id, anchor: super::super::ability_channel::Anchor::Unit(_), ..
+            } if !channel && *source == caster && skill_id == MIND_BURST => channel = true,
+            Outcome::ScriptManaCommit { changes, notifications } if debit.is_none() => {
+                let [row] = changes.as_slice() else { return None };
+                if row.entity != caster || &row.expected != original { return None; }
+                let fee = match notifications.as_slice() {
+                    [] => Fixed64::ZERO,
+                    [Spent { entity, amount, ability_id }]
+                        if *entity == caster && ability_id == MIND_BURST && *amount > Fixed64::ZERO => *amount,
+                    _ => return None,
+                };
+                let mut predicted = original.clone();
+                predicted.spend(fee).ok()?;
+                if predicted != row.pool { return None; }
+                debit = Some((i, fee));
+            }
+            Outcome::ScriptStartCooldown { entity, ability_id, .. }
+                if *entity == caster && ability_id == MIND_BURST => {}
+            Outcome::ScriptSetFacing { entity, .. } if *entity == caster => {}
+            Outcome::ScriptRemoveBuff { target, .. } if *target == caster => {}
+            _ => return None,
+        }
+    }
+    if channel { debit } else { None }
+}
+
+/// Only edit the private transaction. Placement can still fail without a
+/// live write, SpentMana notification, receipt or any other cast effect.
+pub(super) fn balance_ready(world:&World,caster:Entity,skill:&str,expected:Option<&ManaPool>,effects:&mut [Outcome],no_passives:bool)->bool {
+    let heroes = world.read_storage::<Hero>();
+    let live = heroes.get(caster).and_then(|h|h.mana_pool.as_ref());
+    if skill == "b16_summon_hound" && live != expected {
+        let (Some(before), Some(pool)) = (expected, live) else { return false };
+        if !no_passives || !rebase_hound(caster, before, pool, effects) { return false; }
+    } else if live != expected {
+        let Some(pool) = live else { return false };
+        let debit = if skill == cast_wave::MIND_BURST && no_passives {
+            expected.and_then(|original| mind_burst_fee(caster, original, pool, effects))
+        } else {
+            elder_fee(caster, skill, expected, effects)
+        };
+        let Some((index, fee)) = debit else { return false };
+        let mut next = pool.clone();
+        if next.spend(fee).is_err() { return false; }
+        let Outcome::ScriptManaCommit {changes,..} = &mut effects[index] else { unreachable!() };
+        changes[0].expected = pool.clone();
+        changes[0].pool = next;
+    }
+    drop(heroes);
+    let mut owners=BTreeSet::new();
+    effects.iter().all(|effect| match effect {
+        Outcome::ScriptManaCommit {changes,notifications} =>
+            changes.iter().all(|row|owners.insert(row.entity)) && mana_admitted(world,changes,notifications),
+        Outcome::CappedCastMana {change,notifications,..} =>
+            owners.insert(change.entity) && mana_admitted(world,std::slice::from_ref(change),notifications),
+        _=>true,
+    })
+}
+
+/// B16D chooses the moon from position, facing and rank, never available mana.
+/// Rebase only its audited zero-cost ledger after a pure restore (e.g. C17D).
+fn rebase_hound(caster: Entity, before: &ManaPool, live: &ManaPool, effects: &mut [Outcome]) -> bool {
+    if live.current() <= before.current() { return false; }
+    let mut restored = before.clone();
+    if restored.restore(live.current() - before.current()).is_err() || &restored != live {
+        return false;
+    }
+    let mut moon = false;
+    let mut ledger = None;
+    for effect in effects {
+        match effect {
+            Outcome::SpawnSummoned { owner, unit_id, duration, .. } => {
+                if moon || *owner != caster || unit_id != "b16d_moon" || *duration != Fixed64::ZERO {
+                    return false;
+                }
+                moon = true;
+            }
+            Outcome::ScriptManaCommit { changes, notifications } => {
+                let [row] = changes.as_mut_slice() else { return false };
+                if ledger.is_some() || !notifications.is_empty() || row.entity != caster
+                    || &row.expected != before || &row.pool != before {
+                    return false;
+                }
+                ledger = Some(row);
+            }
+            Outcome::CappedCastMana { .. } | Outcome::TickManaBatch { .. }
+            | Outcome::ScriptManaSpent { .. } | Outcome::ScriptManaGained { .. }
+            | Outcome::ScriptSetMana { .. } | Outcome::ScriptUnitManaDelta { .. }
+            | Outcome::ScriptRecoveryChannel { .. } | Outcome::ScriptAbilityChannel { .. } => return false,
+            _ => {}
+        }
+    }
+    let Some(row) = ledger else { return false };
+    if !moon { return false; }
+    row.expected = live.clone();
+    row.pool = live.clone();
+    true
+}
+
+/// Only a previously accepted write to this exact entity shadows live mana.
+#[derive(Clone, Copy)]
+pub(super) enum Balance<'a> {
+    Live,
+    Deferred,
+    After(Entity, &'a ManaPool),
+}
+
+impl Balance<'_> {
+    fn matches(self, owner: Entity, hero: Option<&Hero>, expected: Option<&ManaPool>) -> bool {
+        match self {
+            Self::Deferred => true,
+            Self::After(entity, pool) if entity == owner => hero.is_some() && Some(pool) == expected,
+            _ => hero.and_then(|h| h.mana_pool.as_ref()) == expected,
+        }
+    }
+}
+
 fn mana_admitted(world:&World,changes:&[crate::comp::ManaSettlementChange],notifications:&[crate::comp::ManaSettlementNotification])->bool {
+    mana_at(world,changes,notifications,Balance::Live)
+}
+
+fn mana_at(world:&World,changes:&[crate::comp::ManaSettlementChange],notifications:&[crate::comp::ManaSettlementNotification],balance:Balance)->bool {
+    if matches!(balance,Balance::Deferred) {return true;}
     let entities=world.entities();let heroes=world.read_storage::<Hero>();let props=world.read_storage::<CProperty>();
     let mut seen=BTreeSet::new();
     !changes.is_empty() && changes.iter().all(|row|seen.insert(row.entity)&&entities.is_alive(row.entity)
         && props.get(row.entity).is_some_and(|p|p.hp>Fixed64::ZERO)
-        && heroes.get(row.entity).and_then(|hero|hero.mana_pool.as_ref())==Some(&row.expected))
+        && balance.matches(row.entity,heroes.get(row.entity),Some(&row.expected)))
         && notifications.iter().all(|notification|match notification {
             crate::comp::ManaSettlementNotification::Gained {entity,amount}
                 |crate::comp::ManaSettlementNotification::Spent {entity,amount,..}=>seen.contains(entity)&&*amount>Fixed64::ZERO,
@@ -406,6 +596,11 @@ pub(super) fn apply_caster_mana(world:&World,caster:Entity,outcomes:&mut Vec<Out
     let mut kept=Vec::with_capacity(outcomes.len());
     for outcome in outcomes.drain(..) {
         match outcome {
+            Outcome::CappedCastMana {mut change, mut notifications, limit, issued_tick, attempt} => {
+                let receipt = cap(&mut change, &mut notifications, limit, issued_tick, attempt);
+                write_admitted_mana(world, vec![change], notifications);
+                super::super::scripting::cast_mana::CastManaReceipts::record(world, receipt);
+            }
             Outcome::ScriptManaCommit {changes,notifications} if !changes.is_empty() && changes.iter().all(|row|row.entity==caster)
                 => commit_mana(world,changes,notifications),
             other=>kept.push(other),
@@ -414,9 +609,70 @@ pub(super) fn apply_caster_mana(world:&World,caster:Entity,outcomes:&mut Vec<Out
     *outcomes=kept;
 }
 
+/// None rejects a removed payer. Check before committing any bound summon.
+pub(super) fn mixed_payment(caster: Entity, removed: &[Entity], effects: &[Outcome]) -> Option<bool> {
+    if !effects.iter().any(|row| matches!(row, Outcome::ScriptManaCommit { changes, .. }
+        if changes.iter().any(|c| c.entity != caster))) {
+        return Some(false);
+    }
+    if removed.contains(&caster) || effects.iter().any(|row| match row {
+        Outcome::ScriptManaCommit { changes, .. } => changes.iter().any(|c| removed.contains(&c.entity)),
+        _ => false,
+    }) {
+        return None;
+    }
+    Some(true)
+}
+
+/// No further admission after a bound passive starts inserting its summons.
+pub(super) fn confirm_mixed(world: &World, effects: &mut Vec<Outcome>) {
+    use crate::comp::ManaSettlementNotification as Notice;
+    let mut heroes = world.write_storage::<Hero>();
+    let mut confirmed = Vec::with_capacity(effects.len());
+    for row in effects.drain(..) {
+        match row {
+            Outcome::ScriptManaCommit { changes, notifications } => {
+                for change in changes {
+                    heroes.get_mut(change.entity).expect("validated mixed payer").mana_pool = Some(change.pool);
+                }
+                confirmed.extend(notifications.into_iter().map(|notice| match notice {
+                    Notice::Gained { entity, amount } => Outcome::ScriptManaGained { entity, amount },
+                    Notice::Spent { entity, amount, ability_id } => Outcome::ScriptManaSpent { entity, amount, ability_id },
+                }));
+            }
+            effect => confirmed.push(effect),
+        }
+    }
+    *effects = confirmed;
+}
+
 pub(super) fn commit_mana(world:&World,changes:Vec<crate::comp::ManaSettlementChange>,notifications:Vec<crate::comp::ManaSettlementNotification>) {
     if !mana_admitted(world,&changes,&notifications){return;}
+    write_admitted_mana(world, changes, notifications);
+}
+
+// The cast admission and the write are adjacent under exclusive settlement.
+// Keep publication after this write, including for a zero extra debit.
+fn write_admitted_mana(world:&World,changes:Vec<crate::comp::ManaSettlementChange>,notifications:Vec<crate::comp::ManaSettlementNotification>) {
     {let mut heroes=world.write_storage::<Hero>();for change in changes {heroes.get_mut(change.entity).expect("checked mana owner").mana_pool=Some(change.pool);}}
+    publish_mana(world, notifications);
+}
+
+pub(super) fn cap(change: &mut crate::comp::ManaSettlementChange,
+    notifications: &mut Vec<crate::comp::ManaSettlementNotification>, limit: Fixed64, issued_tick: u64, attempt: u64)
+    -> super::super::scripting::cast_mana::Receipt {
+    use super::super::scripting::cast_mana::{Receipt, FOREST_PULSE};
+    let actual = limit.min(change.pool.current());
+    if actual > Fixed64::ZERO {
+        change.pool.spend(actual).expect("bounded by admitted balance");
+        notifications.push(crate::comp::ManaSettlementNotification::Spent {
+            entity: change.entity, amount: actual, ability_id: FOREST_PULSE.into(),
+        });
+    }
+    Receipt { issued_tick, attempt, payer: change.entity, limit, actual }
+}
+
+pub(super) fn publish_mana(world: &World, notifications: Vec<crate::comp::ManaSettlementNotification>) {
     let mut queue=world.write_resource::<ScriptEventQueue>();
     for notification in notifications {queue.push(match notification {
         crate::comp::ManaSettlementNotification::Gained {entity,amount}=>ScriptEvent::ManaGained {e:entity,amount},
@@ -429,16 +685,38 @@ pub(super) struct PlannedSummon {
     stats:&'static omoba_template_ids::SummonStats,
 }
 
+/// One immutable occupancy snapshot per pre-admission batch. Actual settlement
+/// always calls plan_summons with a fresh snapshot after preceding effects.
+pub(super) type Occupancy = std::sync::OnceLock<Vec<(i32, omoba_sim::Vec2, Fixed64)>>;
+
 pub(super) fn plan_summons(world:&World,effects:&[Outcome])->Option<Vec<PlannedSummon>> {
+    plan_at(world, &[], effects, &Occupancy::new())
+}
+
+/// Both effect lists share the same reservations, occupancy and handle checks.
+pub(super) fn plan_at(world:&World,before:&[Outcome],effects:&[Outcome],snapshot:&Occupancy)->Option<Vec<PlannedSummon>> {
     // Ordinary managed casts do not need an entity-wide occupancy scan.
-    if !effects.iter().any(|effect|matches!(effect,Outcome::SpawnSummoned {..})) {return Some(Vec::new());}
+    let rows = before.iter().chain(effects);
+    if !rows.clone().any(|effect|matches!(effect,Outcome::SpawnSummoned {..})) {return Some(Vec::new());}
+    // Specs keeps an atomically deleted entity alive until maintain. A rejected
+    // reservation must not be usable by a later cast or item before that point.
+    if let Some(book) = world.try_fetch::<super::super::summon_navigation::PlacementReservations>() {
+        let entries = book.0.lock().unwrap_or_else(|err| err.into_inner());
+        for row in rows.clone() {
+            if let Outcome::SpawnSummoned { entity, .. } = row {
+                if !entries.contains_key(entity) { return None; }
+            }
+        }
+    }
     let mut planned=Vec::new();let mut handles=BTreeSet::new();
     let entities=world.entities();let positions=world.read_storage::<Pos>();let radii=world.read_storage::<CollisionRadius>();
     let factions=world.read_storage::<Faction>();let props=world.read_storage::<CProperty>();
     let units=world.read_storage::<Unit>();let owners=world.read_storage::<PlayerOwner>();
-    let mut occupied:Vec<_>=(&entities,&positions,&radii,&factions).join().map(|(_,p,r,f)|(f.team_id,p.0,r.0)).collect();
+    let occupied = snapshot.get_or_init(|| (&entities,&positions,&radii,&factions).join()
+        .map(|(_,p,r,f)|(f.team_id,p.0,r.0)).collect());
+    let mut siblings = Vec::new();
     let regions=world.read_resource::<BlockedRegions>();
-    for effect in effects {
+    for effect in rows {
         let Outcome::SpawnSummoned {entity,pos,unit_id,owner,faction,player_owner,duration}=effect else {continue;};
         if planned.len()>=128 || !handles.insert(*entity) || !entities.is_alive(*entity)
             || units.get(*entity).is_some()||positions.get(*entity).is_some()||props.get(*entity).is_some()
@@ -451,14 +729,14 @@ pub(super) fn plan_summons(world:&World,effects:&[Outcome])->Option<Vec<PlannedS
             ||stats.vision_radius<Fixed64::ZERO||stats.vision_radius>Fixed64::from_i32(10_000){return None;}
         // A pathing blocker ignores unit occupancy, as its spawn does (game_processor, E599).
         let friendly:Vec<_>=if stats.blocks_pathing {Vec::new()} else {
-            occupied.iter().filter(|(team,_,_)|*team==faction.team_id).map(|(_,p,r)|(*p,*r)).collect()};
+            occupied.iter().chain(&siblings).filter(|(team,_,_)|*team==faction.team_id).map(|(_,p,r)|(*p,*r)).collect()};
         // ... and need not be reachable from its owner: it never walks. The script side
         // (parallel_world_adapter::spawn_summoned_unit, E620) already places it without that anchor; the
         // settlement asked for a route from the caster to every rock, so one rock past a tree or wall
         // refused the whole cast (原作 B22W 太原 Q: summon_placement on every cast, vfx inventory batch 26).
         let anchor=if stats.blocks_pathing {None} else {positions.get(*owner).map(|p|p.0)};
         let pos=super::super::summon_navigation::placement(*pos,anchor,stats.collision_radius,&regions,&friendly)?;
-        occupied.push((faction.team_id,pos,stats.collision_radius));
+        siblings.push((faction.team_id,pos,stats.collision_radius));
         planned.push(PlannedSummon {outcome:Outcome::SpawnSummoned {entity:*entity,pos,unit_id:unit_id.clone(),owner:*owner,
             faction:faction.clone(),player_owner:*player_owner,duration:*duration},stats});
     }
@@ -469,10 +747,10 @@ impl PlannedSummon {
     pub(super) fn commit(self,world:&mut World,tick:u64,ordinal:&mut usize)->Result<(),failure::Error> {
         let fact=observable_fact_from_outcome(&self.outcome,tick,*ordinal as u32);*ordinal+=1;
         let Outcome::SpawnSummoned {entity,pos,unit_id,owner,faction,player_owner,duration}=self.outcome else {unreachable!()};
-        if let Some(ledger)=world.try_fetch::<super::super::summon_navigation::PlacementReservations>() {ledger.release(entity);}
         // Every entity and immutable stats reference was checked before the
         // first insertion. No other outcome runs inside this exclusive plan.
         commit_summoned_spawn(world,entity,pos,&unit_id,owner,faction,player_owner,duration,self.stats)?;
+        if let Some(ledger)=world.try_fetch::<super::super::summon_navigation::PlacementReservations>() {ledger.release(entity);}
         super::super::summon_navigation::fan_out(world,entity,owner);
         if let Some(fact)=fact {let _=world.read_resource::<crate::runtime::ObservableFactBuffer>().emit(fact);}
         Ok(())
@@ -492,7 +770,12 @@ pub(super) fn reject(world:&World,caster:Entity,skill:&str,effects:&[Outcome]) {
 /// The summons a refused transaction reserved go back (placement ledger, uncommitted entity).
 pub(super) fn release_spawns(world:&World,effects:&[Outcome]) {
     for effect in effects {if let Outcome::SpawnSummoned {entity,..}=effect {
-        if let Some(ledger)=world.try_fetch::<super::super::summon_navigation::PlacementReservations>() {ledger.release(*entity);}
+        // Only the first release of this exact generation owns the empty handle.
+        if let Some(book) = world.try_fetch::<super::super::summon_navigation::PlacementReservations>() {
+            let mut entries = book.0.lock().unwrap_or_else(|err| err.into_inner());
+            if entries.remove(entity).is_none() { continue; }
+        }
+        if !world.entities().is_alive(*entity) { continue; }
         if world.read_storage::<Unit>().get(*entity).is_none()&&world.read_storage::<Pos>().get(*entity).is_none()
             &&world.read_storage::<CProperty>().get(*entity).is_none(){let _=world.entities().delete(*entity);}
     }}

@@ -70,6 +70,105 @@ pub(super) fn settle(world:&World,target:Entity,phys:Fixed64,magi:Fixed64,real:F
     crate::runtime::native::rules::damage::defenses(world,target,phys,magi,real,profile,attack)
 }
 
+// Cache only the target-side, pre-shield arithmetic. Never cache admission,
+// credit, impact origin, HP, a block roll, or a leech entitlement.
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct PacketKey {
+    target: Entity,
+    amounts: [Fixed64; 3],
+    profile: u32,
+    attack: bool,
+}
+
+impl PacketKey {
+    fn projectile(row: &Outcome) -> Option<Self> {
+        let (row, outer) = match row {
+            Outcome::ProjectileContext { origin, outcome } => (&**outcome, Some(origin)),
+            other => (other, None),
+        };
+        let Outcome::RawDamage { source, target, phys, magi, real, damage_profile, origin, .. } = row
+            else { return None };
+        let launch = outer.or(origin.as_ref())?;
+        (launch.source == *source).then_some(Self {
+            target: *target, amounts: [*phys, *magi, *real], profile: *damage_profile,
+            attack: launch.normal_attack || launch.script_attack,
+        })
+    }
+
+    fn resolve(self, world: &World) -> Option<DamageTypes> {
+        let [p, m, r] = self.amounts;
+        settle(world, self.target, p, m, r, self.profile, self.attack)
+    }
+}
+
+// For a bare non-hero, physical block is zero, and the hero resistance
+// pool cannot apply. Keep the actual Unit/CProperty fallback of defenses().
+#[derive(Clone, Copy, PartialEq, Eq)]
+struct BaseDefense {
+    armor: Fixed64,
+    resistance: Fixed64,
+    building: bool,
+}
+
+fn bare_defense(world: &World, target: Entity) -> Option<BaseDefense> {
+    if !world.entities().is_alive(target)
+        || !world.try_fetch::<crate::runtime::BuffStore>()?.is_bare(target)
+        || world.read_storage::<Hero>().get(target).is_some()
+        || world.read_storage::<Creep>().get(target).is_some_and(|c| c.td_layer.is_some()) {
+        return None;
+    }
+    let properties = world.read_storage::<CProperty>();
+    let body = properties.get(target)?;
+    if body.hp <= Fixed64::ZERO { return None; }
+    let (armor, resistance) = world.read_storage::<Unit>().get(target)
+        .map_or((body.def_physic, body.def_magic), |unit| (unit.base_armor, unit.magic_resistance));
+    Some(BaseDefense { armor, resistance, building: world.read_storage::<IsBuilding>().get(target).is_some() })
+}
+
+#[derive(Default)]
+pub(super) struct ProjectileDefenses {
+    rows: Vec<(PacketKey, BaseDefense, Option<DamageTypes>)>,
+}
+
+impl ProjectileDefenses {
+    // A bounded lookahead can span ProjectileHit and Death. It does not move
+    // them: only matching packets with a freshly checked defense may reuse a value.
+    pub(super) fn resolve(&mut self, world: &World, pending: &std::collections::VecDeque<Outcome>,
+        target: Entity, amounts: [Fixed64; 3], profile: u32, attack: bool) -> Option<DamageTypes> {
+        use rayon::prelude::*;
+        let key = PacketKey { target, amounts, profile, attack };
+        if let Some((_, old, damage)) = self.rows.iter().find(|(k, _, _)| *k == key) {
+            if bare_defense(world, target).as_ref() == Some(old) {
+                return damage.clone();
+            }
+            return key.resolve(world);
+        }
+        if pending.is_empty() { return key.resolve(world); }
+        let Some(pool) = world.try_fetch::<crate::runtime::OwnedEcsPool>()
+            .filter(|p| p.0.current_num_threads() > 1) else { return key.resolve(world) };
+        let mut future = pending.iter().take(48).filter_map(PacketKey::projectile);
+        let Some(next) = future.next() else { return key.resolve(world) };
+        let Some(base) = bare_defense(world, target) else { return key.resolve(world) };
+        self.rows.clear();
+        self.rows.push((key, base, None));
+        for candidate in std::iter::once(next).chain(future) {
+            if self.rows.iter().any(|(k, _, _)| *k == candidate) { continue; }
+            if let Some(state) = bare_defense(world, candidate.target) {
+                self.rows.push((candidate, state, None));
+                if self.rows.len() == 12 { break; }
+            }
+        }
+        if self.rows.len() == 1 {
+            self.rows[0].2 = key.resolve(world);
+        } else {
+            pool.0.install(|| self.rows.par_iter_mut().for_each(|(k, _, damage)| {
+                *damage = k.resolve(world);
+            }));
+        }
+        self.rows[0].2.clone()
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

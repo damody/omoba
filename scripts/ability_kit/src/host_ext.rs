@@ -1312,7 +1312,7 @@ mod tests {
     fn a_dead_selector_defaults_to_the_engine_body_time() {
         use omoba_core::runtime::native::scripting::parallel_world_adapter::RetiredPositions;
         assert_eq!(corpse_seconds(None), Fixed64::from_i32(RetiredPositions::KEEP_SECONDS));
-        assert_eq!(RetiredPositions::KEEP_TICKS, RetiredPositions::KEEP_SECONDS as u64 * 60);
+        assert_eq!(RetiredPositions::KEEP_TICKS, RetiredPositions::KEEP_SECONDS as u64 * omoba_core::lockstep_timing::LOCKSTEP_TPS_U64);
         assert_eq!(corpse_seconds(Some(Fixed64::from_i32(3))), Fixed64::from_i32(3));
     }
 

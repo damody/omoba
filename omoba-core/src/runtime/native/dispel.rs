@@ -425,15 +425,44 @@ pub fn remove_owned_by_with(registry: &Registry, world: &World, dead: Entity) {
         let buffs = world.read_resource::<BuffStore>();
         let entities = world.entities();
         let mut doomed = Vec::new();
-        for entity in buffs.holders_of(dead).filter(|entity| entities.is_alive(*entity)) {
-            for (id, entry) in buffs.iter_for(entity) {
-                let owned = id == super::taunt::BUFF && super::taunt::taunter(world, &entry.payload) == Some(dead)
-                    || id == super::mind_control::BUFF && super::mind_control::controller(world, &entry.payload) == Some(dead)
-                    || (!id.starts_with("__") && applier(world, id, &entry.payload) == Some(dead)
-                        && std::iter::once(id).chain(registry.status_ids(id)).any(|s| registry.owner_death.contains(s)));
-                if owned { doomed.push((entity, id.to_owned())); }
+        use rayon::prelude::*;
+        let store: &BuffStore = &buffs;
+        let mut holders = store.holders_of(dead).filter(|entity| entities.is_alive(*entity));
+        let Some(first) = holders.next() else { return };
+        // Decode only the source links in parallel. status_ids populates a
+        // bounded registry memo; keep those lookups and removals in order.
+        let links = |entity: Entity| {
+            store.iter_for(entity).filter_map(move |(id, entry)| {
+                let direct = id == super::taunt::BUFF && super::taunt::taunter(world, &entry.payload) == Some(dead)
+                    || id == super::mind_control::BUFF && super::mind_control::controller(world, &entry.payload) == Some(dead);
+                (direct || (!id.starts_with("__") && applier(world, id, &entry.payload) == Some(dead)))
+                    .then_some((entity, id, direct))
+            })
+        };
+        let mut accept = |(entity, id, direct): (Entity, &str, bool)| {
+            if direct || std::iter::once(id).chain(registry.status_ids(id)).any(|s| registry.owner_death.contains(s)) {
+                doomed.push((entity, id.to_owned()));
             }
+        };
+        let mut source = std::iter::once(first).chain(&mut holders);
+        let mut block = [first; 64];
+        loop {
+            let mut count = 0;
+            for entity in source.by_ref().take(block.len()) {
+                block[count] = entity;
+                count += 1;
+            }
+            let slice = &block[..count];
+            let pool = (count >= 16).then(|| world.try_fetch::<crate::runtime::OwnedEcsPool>()).flatten();
+            if let Some(pool) = pool.filter(|pool| pool.0.current_num_threads() > 1) {
+                let found = pool.0.install(|| slice.par_iter().copied().flat_map_iter(links).collect::<Vec<_>>());
+                found.into_iter().for_each(&mut accept);
+            } else {
+                slice.iter().copied().flat_map(links).for_each(&mut accept);
+            }
+            if count < block.len() { break; }
         }
+
         doomed.sort_by(|a, b| (a.0.id(), &a.1).cmp(&(b.0.id(), &b.1)));
         doomed
     };

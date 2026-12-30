@@ -151,21 +151,36 @@ pub struct SecureSessionRoute {
 
 #[derive(Default)]
 pub struct TeamStreamRouter {
+    private21: BTreeMap<String,Wait21>,
     sessions: BTreeMap<String, SecureSessionRoute>,
     rings: BTreeMap<u32, TeamReplayRing>,
     ring_capacity: usize,
 }
 
+include!("team_stream_ack21.rs");
 impl TeamStreamRouter {
+    pub fn projected20(&self, team:u32, from:u64, tick:u64, limit:usize) -> Option<Vec<Arc<[u8]>>> {
+        let mut rows=Vec::new();
+        for f in self.rings.get(&team)?.frames.iter().filter(|f| f.sequence>=from) {
+            let n=rows.len() as u64;
+            if rows.len()>=limit || f.team_id!=team || f.sequence!=from.checked_add(n)?
+                || f.replica_tick!=tick.checked_add(n)? {return None}
+            rows.push(f.bytes.clone());
+        }
+        (!rows.is_empty()).then_some(rows)
+    }
+
     pub fn new(ring_capacity: usize) -> Self {
         Self {
             sessions: BTreeMap::new(),
             rings: BTreeMap::new(),
             ring_capacity: ring_capacity.max(1),
+            private21: BTreeMap::new(),
         }
     }
 
     pub fn bind_session(&mut self, session_id: String, binding: SecureSessionBinding) {
+        self.private21.remove(&session_id);
         self.sessions.insert(
             session_id.clone(),
             SecureSessionRoute {
@@ -177,6 +192,7 @@ impl TeamStreamRouter {
     }
 
     pub fn unbind_session(&mut self, session_id: &str) {
+        self.private21.remove(session_id);
         self.sessions.remove(session_id);
     }
 
@@ -194,9 +210,21 @@ impl TeamStreamRouter {
                     && route.binding.protocol == MatchProtocol::SelectiveV2
                     && route.binding.authenticated_team_id == frame.team_id
                     && route.rebase_resume_sequence.is_none()
+                    && !self.private21.get(&route.session_id).is_some_and(|w|w.assembling.is_some())
             })
             .map(|route| route.session_id.clone())
             .collect()
+    }
+
+    /// Same eligibility as route_frame after parking on a full channel.
+    /// Do not insert the frame into the replay ring twice.
+    pub fn can_resume_tick20(&self, id: &str, team_id: u32) -> bool {
+        self.sessions.get(id).is_some_and(|route| {
+            route.binding.active && route.binding.protocol == MatchProtocol::SelectiveV2
+                && route.binding.authenticated_team_id == team_id
+                && route.rebase_resume_sequence.is_none()
+                && !self.private21.get(id).is_some_and(|w| w.assembling.is_some())
+        })
     }
 
     pub fn session_ids_for_team(&self, team_id: u32) -> Vec<String> {
@@ -220,11 +248,13 @@ impl TeamStreamRouter {
 
     pub fn begin_filtered_rebase(&mut self, session_id: &str, resume_sequence: u64) {
         if let Some(route) = self.sessions.get_mut(session_id) {
+            if let Some(w)=self.private21.get_mut(session_id) {w.armed=false; w.sent=None;}
             route.rebase_resume_sequence = Some(resume_sequence);
         }
     }
 
     pub fn complete_filtered_rebase(&mut self, session_id: &str) -> Vec<Arc<[u8]>> {
+        if self.private21.contains_key(session_id) {return Vec::new();}
         let Some(route) = self.sessions.get_mut(session_id) else {
             return Vec::new();
         };

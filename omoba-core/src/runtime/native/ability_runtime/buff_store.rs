@@ -196,6 +196,13 @@ pub const REVEALED: &str = "revealed";
 /// the carrier itself, through fog, unless it is invisible (E392).
 pub const PROVIDES_VISION: &str = "provides_vision";
 
+/// A holder-local write returns only the reverse-index work left to commit.
+enum GrantIndex {
+    Unchanged,
+    Insert(Payload),
+    Replace(Payload, Payload),
+}
+
 impl BuffStore {
     /// Canonical time-only disclosure for the closed shared modifier families.
     /// Malformed reserved names/families cannot fall back to catalog-name lookup.
@@ -340,19 +347,172 @@ impl BuffStore {
         self.insert_buff(entity,buff_id,duration,payload.into());
     }
 
+    fn trace_plain_write(input: Option<(u32,u32,u64,usize)>, wrote: bool) {
+        let Some((seat,input,tick,slot))=input else { return };
+        let (mut qpc,mut hz)=(0_i64,0_i64);
+        #[cfg(windows)]
+        if wrote {
+            #[link(name="Kernel32")]
+            unsafe extern "system" {
+                fn QueryPerformanceCounter(value:*mut i64)->i32;
+                fn QueryPerformanceFrequency(value:*mut i64)->i32;
+            }
+            // Both Win32 calls write a LARGE_INTEGER.
+            if unsafe {QueryPerformanceCounter(&mut qpc)==0
+                || QueryPerformanceFrequency(&mut hz)==0} {qpc=0;hz=0;}
+        }
+        eprintln!("W14C|plain|{seat}|{input}|{tick}|{slot}|{wrote}|{qpc}|{hz}");
+    }
+
+    /// Only a contiguous plain AddBuff run admitted by process_outcomes.
+    /// A repeated holder must observe all earlier writes and reverse indices.
+    pub(crate) fn add_plain_in_pool(
+        &mut self,
+        pool: Option<&rayon::ThreadPool>,
+        rows: impl Iterator<Item = (Entity, String, Fixed64, Payload)>,
+    ) {
+        use rayon::prelude::*;
+        let Some(pool) = pool.filter(|p| p.current_num_threads() > 1) else {
+            return self.add_all(rows);
+        };
+        let mut rows = rows.peekable();
+        let mut batch = Vec::new();
+        let mut slots = FastMap::default();
+        let mut fresh = Vec::new();
+        while let Some(first) = rows.next() {
+            let independent = |(entity, id, _, payload): &(Entity, String, Fixed64, Payload)| {
+                payload.get(super::damage_zone::KEY).is_none()
+                    && (self.independent_zones.is_empty()
+                        || !self.independent_zones.contains_key(&(*entity, id.clone())))
+            };
+            if !independent(&first) || !rows.peek().is_some_and(|r| r.0 != first.0 && independent(r)) {
+                self.add_all(std::iter::once(first));
+                continue;
+            }
+            slots.clear();
+            batch.clear();
+            slots.insert(first.0, 0usize);
+            batch.push(first);
+            while let Some(row) = rows.next_if(|r| independent(r) && !slots.contains_key(&r.0)) {
+                slots.insert(row.0, batch.len());
+                batch.push(row);
+            }
+
+            // Only the holder's existing statuses and this specific grant matter.
+            let view = &*self;
+            let mut grants: Vec<_> = pool.install(|| batch.par_iter().map(|(e, id, duration, payload)| {
+                if crate::runtime::native::magic_immunity::blocks(view, *e, id, payload) {
+                    return None;
+                }
+                let (time, effective) =
+                    crate::runtime::native::damage_immunity::resist(view, *e, id, *duration, payload.clone());
+                Some((time, effective, 0u64))
+            }).collect());
+            let direct_inputs: Vec<_> = if batch.iter().any(|(_,_,_,p)| p.has_direct_input()) {
+                batch.iter_mut().map(|(_,_,_,p)|p.take_direct_input()).collect()
+            } else { Vec::new() };
+            for ((entity, _, _, _), grant) in batch.iter().zip(&mut grants) {
+                if let Some((_, _, order)) = grant {
+                    self.buffs.entry(*entity).or_default();
+                    *order = self.next_applied;
+                    self.next_applied += 1;
+                } else {
+                    slots.remove(entity);
+                }
+            }
+            if slots.is_empty() {
+                for input in direct_inputs { Self::trace_plain_write(input,false); }
+                continue;
+            }
+
+            // Move disjoint borrows into original input slots. Indexed collection
+            // preserves that order, including holes for rejected grants.
+            let mut targets: Vec<_> = std::iter::repeat_with(|| None).take(batch.len()).collect();
+            // A duplicate or an immunity can leave just a few admitted holders.
+            // Use distinct keys from slots and scatter into original positions.
+            fn borrow_few<'a, const N: usize>(
+                buffs: &'a mut FastMap<Entity, FastMap<String, BuffEntry>>,
+                slots: &FastMap<Entity, usize>,
+                targets: &mut [Option<&'a mut FastMap<String, BuffEntry>>],
+            ) {
+                let mut iter = slots.iter();
+                let selected: [_; N] = std::array::from_fn(|_| iter.next().expect("one key per slot"));
+                let maps = buffs.get_disjoint_mut(selected.map(|(entity, _)| entity));
+                for ((_, &slot), map) in selected.into_iter().zip(maps) {
+                    targets[slot] = map;
+                }
+            }
+            match slots.len() {
+                1 => borrow_few::<1>(&mut self.buffs, &slots, &mut targets),
+                2 => borrow_few::<2>(&mut self.buffs, &slots, &mut targets),
+                3 => borrow_few::<3>(&mut self.buffs, &slots, &mut targets),
+                4 => borrow_few::<4>(&mut self.buffs, &slots, &mut targets),
+                _ => {
+                    for (entity, map) in self.buffs.iter_mut() {
+                        if let Some(&slot) = slots.get(entity) { targets[slot] = Some(map); }
+                    }
+                }
+            }
+            let changes: Vec<_> = pool.install(|| targets.into_par_iter().zip(grants)
+                .zip(batch.par_iter()).enumerate().map(|(index,((target, grant), (_, id, _, _)))| {
+                    let input=direct_inputs.get(index).copied().flatten();
+                    let Some((duration, effective, order)) = grant else {
+                        Self::trace_plain_write(input,false);
+                        return GrantIndex::Unchanged;
+                    };
+                    let change=Self::write_grant(target.expect("admitted holder"), id, duration, effective, order);
+                    Self::trace_plain_write(input,true);
+                    change
+                }).collect());
+
+            // Keep the crowd index shortcut only for identical consecutive inserts.
+            // A changed row must update its old and new keys at its exact position.
+            let mut changes = batch.iter().zip(changes).peekable();
+            while let Some(((entity, id, _, _), change)) = changes.next() {
+                match change {
+                    GrantIndex::Unchanged => {}
+                    GrantIndex::Replace(old, new) => self.index_change(*entity, id, &old, &new),
+                    GrantIndex::Insert(payload) => {
+                        fresh.clear();
+                        fresh.push(*entity);
+                        while let Some(((next, _, _, _), _)) = changes.next_if(|((_, key, _, _), change)| {
+                            key == id && matches!(change, GrantIndex::Insert(row) if row.same(&payload))
+                        }) {
+                            fresh.push(*next);
+                        }
+                        self.index_crowd(id, &payload, &fresh, true);
+                    }
+                }
+            }
+        }
+    }
+
+
     /// [`Self::add`] for each row in turn. A crowd given one content is indexed at once.
     pub fn add_all(&mut self, rows: impl Iterator<Item = (Entity, String, Fixed64, Payload)>) {
         // The rows of one id and content so far; whether anything but the unit's immunity can change one.
         let mut crowd: Option<(String, Payload, bool, Vec<Entity>)> = None;
-        for (entity, buff_id, duration, payload) in rows {
+        for (entity, buff_id, duration, mut payload) in rows {
+            let input=payload.take_direct_input();
             if !crowd.as_ref().is_some_and(|crowd| crowd.0 == buff_id && crowd.1.same(&payload)) {
                 if let Some((id, payload, _, fresh)) = crowd.take() { self.index_crowd(&id, &payload, &fresh, true); }
                 let plain = !crate::runtime::native::damage_immunity::resistible(&buff_id, &payload) && payload.get(super::damage_zone::KEY).is_none();
                 crowd = Some((buff_id.clone(), payload.clone(), plain, Vec::new()));
             }
             let (.., plain, fresh) = crowd.as_mut().expect("just set");
-            if !*plain || !self.independent_zones.is_empty() { self.add(entity, &buff_id, duration, payload); continue; }
-            if crate::runtime::native::magic_immunity::blocks(self, entity, &buff_id, &payload) { continue; }
+            if !*plain || !self.independent_zones.is_empty() {
+                let before=input.and_then(|_|self.diagnostic_status_counters(entity,&buff_id));
+                self.add(entity,&buff_id,duration,payload);
+                if input.is_some() {
+                    let after=self.diagnostic_status_counters(entity,&buff_id);
+                    Self::trace_plain_write(input,after.is_some() && after!=before);
+                }
+                continue;
+            }
+            if crate::runtime::native::magic_immunity::blocks(self,entity,&buff_id,&payload) {
+                Self::trace_plain_write(input,false);
+                continue;
+            }
             let rows = self.buffs.entry(entity).or_default();
             if let Some(current) = rows.get_mut(&buff_id) {
                 // Plain rows cannot reset a zone clock. Identical content only
@@ -367,10 +527,12 @@ impl BuffStore {
                 } else {
                     self.insert_buff(entity, &buff_id, duration, payload);
                 }
+                Self::trace_plain_write(input,true);
                 continue;
             }
             rows.insert(buff_id, BuffEntry { remaining: duration, payload, periodic_remainder: 0, zone_clock: 0, applied: self.next_applied,
                 elapsed: Fixed64::ZERO, duration });
+            Self::trace_plain_write(input,true);
             self.next_applied += 1;
             fresh.push(entity);
         }
@@ -405,6 +567,20 @@ impl BuffStore {
         let applied = self.next_applied;
         self.next_applied += 1;
         let entity_buffs = self.buffs.entry(entity).or_default();
+        match Self::write_grant(entity_buffs, buff_id, duration, payload, applied) {
+            GrantIndex::Unchanged => {}
+            GrantIndex::Insert(row) => self.index_row(entity, buff_id, &row, true),
+            GrantIndex::Replace(old, new) => self.index_change(entity, buff_id, &old, &new),
+        }
+    }
+
+    fn write_grant(
+        entity_buffs: &mut FastMap<String, BuffEntry>,
+        buff_id: &str,
+        duration: Fixed64,
+        payload: Payload,
+        applied: u64,
+    ) -> GrantIndex {
         match entity_buffs.get_mut(buff_id) {
             Some(e) => {
                 e.applied = applied;
@@ -435,9 +611,9 @@ impl BuffStore {
                     if ["source_entity_id","source_entity_gen","dot_kind","damage_profile"].iter()
                         .any(|key|e.payload.get(*key)!=payload.get(*key)) {e.periodic_remainder=0;}
                     let old = std::mem::replace(&mut e.payload, payload.clone());
-                    self.index_change(entity, buff_id, &old, &payload);
+                    return GrantIndex::Replace(old, payload);
                 }
-                // should_replace == false: duration 已 refresh, payload 不動, 索引不動
+                GrantIndex::Unchanged
             }
             None => {
                 let kept = payload.clone();
@@ -453,7 +629,7 @@ impl BuffStore {
                         duration,
                     },
                 );
-                self.index_row(entity, buff_id, &kept, true);
+                GrantIndex::Insert(kept)
             }
         }
     }
@@ -523,6 +699,10 @@ impl BuffStore {
         }
     }
 
+    pub(crate) fn diagnostic_status_counters(&self, entity: Entity, buff_id: &str) -> Option<(u64, i64)> {
+        self.get(entity, buff_id).map(|entry| (entry.applied, entry.remaining.raw()))
+    }
+
     pub fn get(&self, entity: Entity, buff_id: &str) -> Option<&BuffEntry> {
         self.buffs
             .get(&entity)
@@ -543,6 +723,48 @@ impl BuffStore {
         self.buffs
             .get(&entity)
             .is_some_and(|entity_buffs| !entity_buffs.is_empty())
+    }
+
+    /// Only at the final retirement barrier. Inline removals and owner-death
+    /// hooks must still observe the world immediately before their own row.
+    pub(crate) fn clear_retired(&mut self, retired: &[Entity], pool: Option<&rayon::ThreadPool>) {
+        use rayon::prelude::*;
+        let Some(pool) = pool.filter(|p| p.current_num_threads() > 1 && retired.len() > 1) else {
+            for &entity in retired { self.remove_all_for(entity); }
+            return;
+        };
+        // Removed::list can contain duplicates. Only the first occurrence can
+        // take the holder's map. Never change the caller's eventual delete list.
+        let mut first = FastMap::default();
+        for (at, &entity) in retired.iter().enumerate() {
+            if self.buffs.contains_key(&entity) { first.entry(entity).or_insert(at); }
+        }
+        if first.len() < 2 {
+            for &entity in retired { self.remove_all_for(entity); }
+            return;
+        }
+        let mut targets: Vec<_> = std::iter::repeat_with(|| None).take(retired.len()).collect();
+        for (entity, holder) in self.buffs.iter_mut() {
+            if let Some(&at) = first.get(entity) { targets[at] = Some(holder); }
+        }
+        let taken: Vec<_> = pool.install(|| targets.into_par_iter().map(|target| {
+            let rows = std::mem::take(target?);
+            let mut events: Vec<_> = rows.iter()
+                .filter(|(_, row)| row.payload.get(crate::runtime::native::status_event::KEY).is_some())
+                .map(|(id, row)| (id.clone(), row.payload.clone(), row.remaining.max(Fixed64::ZERO)))
+                .collect();
+            events.sort_unstable_by(|a, b| a.0.cmp(&b.0));
+            Some((rows, events))
+        }).collect());
+        for (&entity, removed) in retired.iter().zip(taken) {
+            self.refusing.remove(&entity);
+            let Some((rows, events)) = removed else { continue };
+            self.buffs.remove(&entity);
+            self.status_ended.extend(events.into_iter().map(|(id, payload, remaining)| {
+                (entity, id, payload, crate::runtime::native::status_event::CLEARED, remaining)
+            }));
+            for (id, row) in rows { self.index_row(entity, &id, &row.payload, false); }
+        }
     }
 
     /// 清除 entity 的所有 buff（單位死亡時呼叫）。

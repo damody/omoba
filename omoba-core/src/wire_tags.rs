@@ -53,6 +53,13 @@ pub const TAG_MATCH_TERMINATED: u8 = 0x36; // S→C terminal: authority ended th
 pub const TAG_LOADING_PROGRESS: u8 = 0x37; // C→S [u16 BE permille]
 pub const TAG_LOADING_ROSTER: u8 = 0x38; // S→C repeated [u32 BE player_id][u16 BE permille]
 
+pub const TAG_TEAM_LINK: u8 = 0x39;
+pub const TAG_TEAM_LINK_STATE: u8 = 0x3A;
+/// Downstream only, after EX/EA and adoption. No outer compression.
+pub const TAG_TEAM_EXACT: u8 = 0x3D;
+pub const EXACT_HEADER_MIN: usize = 20 + 4;
+pub const EXACT_MAX: usize = 64 * 1024 - 5;
+
 /// One player and how far they have loaded, 0..=1000.
 pub type LoadingSeat = (u32, u16);
 pub const LOADING_DONE: u16 = 1000;

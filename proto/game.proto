@@ -682,7 +682,16 @@ message DebugSpawnCreep {
 // ===== Lockstep Wire Messages =====
 
 // Tag 0x10 (C→S): client submits an input targeted at a future tick.
+// Relative to one monotonic source clock. Never compare across processes.
+message CommandStamp {
+  uint32 source = 1; // 1 platform, 2 synthetic, 3 runtime ingress
+  uint64 clock_id = 2;
+  uint64 event_seq = 3;
+  uint64 monotonic_us = 4;
+}
+
 message InputSubmit {
+  CommandStamp command_stamp = 5;
   uint32 player_id = 1;
   uint32 target_tick = 2;
   PlayerInput input = 3;
@@ -1113,6 +1122,17 @@ message TeamTickFrame {
   // authority swapped before stepping this frame's tick. A replica swaps the same files
   // (same machine, absolute path, digest checked) before stepping this frame. Empty otherwise.
   repeated ScriptModuleSwap script_module_swaps = 16;
+  // Never on the wire. The receiving end of the team stream (team_link player) adds it for its own
+  // presentation when it played ticks as foretold and this one sets them right.
+  repeated ForetoldWrongly foretold_wrongly = 17;
+}
+
+message ForetoldWrongly {
+  uint64 replica_entity_id = 1;
+  // Strikes that were shown and never came: their numbers must not serve another strike.
+  uint32 strikes = 2;
+  // What this tick's health change holds besides damage and healing: the foretold change taken back.
+  sint64 health_raw = 3;
 }
 
 message ScriptModuleSwap {
@@ -1164,6 +1184,7 @@ message SecureReplicaTarget {
 }
 
 message SecureTargetInput {
+  CommandStamp command_stamp = 8;
   uint64 request_id = 1;
   uint32 player_id = 2;
   uint64 input_tick = 3;
@@ -1378,6 +1399,16 @@ message TeamPresentationSnapshot {
   repeated PresentationEntityKey illusions = 31;
   // 0 unknown, 1 day, 2 night (public temporary_night).
   uint32 time_of_day = 32;
+  // Units whose shown health was set right after it had been foretold wrongly. No damage, no healing.
+  repeated HealthSetRight health_set_right = 33;
+}
+
+// total_raw only ever adds up over the unit's life: what it grew by between two snapshots is the
+// part of the health change between them that no number may be shown for.
+message HealthSetRight {
+  uint64 render_id = 1;
+  uint64 disclosure_epoch = 2;
+  sint64 total_raw = 3;
 }
 
 message PresentationEntityKey {

@@ -198,7 +198,17 @@ impl<'a> System<'a> for Sys {
 
         if let Some(plan)=data.directional_steps.as_mut() {
             plan.tick=data.tick.0;plan.directions.clear();
+            let now16=plan.tick;
+            plan.w16_moves.retain(|_,row|row.0.checked_add(1)==Some(now16));
             for decision in &decisions {
+                if let Some(row) = plan.w16_moves.get_mut(&decision.entity) {
+                    let expected = Some(HeroCommand::MoveTo { pos:row.3 });
+                    if decision.direction.is_none() && decision.queue.active==expected
+                        && decision.queue.queued.is_empty()
+                        && data.queues.get(decision.entity).is_some_and(|q| q.active==expected && q.queued.is_empty()) {
+                        row.4=decision.next_waypoint;
+                    }
+                }
                 if let Some(direction)=decision.direction {plan.directions.insert(decision.entity,direction);}
             }
         }

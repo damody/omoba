@@ -707,6 +707,7 @@ struct NonceStream {
 #[derive(Clone, Debug, Default)]
 pub struct CommunicationSessionRegistry {
     next_generation: u64,
+    issuer20: std::sync::Arc<()>,
     next_binding: u64,
     next_scope_generation: u64,
     poisoned: bool,
@@ -749,8 +750,31 @@ impl CommunicationSessionRegistry {
         Some(value)
     }
 
+}
+
+pub struct Reserved20(std::sync::Arc<()>, CommunicationLifetime);
+impl Reserved20 { pub fn generation(&self) -> u64 { self.1.generation } }
+
+impl CommunicationSessionRegistry {
+    pub fn reserve20(&mut self) -> Option<Reserved20> {
+        let lifetime = self.allocate20()?;
+        Some(Reserved20(self.issuer20.clone(), lifetime))
+    }
+
+    pub fn redeem20(&mut self, id: &str, permit: Reserved20) -> Option<CommunicationLifetime> {
+        if self.poisoned || !std::sync::Arc::ptr_eq(&permit.0, &self.issuer20)
+            || self.sessions.contains_key(id)
+            || self.published_scope_generation != permit.1.scope_generation { return None; }
+        self.insert20(id, permit.1)
+    }
+
     pub fn open_session(&mut self, session_id: &str) -> Option<CommunicationLifetime> {
         self.sessions.remove(session_id);
+        let lifetime = self.allocate20()?;
+        self.insert20(session_id,lifetime)
+    }
+
+    fn allocate20(&mut self) -> Option<CommunicationLifetime> {
         let generation = self.allocate_field(ScopeCounter::Generation)?;
         let binding_generation = self.allocate_field(ScopeCounter::Binding)?;
         let lifetime = CommunicationLifetime {
@@ -763,6 +787,10 @@ impl CommunicationSessionRegistry {
             view_epoch: 0,
             scope_generation: self.published_scope_generation,
         };
+        Some(lifetime)
+    }
+
+    fn insert20(&mut self, session_id:&str,lifetime:CommunicationLifetime)->Option<CommunicationLifetime>{
         self.sessions.insert(session_id.to_string(), SessionSlot {
             lifetime,
             negotiated: false,

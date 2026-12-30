@@ -217,7 +217,34 @@ pub struct SafeMismatchMetadata {
 
 /// One disclosed unit as the replica holds it: disclosure epoch, kind and components. A join's copy
 /// ([`DisclosedWorld`]) shares the bytes behind them.
-type ExpectedUnit = (u64, u32, Held);
+type ExpectedUnit = (u64, u32, Held);const POSE_SCHEMAS: [u32; 2] = [
+    crate::runtime::DEMO_RENDER_COMPONENT_SCHEMA_ID,
+    crate::runtime::DISCLOSED_FACING_COMPONENT_SCHEMA_ID,
+];
+
+// Only retired byte storage crosses ticks. The previous published frame stays
+// intact until every team succeeds, including on a projection error.
+#[derive(Default)]
+struct FrameBuffers {
+    canonical: Vec<u8>,
+    wire: Vec<u8>,
+    padding: Vec<u8>,
+}
+
+impl FrameBuffers {
+    fn retire(old: PaddedTeamFrame) -> Self {
+        fn empty(mut bytes: Vec<u8>) -> Vec<u8> {
+            if bytes.capacity() > MAX_PADDED_TEAM_FRAME_BYTES { return Vec::new(); }
+            bytes.clear();
+            bytes
+        }
+        Self {
+            canonical: empty(old.canonical_bytes),
+            wire: empty(old.wire_bytes),
+            padding: empty(old.frame.padding),
+        }
+    }
+}
 
 type EncodedFact = (Option<u64>, Option<u64>, Vec<u8>);
 
@@ -231,13 +258,170 @@ struct StepRow {
     encoded: EncodedFact,
 }
 
+/// The team stream serves every player. Supply a complete roster at a tick
+/// boundary to override individual caps. Replacing it does not erase history.
+#[derive(Clone, Debug)]
+pub struct RevealLimits {
+    pub fallback: u32,
+    pub players: BTreeMap<u32, u32>,
+}
+impl Default for RevealLimits {
+    fn default() -> Self { Self { fallback: 50, players: BTreeMap::new() } }
+}
+
+#[derive(Default)]
+struct RevealGate {
+    limits: RevealLimits,
+    // Full canonical generation and slot. No coordinates or stale baseline.
+    waiting: BTreeSet<u64>,
+    shown: VecDeque<(u64, usize)>,
+    turn: u32,
+    last: Option<u64>,
+}
+
+impl TeamProjectionRuntime {
+    pub fn set_reveal_limits(&mut self, team: u32, limits: RevealLimits) -> bool {
+        if !crate::runtime::SUPPORTED_REPLICA_TEAMS.contains(&team) {
+            return false;
+        }
+        if let Some(projector) = self.projectors.get_mut(&team) {
+            projector.gate.limits = limits;
+        } else {
+            // No projector before bind_match_instance. Keep only the last settings.
+            self.initial_reveal_limits.insert(team, limits);
+        }
+        true
+    }
+}
+
+impl RevealGate {
+    fn select<'a>(
+        &mut self, state: &'a crate::runtime::TeamVisibilityState,
+        roster: &crate::runtime::MobaMatch,
+        view: &crate::runtime::WaveBReadView, baselines: &DisclosedBaselines,
+        transitions: &mut Vec<VisibilityTransition>, chunk: usize,
+    ) -> Result<Cow<'a, BTreeSet<u64>>, ProjectionError> {
+        use crate::runtime::visibility::{
+            disclosed_component, decode_demo_render_state, DEMO_RENDER_COMPONENT_SCHEMA_ID,
+            DISCLOSED_STRUCTURE_COMPONENT_SCHEMA_ID,
+        };
+        let tick = view.tick;
+        if self.last.is_some_and(|prior| tick <= prior) {
+            return Err(ProjectionError::MalformedDisclosedState);
+        }
+        self.last = Some(tick);
+        while self.shown.front().is_some_and(|(at, _)| tick - *at >= crate::lockstep_timing::LOCKSTEP_TPS_U64) {
+            self.shown.pop_front();
+        }
+        transitions.retain(|event| match event {
+            VisibilityTransition::Reveal { canonical_id, .. } => {
+                self.waiting.insert(*canonical_id);
+                false
+            }
+            // No client identity was minted for this visibility interval.
+            VisibilityTransition::Hide { canonical_id, .. } => !self.waiting.remove(canonical_id),
+        });
+        let current = &state.index.current;
+        self.waiting.retain(|id| current.contains(id));
+        if self.waiting.is_empty() { return Ok(Cow::Borrowed(current)); }
+
+        let mut members = BTreeMap::new();
+        let policy = &self.limits;
+        let mut cap = None;
+        for slot in &roster.heroes {
+            if roster.config.teams.get(slot.side).copied() != Some(state.team) { continue; }
+            let value = policy.players.get(&slot.player_id).copied().unwrap_or(policy.fallback);
+            cap = Some(cap.map_or(value, |previous: u32| previous.min(value)));
+            if let Some(entity) = slot.entity {
+                members.insert(crate::runtime::canonical_entity_id(entity), slot.player_id);
+            }
+        }
+        let cap = cap.unwrap_or(policy.fallback) as usize;
+        let mut anchors = BTreeMap::new();
+        let mut map = Vec::new();
+        let mut units = Vec::new();
+        for entity in view.entities.iter() {
+            let id = entity.canonical_id;
+            let queued = self.waiting.contains(&id);
+            if (!queued && entity.team != state.team) || !state.sighted.contains(&id) { continue; }
+            let base = &entity.disclosed_baseline;
+            let hero = disclosed_component(base, DEMO_RENDER_COMPONENT_SCHEMA_ID)
+                .and_then(decode_demo_render_state).filter(|row| row.kind == 1);
+            if let Some(row) = hero.as_ref().filter(|row| entity.team == state.team
+                && row.team_id == state.team && row.owner_player_id != 0
+                && members.get(&id) == Some(&row.owner_player_id)) {
+                anchors.entry(row.owner_player_id).or_insert(entity.position);
+            }
+            if !queued || baselines.get(&id).is_none() { continue; }
+            if disclosed_component(base, DISCLOSED_STRUCTURE_COMPONENT_SCHEMA_ID).is_some() {
+                map.push(id);
+            } else {
+                // Unknown kinds and summons count until reconstruction is proven.
+                units.push((id, entity.position));
+            }
+        }
+        let used = self.shown.iter().map(|(_, count)| count).sum::<usize>();
+        map.truncate(chunk);
+        let take = cap.saturating_sub(used).min(chunk - map.len()).min(units.len());
+        let mut selected = map;
+        if take == units.len() || anchors.is_empty() {
+            selected.extend(units.iter().take(take).map(|item| item.0));
+        } else if take != 0 {
+            // One sorted prefix per owner suffices: before the last pick at
+            // most take-1 entries of any prefix can have been claimed.
+            let mut orders = Vec::with_capacity(anchors.len());
+            for (owner, origin) in anchors {
+                let mut rank: Vec<_> = units.iter().map(|(id, point)| {
+                    let dx = origin.x.raw().abs_diff(point.x.raw()) as u128;
+                    let dy = origin.y.raw().abs_diff(point.y.raw()) as u128;
+                    let (low, carry) = (dx * dx).overflowing_add(dy * dy);
+                    (carry, low, *id)
+                }).collect();
+                rank.select_nth_unstable(take);
+                rank.truncate(take);
+                rank.sort_unstable();
+                orders.push((owner, rank.into_iter()));
+            }
+            let mut at = orders.partition_point(|(owner, _)| *owner <= self.turn) % orders.len();
+            let mut picked = BTreeSet::new();
+            for _ in 0..take {
+                let (owner, order) = &mut orders[at];
+                let (_, _, id) = order.find(|(_, _, id)| !picked.contains(id))
+                    .ok_or(ProjectionError::MalformedDisclosedState)?;
+                picked.insert(id);
+                self.turn = *owner;
+                at = (at + 1) % orders.len();
+            }
+            selected.extend(picked);
+        }
+        if take > 0 { self.shown.push_back((tick, take)); }
+        for id in selected {
+            self.waiting.remove(&id);
+            let baseline = baselines.get(&id).ok_or(ProjectionError::MalformedDisclosedState)?;
+            transitions.push(VisibilityTransition::Reveal {
+                canonical_id: id, effective_tick: tick, baseline: baseline.to_vec(),
+            });
+        }
+        transitions.sort_unstable_by_key(|event| match event {
+            VisibilityTransition::Hide { canonical_id, .. } |
+            VisibilityTransition::Reveal { canonical_id, .. } => *canonical_id,
+        });
+        Ok(if self.waiting.is_empty() { Cow::Borrowed(current) }
+            else { Cow::Owned(current.difference(&self.waiting).copied().collect()) })
+    }
+}
+
+
 pub struct TeamViewProjector {
+    gate: RevealGate,
+    match_instance_id: [u8; 16],
     step_rows: Vec<StepRow>,
     step_cues: Vec<(u64, crate::runtime::presentation_cue::CueEnd)>,
     team_id: u32,
     sequence: u64,
     view_epoch: u64,
     authority_revision: u64,
+    frame_buffers: FrameBuffers,
     identity: TeamIdentityState,
     config: TeamProjectorConfig,
     pending_reveals: VecDeque<VisibilityTransition>,
@@ -247,6 +431,7 @@ pub struct TeamViewProjector {
     /// Still disclosed this frame but deleted during the step (input grace, E175): no baseline
     /// describes it, so its expected pose follows the movement facts the replica gets.
     graced_deleted: BTreeSet<u64>,
+    frozen_pose: Vec<u64>,
     pending_component_repairs: VecDeque<ComponentRepair>,
     pending_entity_replaces: VecDeque<EntityReplace>,
     pending_rebase_notice: Option<TeamViewRebaseNotice>,
@@ -293,6 +478,8 @@ pub struct TeamViewProjector {
 
 #[derive(Default)]
 pub struct TeamProjectionRuntime {
+    initial_reveal_limits: BTreeMap<u32, RevealLimits>,
+    match_instance_id: [u8; 16],
     projectors: BTreeMap<u32, TeamViewProjector>,
     pub latest_frames: BTreeMap<u32, PaddedTeamFrame>,
     pub dependency_graph: ProjectionDependencyGraph,
@@ -306,6 +493,13 @@ pub struct TeamProjectionRuntime {
 }
 
 impl TeamProjectionRuntime {
+    /// 必須在第一次投影前綁定，重接或重建不換局。
+    pub fn bind_match_instance(&mut self, id: [u8; 16]) {
+        assert_ne!(id, [0; 16]);
+        assert!(self.match_instance_id == id || (self.match_instance_id == [0; 16] && self.projectors.is_empty()));
+        self.match_instance_id = id;
+    }
+
     /// Current team disclosure and view epoch. The caller must not keep this
     /// borrow across a later mutable world fetch.
     pub fn communication_disclosure(&self, team_id: u32) -> Option<(&TeamIdentityState, u64)> {
@@ -638,12 +832,8 @@ pub fn run_team_projection_after_wave_b(
         .try_fetch::<crate::scripting::loader::ScriptSwapsThisTick>()
         .map(|swaps| swaps.0.clone())
         .unwrap_or_default();
-    let combat_projections: BTreeMap<_, _> = world.try_fetch::<crate::runtime::MobaMatch>().map(|match_state| {
-        visibility.teams.iter().filter_map(|(team, visibility_state)| {
-            crate::runtime::combat_transport::project(&match_state, *team, &visibility_state.index.current, 1)
-                .map(|projection| (*team, projection))
-        }).collect()
-    }).unwrap_or_default();
+    let match_ref = world.try_fetch::<crate::runtime::MobaMatch>();
+    let match_state = match_ref.as_deref();
     let admitted_summoners = world.try_fetch::<crate::runtime::MobaMatch>().map(|state| {
         let mut rows = BTreeMap::new();
         for team in state.config.teams {
@@ -663,6 +853,7 @@ pub fn run_team_projection_after_wave_b(
     runtime.apply_recovery_actions(&mut coordinator);
     let runtime: &mut TeamProjectionRuntime = &mut runtime;
     let mut frames = BTreeMap::new();
+    let instance = runtime.match_instance_id;
     let pending_rebases = std::mem::take(&mut runtime.pending_filtered_rebases);
     let pending_inputs = std::mem::take(&mut runtime.pending_accepted_inputs);
     let mut rebases = BTreeMap::new();
@@ -670,7 +861,14 @@ pub fn run_team_projection_after_wave_b(
         runtime
             .projectors
             .entry(*team)
-            .or_insert_with(|| TeamViewProjector::new(*team, TeamProjectorConfig::default()));
+            .or_insert_with(|| {
+                let mut projector = TeamViewProjector::new(*team, TeamProjectorConfig::default());
+                projector.match_instance_id = instance;
+                if let Some(limits) = runtime.initial_reveal_limits.remove(team) {
+                    projector.gate.limits = limits;
+                }
+                projector
+            });
     }
     let step_delta_raw = committed.facts.iter().find_map(|fact| match fact.fact {
         ObservableFact::Hud { team: 0, metric_id: crate::runtime::SINGLE_LANE_DELTA_METRIC_ID, value } => Some(value),
@@ -688,20 +886,66 @@ pub fn run_team_projection_after_wave_b(
         -> Result<_, ProjectionError> {
         let team_started = std::time::Instant::now();
         let mut rebase = None;
-        let transitions = visibility
+        let mut transitions = visibility
             .last_transitions
             .get(team)
             .cloned()
             .unwrap_or_default();
-        let combat_projection = combat_projections.get(team).cloned().map(|mut projection| {
-            projection.view_epoch = projector.view_epoch;
-            projection
+        let visible = if let Some(roster) = match_state {
+            let view = visibility.latest_read_view.as_deref().filter(|view| view.tick == committed.tick)
+                .ok_or(ProjectionError::MalformedDisclosedState)?;
+            if !projector.pending_reveals.is_empty() {
+                return Err(ProjectionError::MalformedDisclosedState);
+            }
+            // Rebase resumes after this frame. It cannot carry fresh identities
+            // introduced after the pre-frame snapshot was sealed.
+            let chunk = if pending_rebases.contains_key(team) { 0 }
+                else { projector.config.mass_reveal_chunk_entities.max(1) };
+            projector.gate.select(state, roster, view, &visibility.latest_disclosed_baseline_by_canonical,
+                &mut transitions, chunk)?
+        } else { Cow::Borrowed(&state.index.current) };
+        // Input grace preserves a target for execution, not its live controls.
+        let combat_projection = match_state.and_then(|roster| {
+            crate::runtime::combat_transport::project_sighted(
+                roster, *team, &visible, &state.sighted, projector.view_epoch,
+            )
         });
         projector.prepare_combat_preferences(combat_projection)?;
         projector.step_delta_raw = step_delta_raw;
         let lap = crate::runtime::span_probe::span("tp.refresh");
-        projector.refresh_committed(&state.index.current, &visibility.latest_disclosed_baseline_by_canonical,
-            Some(&visibility.baseline_changes), &state.deleted_in_grace);
+        // Identity grace is not sight. On reacquisition even a stationary target
+        // needs a correction, since its final movement may have been withheld.
+        for &id in &projector.frozen_pose {
+            if !state.sighted.contains(&id) || !visible.contains(&id) { continue; }
+            let Some(mapping) = projector.identity.replica_for(unpack_canonical(id)) else { continue };
+            let replica = mapping.replica_id.get();
+            let Some((_, _, held)) = projector.hash_entities.get(&replica) else { continue };
+            let Some(base) = visibility.latest_disclosed_baseline_by_canonical.get(&id) else { continue };
+            projector.fresh.push(id);
+            for (schema, bytes) in crate::runtime::visibility::disclosed_slices(base) {
+                if !POSE_SCHEMAS.contains(&schema) || held.get(schema).as_deref() == Some(bytes) { continue; }
+                projector.pending_component_repairs.push_back(ComponentRepair {
+                    replica_entity_id: Some(ProtoReplicaEntityId { value: replica }),
+                    disclosure_epoch: Some(DisclosureEpoch { value: mapping.disclosure_epoch }),
+                    component_schema_id: schema,
+                    field_mask: vec![0xff],
+                    replacement_fields: bytes.to_vec(),
+                    authority_revision: Some(AuthorityRevision { value: projector.authority_revision }),
+                    effective_tick: committed.tick,
+                });
+            }
+        }
+        projector.frozen_pose.clone_from(&state.held_without_sight);
+        // A deleted input target is absent from the sight pass, but can have
+        // moved before retirement. Keep its identity, not that final pose.
+        if !state.deleted_in_grace.is_empty() {
+            // Neither the last render team nor a temporary combat faction
+            // authorizes a new position after the sight row has gone away.
+            projector.frozen_pose.extend_from_slice(&state.deleted_in_grace);
+            projector.frozen_pose.sort_unstable();
+        }
+        projector.refresh_committed(&visible, &visibility.latest_disclosed_baseline_by_canonical,
+            Some(&visibility.baseline_changes), &state.deleted_in_grace, &state.sighted);
         drop(lap);
         let lap = crate::runtime::span_probe::span("tp.fog");
         if let (Some(geometry), Some(view)) = (visibility.fog_geometry, &visibility.latest_read_view) {
@@ -757,7 +1001,7 @@ pub fn run_team_projection_after_wave_b(
         let frame = projector.build_frame_with_undo_settlements(
             server_tick,
             committed.tick,
-            &state.index.current,
+            &visible,
             transitions,
             &committed.facts,
             graph,
@@ -793,7 +1037,14 @@ pub fn run_team_projection_after_wave_b(
         }
         runtime.last_projection_ns.insert(team, elapsed_ns);
     }
-    runtime.latest_frames = frames;
+    let retired = std::mem::replace(&mut runtime.latest_frames, frames);
+    for (team, old) in retired {
+        if old.frame.team_id == team {
+            if let Some(projector) = runtime.projectors.get_mut(&team) {
+                projector.frame_buffers = FrameBuffers::retire(old);
+            }
+        }
+    }
     for (team_id, bundle) in &rebases {
         coordinator.rebuild_sent(*team_id, bundle.manifest.resume_team_sequence);
         runtime.pending_rebase_outbound.insert(
@@ -865,16 +1116,19 @@ impl TeamViewProjector {
     pub fn new(team_id: u32, config: TeamProjectorConfig) -> Self {
         Self {
             team_id,
+            match_instance_id: [0; 16],
             sequence: 1,
             view_epoch: 1,
             authority_revision: 1,
             identity: TeamIdentityState::new(team_id),
             config,
+            gate: RevealGate::default(),
             pending_reveals: VecDeque::new(),
             flight_cues: FlightCues::new(),
             pending_rebase_chunks: VecDeque::new(),
             hash_entities: UnitTable::default(),
             graced_deleted: BTreeSet::new(),
+            frozen_pose: Vec::new(),
             pending_component_repairs: VecDeque::new(),
             pending_entity_replaces: VecDeque::new(),
             pending_rebase_notice: None,
@@ -891,6 +1145,7 @@ impl TeamViewProjector {
             step_delta_raw: None,
             runtime_facts: BTreeMap::new(),
             shown_step_components: BTreeMap::new(),
+            frame_buffers: FrameBuffers::default(),
             step_rows: Vec::new(),
             step_cues: Vec::new(),
             step_holders: Default::default(),
@@ -969,7 +1224,7 @@ impl TeamViewProjector {
     /// The expected view of these baselines, every visible unit looked at.
     pub fn refresh_expected_visible_components(&mut self, _effective_tick: u64, visible: &BTreeSet<u64>, baselines: &BTreeMap<u64, Vec<u8>>) {
         let baselines = baselines.iter().map(|(canonical, bytes)| (*canonical, bytes.as_slice())).collect();
-        self.refresh_committed(visible, &baselines, None, &[]);
+        self.refresh_committed(visible, &baselines, None, &[], visible);
     }
 
     /// Brings the server's own expected view (checkpoints, reveals, the public states to send) to the
@@ -978,7 +1233,7 @@ impl TeamViewProjector {
     /// ComponentRepair. With `changes` that follow the Wave B seen last, only what changed is read;
     /// `deleted` are the visible units without a baseline.
     pub(crate) fn refresh_committed(&mut self, visible: &BTreeSet<u64>, baselines: &DisclosedBaselines,
-        changes: Option<&BaselineChanges>, deleted: &[u64]) {
+        changes: Option<&BaselineChanges>, deleted: &[u64], sighted: &BTreeSet<u64>) {
         use crate::runtime::{attack_visual_state::{self, AttackVisualState}, buff_visual_state};
         self.graced_deleted.clear();
         self.changed_visuals.clear();
@@ -997,6 +1252,7 @@ impl TeamViewProjector {
             }
         }
         let changes = changes.filter(|changes| self.refreshed.replace(changes.serial).is_some_and(|last| last.wrapping_add(1) == changes.serial));
+        let frozen_pose = &self.frozen_pose;
         let (running, fresh) = (&self.running, &self.fresh);
         let team = self.team_id;
         // Running is already sorted. A full refresh looks at every visible unit.
@@ -1065,7 +1321,17 @@ impl TeamViewProjector {
                 (Some(_), None) => return None,
             };
             if !visible.contains(&canonical) { return None; }
-            let next = Held::committed(team, now.clone());
+            let mut next = Held::committed(team, now.clone());
+            // Rebase and checkpoint read this same team-local state.
+            if !frozen_pose.is_empty() && frozen_pose.binary_search(&canonical).is_ok() {
+                for schema in POSE_SCHEMAS {
+                    if let Some(last) = held.get(schema) {
+                        next.own_mut().insert(schema, last.into_owned());
+                    } else {
+                        next.own_mut().remove(&schema);
+                    }
+                }
+            }
             row.whole = how.whole || fresh.contains(&canonical);
             let ran = running.binary_search(&canonical).is_ok();
             for (at, schema) in WATCHED.iter().enumerate() {
@@ -1099,16 +1365,26 @@ impl TeamViewProjector {
             let held = |canonical: u64| {
                 if !visible.contains(&canonical) { return None; }
                 let mapping = self.identity.replica_for(unpack_canonical(canonical))?;
-                self.hash_entities.contains_key(&mapping.replica_id.get()).then_some((mapping.replica_id.get(), mapping.disclosure_epoch))
+                if mapping.visibility != MappingVisibility::Disclosed { return None; }
+                let replica = mapping.replica_id.get();
+                let (epoch, _, _) = self.hash_entities.get(&replica)?;
+                (*epoch == mapping.disclosure_epoch).then_some((replica, *epoch))
             };
             let facts_of = |canonical: u64| {
-                let baseline = baselines.get(&canonical)?;
-                let state = crate::runtime::runtime_fact_state::RuntimeFactState::decode(
-                    crate::runtime::visibility::disclosed_slices(baseline).find(|row| row.0 == crate::runtime::runtime_fact_state::SCHEMA_ID)?.1)?;
                 let (replica, _) = held(canonical)?;
+                let baseline = baselines.get(&canonical)?;
+                let mut state = crate::runtime::runtime_fact_state::RuntimeFactState::decode(
+                    crate::runtime::visibility::disclosed_slices(baseline).find(|row| row.0 == crate::runtime::runtime_fact_state::SCHEMA_ID)?.1)?;
                 let own = render_team(baseline).is_some_and(|(of, _)| of == team);
-                // A tether reaches this team only while its source is disclosed to it too.
-                Some((replica, state.for_team(team, own, held)?.encode()?))
+                // Action grace preserves the mapping, not sight of the zone owner
+                // or tether target. Keep the owner's independent illusion marker.
+                if !sighted.contains(&canonical) {
+                    if !own || !state.illusion { return None; }
+                    state.zones.clear();
+                    state.links.clear();
+                }
+                let source = |id| if sighted.contains(&id) { held(id) } else { None };
+                Some((replica, state.for_team(team, own, source)?.encode()?))
             };
             match changes {
                 Some(changes) => changes.with_facts.iter().copied().filter_map(facts_of).collect(),
@@ -1213,7 +1489,7 @@ impl TeamViewProjector {
         let disclosed_world = self.encode_disclosed_world();
         let snapshot_id = SnapshotId {
             snapshot_schema_version: 1,
-            match_instance_id: vec![0; 16],
+            match_instance_id: self.match_instance_id.to_vec(),
             team_id: self.team_id,
             view_epoch: Some(ViewEpoch { value: view_epoch }),
             authoritative_tick,
@@ -1275,7 +1551,7 @@ impl TeamViewProjector {
         let (disclosed_world, filtered_snapshot_hash) = (Vec::new(), Vec::new());
         let snapshot_id = SnapshotId {
             snapshot_schema_version: 1,
-            match_instance_id: vec![0; 16],
+            match_instance_id: self.match_instance_id.to_vec(),
             team_id: self.team_id,
             view_epoch: Some(ViewEpoch {
                 value: self.view_epoch,
@@ -1465,17 +1741,22 @@ impl TeamViewProjector {
         // Recovery actions are queued before visibility transitions are
         // projected.  A unit can leave vision in that same frame; never emit a
         // post-step repair/replace for an entity pre-step just removed.
+        let can_send_pose = |replica| self.frozen_pose.is_empty() ||
+            self.identity.mapping_of(replica).is_some_and(|(canonical, _)| {
+                let id = crate::runtime::combat_controls::pack_canonical_entity_id(canonical);
+                self.frozen_pose.binary_search(&id).is_err()
+            });
         self.pending_component_repairs.retain(|repair| {
             repair
                 .replica_entity_id
                 .as_ref()
-                .is_some_and(|id| self.hash_entities.contains_key(&id.value))
+                .is_some_and(|id| self.hash_entities.contains_key(&id.value) && (!POSE_SCHEMAS.contains(&repair.component_schema_id) || can_send_pose(id.value)))
         });
         self.pending_entity_replaces.retain(|replace| {
             replace
                 .replica_entity_id
                 .as_ref()
-                .is_some_and(|id| self.hash_entities.contains_key(&id.value))
+                .is_some_and(|id| self.hash_entities.contains_key(&id.value) && can_send_pose(id.value))
         });
         let undo_material = crate::runtime::shop_undo_wire::owner_undo_hash_material(&step.public_events);
         if crate::runtime::shop_undo_wire::canonical_retained_owner_undo_material(&undo_material).is_none() {
@@ -1515,6 +1796,7 @@ impl TeamViewProjector {
             rebase_notice: self.pending_rebase_notice.take(),
         };
         let frame = TeamTickFrame {
+            foretold_wrongly: Vec::new(),
             protocol_version: crate::transport::SELECTIVE_LOCKSTEP_PROTOCOL_VERSION,
             frame_schema_version: TEAM_FRAME_SCHEMA_VERSION,
             content_schema_version: CONTENT_SCHEMA_VERSION,
@@ -1541,7 +1823,7 @@ impl TeamViewProjector {
         self.authority_revision = self.authority_revision.saturating_add(2);
         drop(lap);
         let _lap = crate::runtime::span_probe::span("tp.pad");
-        pad_frame(frame, &self.config.size_buckets)
+        pad_frame_in(frame, &self.config.size_buckets, std::mem::take(&mut self.frame_buffers))
     }
 
     fn build_pre_step(
@@ -1565,19 +1847,17 @@ impl TeamViewProjector {
                     effective_tick,
                     baseline,
                 } => {
-                    let components = decode_safe_components_for_hash(&baseline);
-                    let baseline = if components.contains_key(&crate::runtime::DISCLOSED_GOLD_COMPONENT_SCHEMA_ID)
-                        || components.contains_key(&crate::runtime::DISCLOSED_ENEMY_SIGHT_COMPONENT_SCHEMA_ID)
-                        || components.contains_key(&crate::runtime::native::owner_script_rows::SCHEMA_ID)
-                    {
-                        crate::runtime::visibility::encode_disclosed_baseline(
-                            &team_safe_components(&baseline, self.team_id).into_iter().collect::<Vec<_>>())
-                    } else { baseline };
+                    // Validate before assigning an identity. The wire and the held
+                    // state must use exactly the same viewer as subsequent updates.
+                    crate::runtime::visibility::decode_disclosed_components(&baseline)
+                        .ok_or(ProjectionError::MalformedDisclosedState)?;
+                    let rows = reveal_components(&baseline, self.team_id);
+                    let baseline = crate::runtime::visibility::encode_disclosed_baseline(&rows);
+                    let components: BTreeMap<_, _> = rows.into_iter().collect();
                     let effective_tick = effective_tick.max(replica_tick);
                     let key = unpack_canonical(canonical_id);
                     let mapping = self.identity.disclose(key)?;
                     if presentation_trace_enabled() {
-                        let components = decode_safe_components_for_hash(&baseline);
                         if let Some(state) = components
                             .get(&crate::runtime::DEMO_RENDER_COMPONENT_SCHEMA_ID)
                             .and_then(|payload| crate::runtime::decode_demo_render_state(payload))
@@ -1617,7 +1897,7 @@ impl TeamViewProjector {
                             }),
                             effective_tick,
                             entity_kind: 0,
-                            safe_baseline: baseline.clone(),
+                            safe_baseline: baseline,
                             disclosed_dependencies: dependencies,
                             stable_sub_index: reveal_count as u32,
                         })),
@@ -1628,7 +1908,7 @@ impl TeamViewProjector {
                         (
                             mapping.disclosure_epoch,
                             0,
-                            Held::own(decode_safe_components_for_hash(&baseline)),
+                            Held::own(components),
                         ),
                     );
                     note_step_components(&mut self.step_holders, mapping.replica_id.get(), self.hash_entities.get(&mapping.replica_id.get()).map(|unit| &unit.2));
@@ -1753,8 +2033,23 @@ impl TeamViewProjector {
             return Err(ProjectionError::MissingProjectionPolicy(id.into_owned()));
         }
         let lap = crate::runtime::span_probe::span("tp.step.encode");
+        // Action grace keeps an identity executable, not a public cue endpoint.
+        // Build a narrower set only when a cue actually needs one.
+        let cue_set = std::cell::OnceCell::new();
+        let frozen = &self.frozen_pose;
+        let cue_visible = || {
+            if frozen.is_empty() { return visible; }
+            cue_set.get_or_init(|| {
+                let mut ids = visible.clone();
+                for id in frozen { ids.remove(id); }
+                ids
+            })
+        };
         let ordered = &mut self.step_rows;
         for (index, fact) in facts.iter().enumerate() {
+            if let ObservableFact::Movement { source, .. } = &fact.fact {
+                if self.frozen_pose.binary_search(source).is_ok() { continue; }
+            }
             // Buffs have no standalone wire event. Validate their policy above
             // like every other fact, and keep the original slice for flights.
             if !audience_allows(&fact.audience, self.team_id) || matches!(fact.fact, ObservableFact::Buff { .. }) {
@@ -1807,7 +2102,7 @@ impl TeamViewProjector {
                 if is_flight_cue(fact) { continue; }
                 let view = self.point_view.as_deref();
                 let team = self.team_id;
-                project_cue(fact, visible, &self.identity, &|x, y| view.is_some_and(|view|
+                project_cue(fact, cue_visible(), &self.identity, &|x, y| view.is_some_and(|view|
                     crate::runtime::fog_grid::team_sees_point(view, team,
                         omoba_sim::Vec2::new(omoba_sim::Fixed64::from_raw(x), omoba_sim::Fixed64::from_raw(y)))),
                     &mut cues_seen, &mut public_events);
@@ -1825,7 +2120,13 @@ impl TeamViewProjector {
                 fact,
                 encoded,
                 row.subject,
-                visible,
+                match &fact.fact {
+                    ObservableFact::AbilityTarget { .. } | ObservableFact::Ability { .. }
+                    | ObservableFact::AbilityArea { .. } | ObservableFact::OrderFiltered { .. }
+                    | ObservableFact::DamageHeard { .. } | ObservableFact::CommittedAttack { .. }
+                        => cue_visible(),
+                    _ => visible,
+                },
                 &self.identity,
                 &mut public_events,
                 &mut external_effects,
@@ -1859,7 +2160,9 @@ impl TeamViewProjector {
             public_events.push(TeamPublicEvent { event_kind: *kind as u32, subject: Some(ProtoReplicaEntityId { value: id }),
                 sanitized_payload: bytes, stable_sub_index: 0 });
         }
-        advance_flight_cues(&mut self.flight_cues, facts, visible, &self.identity, &mut cues_seen, &mut public_events);
+        if frozen.is_empty() || !self.flight_cues.is_empty() || facts.iter().any(is_flight_cue) {
+            advance_flight_cues(&mut self.flight_cues, facts, cue_visible(), &self.identity, &mut cues_seen, &mut public_events);
+        }
         cues_seen.clear();
         self.step_cues = cues_seen;
         public_events.sort_by_key(|event| {
@@ -1954,7 +2257,7 @@ fn audience_allows(audience: &FactAudience, team: u32) -> bool {
         || matches!(audience, FactAudience::VisibilityPolicy(_))
 }
 
-fn assign_presentation_ordinals(public: &mut [TeamPublicEvent], external: &mut [SanitizedExternalEffect]) {
+pub(crate) fn assign_presentation_ordinals(public: &mut [TeamPublicEvent], external: &mut [SanitizedExternalEffect]) {
     for (index, effect) in external.iter_mut().enumerate() {
         effect.stable_sub_index = u32::try_from(index).expect("bounded team frame effects");
     }
@@ -2092,6 +2395,11 @@ fn project_encoded_fact(
     let (source, target, payload) = encoded;
     let source_visible = source.is_some_and(|id| visible.contains(&id));
     let target_visible = target.is_some_and(|id| visible.contains(&id));
+    // A visible killer alone cannot identify an undisclosed victim, nor
+    // should its id become the subject of a death when the victim has no id.
+    if matches!(ordered.fact, ObservableFact::Death { .. }) && (!source_visible || source_replica.is_none()) {
+        return;
+    }
     // Source-less impact is not a global event. Remembered/forgotten targets
     // cannot anchor it, even if an inconsistent visibility set contains them.
     if matches!(ordered.fact, ObservableFact::ProjectileImpact { .. } | ObservableFact::AttackAvoided { .. } | ObservableFact::CriticalHit { .. })
@@ -2486,6 +2794,10 @@ fn unpack_canonical(value: u64) -> CanonicalEntityKey {
     }
 }
 
+pub(crate) fn sort_transitions(transitions: &mut [Transition]) {
+    transitions.sort_by_key(transition_sort_key);
+}
+
 fn transition_sort_key(value: &Transition) -> (u8, u64, u32) {
     match value.transition.as_ref() {
         Some(transition::Transition::Reveal(item)) => (
@@ -2554,53 +2866,14 @@ fn expected_team_hash(
     hasher.finalize().into()
 }
 
+fn reveal_components(bytes: &[u8], team: u32) -> Vec<(u32, Vec<u8>)> {
+    crate::runtime::expected_view::team_slices(bytes, team)
+        .into_iter().map(|(schema, value)| (schema, value.into_owned())).collect()
+}
+
+#[cfg(test)]
 fn team_safe_components(bytes: &[u8], team: u32) -> BTreeMap<u32, Vec<u8>> {
-    team_safe_components_with_facts(bytes, team).0
-}
-
-/// The team-safe components plus the raw runtime facts, which never reach a replica baseline
-/// (the projector re-sends them per team, runtime_fact_state).
-fn team_safe_components_with_facts(bytes: &[u8], team: u32) -> (BTreeMap<u32, Vec<u8>>, Option<Vec<u8>>) {
-    let (components, facts) = team_safe_slices_with_facts(bytes, team);
-    (components.into_iter().map(|(schema, bytes)| (schema, bytes.into_owned())).collect(), facts.map(Cow::into_owned))
-}
-
-/// [`team_safe_components_with_facts`] borrowing the baseline's own bytes.
-fn team_safe_slices_with_facts(bytes: &[u8], team: u32) -> (BTreeMap<u32, Cow<'_, [u8]>>, Option<Cow<'_, [u8]>>) {
-    let mut components = decode_safe_slices_for_hash(bytes);
-    let facts = components.remove(&crate::runtime::runtime_fact_state::SCHEMA_ID);
-    let owns=components.get(&crate::runtime::DEMO_RENDER_COMPONENT_SCHEMA_ID)
-        .and_then(|bytes|crate::runtime::decode_demo_render_state(bytes))
-        .is_some_and(|state|state.team_id==team && state.owner_player_id!=0);
-    // Another team sees only the public statuses' icons (v3 `reveal = "public"`, E216); the owner team sees all.
-    if !owns {
-        components.remove(&crate::runtime::native::owner_script_rows::SCHEMA_ID);
-        let schema = crate::runtime::buff_visual_state::SCHEMA_ID;
-        match components.get(&schema).map(|bytes| crate::runtime::buff_visual_state::public_snapshot(bytes)) {
-            Some(Some(public)) => { let public = public.into_owned(); components.insert(schema, Cow::Owned(public)); }
-            Some(None) => { components.remove(&schema); }
-            None => {}
-        }
-    }
-    if components.contains_key(&crate::runtime::DISCLOSED_ENEMY_SIGHT_COMPONENT_SCHEMA_ID) {
-        let own_team = components.get(&crate::runtime::DEMO_RENDER_COMPONENT_SCHEMA_ID)
-            .and_then(|bytes| crate::runtime::decode_demo_render_state(bytes))
-            .is_some_and(|state| state.team_id == team);
-        if !own_team { components.remove(&crate::runtime::DISCLOSED_ENEMY_SIGHT_COMPONENT_SCHEMA_ID); }
-    }
-    if components.contains_key(&crate::runtime::DISCLOSED_GOLD_COMPONENT_SCHEMA_ID) {
-        let owned = components.get(&crate::runtime::DEMO_RENDER_COMPONENT_SCHEMA_ID)
-            .and_then(|bytes| crate::runtime::decode_demo_render_state(bytes))
-            .is_some_and(|state| state.team_id == team && state.owner_player_id != 0);
-        if !owned {
-            for schema in [crate::runtime::DISCLOSED_GOLD_COMPONENT_SCHEMA_ID,
-                crate::runtime::DISCLOSED_INVENTORY_COMPONENT_SCHEMA_ID,
-                crate::runtime::DISCLOSED_ITEM_EFFECTS_COMPONENT_SCHEMA_ID] {
-                components.remove(&schema);
-            }
-        }
-    }
-    (components, facts)
+    reveal_components(bytes, team).into_iter().collect()
 }
 
 /// The team and the owning player a baseline's render state names.
@@ -2609,51 +2882,22 @@ fn render_team(baseline: &[u8]) -> Option<(u32, u32)> {
         .and_then(|(_, bytes)| crate::runtime::decode_demo_render_state(bytes)).map(|state| (state.team_id, state.owner_player_id))
 }
 
-fn decode_safe_components_for_hash(bytes: &[u8]) -> BTreeMap<u32, Vec<u8>> {
-    decode_safe_slices_for_hash(bytes).into_iter().map(|(schema, bytes)| (schema, bytes.into_owned())).collect()
+#[cfg(test)]
+fn pad_frame(frame: TeamTickFrame, buckets: &[usize]) -> Result<PaddedTeamFrame, ProjectionError> {
+    pad_frame_in(frame, buckets, FrameBuffers::default())
 }
 
-fn decode_safe_slices_for_hash(bytes: &[u8]) -> BTreeMap<u32, Cow<'_, [u8]>> {
-    let mut result = BTreeMap::new();
-    let Some(count) = bytes
-        .get(..4)
-        .map(|value| u32::from_be_bytes(value.try_into().unwrap()))
-    else {
-        return result;
-    };
-    let mut cursor = 4usize;
-    for _ in 0..count {
-        let Some(schema) = bytes.get(cursor..cursor + 4) else {
-            return BTreeMap::new();
-        };
-        cursor += 4;
-        let Some(len) = bytes.get(cursor..cursor + 4) else {
-            return BTreeMap::new();
-        };
-        cursor += 4;
-        let schema = u32::from_be_bytes(schema.try_into().unwrap());
-        let len = u32::from_be_bytes(len.try_into().unwrap()) as usize;
-        let Some(value) = bytes.get(cursor..cursor + len) else {
-            return BTreeMap::new();
-        };
-        cursor += len;
-        result.insert(schema, Cow::Borrowed(value));
-    }
-    if cursor == bytes.len() {
-        result
-    } else {
-        BTreeMap::new()
-    }
-}
-
-fn pad_frame(
+fn pad_frame_in(
     mut frame: TeamTickFrame,
     buckets: &[usize],
+    buffers: FrameBuffers,
 ) -> Result<PaddedTeamFrame, ProjectionError> {
     if buckets.is_empty() {
         return Err(ProjectionError::EmptyPaddingBuckets);
     }
-    let canonical_bytes = frame.encode_to_vec();
+    let FrameBuffers { canonical: mut canonical_bytes, mut wire, padding } = buffers;
+    canonical_bytes.reserve_exact(frame.encoded_len());
+    frame.encode_raw(&mut canonical_bytes);
     let steady_empty = frame
         .pre_step
         .as_ref()
@@ -2674,16 +2918,17 @@ fn pad_frame(
     // empty heartbeat has one canonical shape and carries no activity oracle.
     // Avoiding padding here keeps 120 Hz steady-state traffic within budget.
     if steady_empty {
+        wire.extend_from_slice(&canonical_bytes);
         return Ok(PaddedTeamFrame {
             frame,
-            canonical_bytes: canonical_bytes.clone(),
-            wire_bytes: canonical_bytes,
+            canonical_bytes,
+            wire_bytes: wire,
             padding_len: 0,
         });
     }
     // What the padding field alone adds to the encoding: a frame's fields encode independently, so
     // the search needs no encoding of the whole frame per probe.
-    let mut padding_only = TeamTickFrame::default();
+    let mut padding_only = TeamTickFrame { padding, ..TeamTickFrame::default() };
     for bucket in buckets
         .iter()
         .copied()
@@ -2697,7 +2942,9 @@ fn pad_frame(
             let wire_len = canonical_bytes.len() + padding_only.encoded_len();
             if wire_len == bucket {
                 frame.padding = padding_only.padding;
-                let wire_bytes = frame.encode_to_vec();
+                wire.reserve_exact(bucket);
+                frame.encode_raw(&mut wire);
+                let wire_bytes = wire;
                 debug_assert_eq!(wire_bytes.len(), bucket);
                 return Ok(PaddedTeamFrame {
                     frame,

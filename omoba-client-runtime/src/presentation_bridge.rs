@@ -1444,6 +1444,7 @@ fn snapshot_envelope_cached(
     envelope(
         sequence,
         renderer_ipc_envelope::Payload::Snapshot(TeamPresentationSnapshot {
+            health_set_right: Vec::new(),
             team_id: snapshot.team_id,
             authoritative_tick,
             replica_tick: snapshot.replica_tick,

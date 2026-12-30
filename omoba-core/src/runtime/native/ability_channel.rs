@@ -412,7 +412,7 @@ pub(crate) fn advance(world: &mut World) -> Vec<DuePulse> {
 pub(crate) fn pulse_outcome_allowed(outcome: &super::comp::Outcome) -> bool {
     use super::comp::Outcome as O;
     !matches!(outcome,
-        O::ScriptCastTransaction {..} | O::ScriptCastCommitted {..} | O::ScriptManaCommit {..}
+        O::ScriptCastTransaction {..} | O::ScriptCastCommitted {..} | O::ScriptManaCommit {..} | O::TickManaBatch {..} | O::CappedCastMana {..}
         | O::ScriptSetMana {..} | O::ScriptManaGained {..} | O::ScriptManaSpent {..} | O::ScriptUnitManaDelta {..}
         | O::ScriptStartCooldown {..} | O::ScriptRecoveryChannel {..} | O::ScriptAbilityChannel {..}
         | O::SpawnSummoned {..} | O::ScriptConsumeCharge {..})

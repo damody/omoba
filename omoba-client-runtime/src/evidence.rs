@@ -2,7 +2,7 @@ use std::{
     fs::{self, OpenOptions},
     io::Write,
     path::{Path, PathBuf},
-    sync::Mutex,
+    sync::mpsc,
     time::Instant,
 };
 
@@ -14,15 +14,46 @@ use omoba_core::{game_proto::RendererIpcEnvelope, runtime::FilteredRenderSnapsho
 
 use crate::{config::ClientRuntimeConfig, replica_host::ReplicaApplyReport, ClientRuntimeError};
 
+#[path = "presentation_capture/mod.rs"]
+mod presentation_capture;
+use presentation_capture::PresentationCapture;
+
 #[derive(Debug)]
 pub struct EvidenceRecorder {
     root: PathBuf,
     team_id: u32,
     started: Instant,
-    frame_capture: Mutex<std::fs::File>,
-    checkpoint_timeline: Mutex<std::fs::File>,
-    presentation_capture: Mutex<std::fs::File>,
-    network_events: Mutex<std::fs::File>,
+    sender: Option<mpsc::Sender<Record>>,
+    writer: Option<std::thread::JoinHandle<Result<(), String>>>,
+}
+
+type Digests = Box<dyn FnOnce() -> Vec<omoba_core::runtime::DisclosedComponentDigest> + Send>;
+#[derive(Serialize)]
+struct MoveEvidence {
+    replica_tick: u64,
+    origin_x_raw: i64,
+    origin_y_raw: i64,
+    current_x_raw: i64,
+    current_y_raw: i64,
+}
+enum Record {
+    Seal,
+    Move(MoveEvidence),
+    MoveApplied(u64),
+    Wire(Vec<u8>),
+    Checkpoint(CheckpointLine),
+    Presentation(Vec<u8>),
+    Event(Vec<u8>),
+    World(Vec<u8>),
+    Components(u64, Digests),
+}
+
+impl Drop for EvidenceRecorder {
+    fn drop(&mut self) {
+        if let Err(err) = self.join_writer() {
+            log::error!("evidence shutdown: {err}");
+        }
+    }
 }
 
 #[derive(Serialize)]
@@ -118,25 +149,81 @@ impl EvidenceRecorder {
             executable_path: executable.display().to_string(),
             executable_sha256: hex_hash(&executable_bytes),
         };
+        let packed = std::env::var_os("OM_PRESENTATION_CAPTURE_PCL1").as_deref()
+            == Some(std::ffi::OsStr::new("1"));
+        let mut presentation = PresentationCapture::open(&root, packed).map_err(io_error)?;
         write_json(root.join("manifest.json"), &manifest)?;
-        let frame_capture = Mutex::new(append_file(&root.join("team-frame.capture"))?);
-        let checkpoint_timeline = Mutex::new(append_file(&root.join("filtered-timeline.jsonl"))?);
-        let presentation_capture = Mutex::new(append_file(&root.join("presentation.capture"))?);
-        let network_events = Mutex::new(append_file(&root.join("network-events.jsonl"))?);
-        Ok(Some(Self {
-            root,
-            team_id: config.team_id,
-            started: Instant::now(),
-            frame_capture,
-            checkpoint_timeline,
-            presentation_capture,
-            network_events,
-        }))
+        let mut wire = append_file(&root.join("team-frame.capture"))?;
+        let mut timeline = append_file(&root.join("filtered-timeline.jsonl"))?;
+        let mut events = append_file(&root.join("network-events.jsonl"))?;
+        let dir = root.clone();
+        let (sender, rx) = mpsc::channel();
+        // Only owned data crosses threads. All measurements are taken by the caller.
+        let drain = move || -> Result<(), ClientRuntimeError> {
+            use std::io::Seek;
+            let mut latest = None;
+            let mut seal = false;
+            for record in rx {
+                match record {
+                    Record::Seal => seal = true,
+                    Record::Move(row) => write_json(dir.join("scripted-move-evidence.json"), &row)?,
+                    Record::MoveApplied(tick) => fs::write(dir.join("scripted-move-applied.tick"), tick.to_string()).map_err(io_error)?,
+                    Record::Wire(bytes) => write_framed(&mut wire, &bytes)?,
+                    Record::Presentation(bytes) => presentation.record(&bytes).map_err(io_error)?,
+                    Record::Checkpoint(line) => write_json_line(&mut timeline, &line)?,
+                    Record::Event(bytes) => events.write_all(&bytes).map_err(io_error)?,
+                    Record::Components(tick, collect) => {
+                        write_json(dir.join(format!("components-{tick}.json")), &collect())?;
+                    }
+                    Record::World(bytes) => {
+                        if latest.is_none() {
+                            latest = Some((fs::File::create(dir.join("filtered-world.latest.json")).map_err(io_error)?,0));
+                        }
+                        let (file, prior) = latest.as_mut().expect("opened above");
+                        file.rewind().map_err(io_error)?;
+                        file.write_all(&bytes).map_err(io_error)?;
+                        if bytes.len() < *prior { file.set_len(bytes.len() as u64).map_err(io_error)?; }
+                        *prior = bytes.len();
+                    }
+                }
+            }
+            for file in [&mut wire, &mut timeline, &mut events] {
+                file.flush().map_err(io_error)?;
+            }
+            if let Some((mut file,_)) = latest { file.flush().map_err(io_error)?; }
+            presentation.finish(seal).map_err(io_error)?;
+            Ok(())
+        };
+        let writer = std::thread::Builder::new().name("evidence-writer".into())
+            .spawn(move || drain().map_err(|e| e.to_string())).map_err(io_error)?;
+        Ok(Some(Self { root, team_id:config.team_id, started:Instant::now(),
+            sender:Some(sender), writer:Some(writer) }))
+    }
+
+    fn submit(&self, record: Record) -> Result<(), ClientRuntimeError> {
+        self.sender.as_ref().ok_or_else(|| ClientRuntimeError::Ipc("evidence closed".into()))?
+            .send(record).map_err(|_| ClientRuntimeError::Ipc("evidence writer failed".into()))
+    }
+
+    pub fn finish(&mut self) -> Result<(), ClientRuntimeError> {
+        if let Some(sender) = &self.sender {
+            // Join still reports the writer's underlying error if its receiver is closed.
+            let _ = sender.send(Record::Seal);
+        }
+        self.join_writer()
+    }
+
+    fn join_writer(&mut self) -> Result<(), ClientRuntimeError> {
+        drop(self.sender.take());
+        if let Some(writer) = self.writer.take() {
+            writer.join().map_err(|_| ClientRuntimeError::Ipc("evidence writer panic".into()))?
+                .map_err(ClientRuntimeError::Ipc)?;
+        }
+        Ok(())
     }
 
     pub fn record_wire_frame(&self, bytes: &[u8]) -> Result<(), ClientRuntimeError> {
-        let mut file = lock_file(&self.frame_capture)?;
-        write_framed(&mut file, bytes)
+        self.submit(Record::Wire(bytes.to_vec()))
     }
 
     pub fn record_checkpoint(&self, report: &ReplicaApplyReport) -> Result<(), ClientRuntimeError> {
@@ -148,19 +235,15 @@ impl EvidenceRecorder {
             pre_repair_hash: hex::encode(report.pre_repair_hash),
             post_repair_hash: hex::encode(report.post_repair_hash),
         };
-        let mut file = lock_file(&self.checkpoint_timeline)?;
-        write_json_line(&mut file, &line)
+        self.submit(Record::Checkpoint(line))
     }
 
     pub fn record_component_digests(
         &self,
         replica_tick: u64,
-        rows: &[omoba_core::runtime::DisclosedComponentDigest],
+        rows: Digests,
     ) -> Result<(), ClientRuntimeError> {
-        write_json(
-            self.root.join(format!("components-{replica_tick}.json")),
-            rows,
-        )
+        self.submit(Record::Components(replica_tick, rows))
     }
 
     pub fn record_filtered_world(
@@ -187,17 +270,22 @@ impl EvidenceRecorder {
                 .collect(),
             _source: snapshot,
         };
-        write_json(self.root.join("filtered-world.latest.json"), &value)
+        let bytes=serde_json::to_vec_pretty(&value).map_err(|e|ClientRuntimeError::Ipc(e.to_string()))?;
+        self.submit(Record::World(bytes))
     }
 
     pub fn record_presentation(
         &self,
         envelope: &RendererIpcEnvelope,
     ) -> Result<(), ClientRuntimeError> {
-        let mut file = lock_file(&self.presentation_capture)?;
-        write_framed(&mut file, &envelope.encode_to_vec())
+        self.submit(Record::Presentation(envelope.encode_to_vec()))
     }
     pub fn record_marker(&self, name: &str, tick: u64) -> Result<(), ClientRuntimeError> {
+        // Emit this marker directly after its move record, in the same FIFO.
+        // Other markers keep their original timing for external observers.
+        if name == "scripted-move-applied" {
+            return self.submit(Record::MoveApplied(tick));
+        }
         fs::write(self.root.join(format!("{name}.tick")), tick.to_string()).map_err(io_error)
     }
     pub fn record_move_evidence(
@@ -206,24 +294,13 @@ impl EvidenceRecorder {
         origin: (i64, i64),
         current: (i64, i64),
     ) -> Result<(), ClientRuntimeError> {
-        #[derive(Serialize)]
-        struct MoveEvidence {
-            replica_tick: u64,
-            origin_x_raw: i64,
-            origin_y_raw: i64,
-            current_x_raw: i64,
-            current_y_raw: i64,
-        }
-        write_json(
-            self.root.join("scripted-move-evidence.json"),
-            &MoveEvidence {
-                replica_tick,
-                origin_x_raw: origin.0,
-                origin_y_raw: origin.1,
-                current_x_raw: current.0,
-                current_y_raw: current.1,
-            },
-        )
+        self.submit(Record::Move(MoveEvidence {
+            replica_tick,
+            origin_x_raw: origin.0,
+            origin_y_raw: origin.1,
+            current_x_raw: current.0,
+            current_y_raw: current.1,
+        }))
     }
     pub fn record_network_event(
         &self,
@@ -240,9 +317,7 @@ impl EvidenceRecorder {
             code: &'a str,
             monotonic_us: u64,
         }
-        let mut file = lock_file(&self.network_events)?;
-        write_json_line(
-            &mut file,
+        let mut bytes = serde_json::to_vec(
             &Event {
                 kind,
                 team_sequence,
@@ -250,7 +325,9 @@ impl EvidenceRecorder {
                 code,
                 monotonic_us: self.started.elapsed().as_micros() as u64,
             },
-        )
+        ).map_err(|e| ClientRuntimeError::Ipc(e.to_string()))?;
+        bytes.push(10);
+        self.submit(Record::Event(bytes))
     }
 }
 
@@ -264,8 +341,10 @@ fn write_json_line(
     file: &mut std::fs::File,
     value: &impl Serialize,
 ) -> Result<(), ClientRuntimeError> {
-    serde_json::to_writer(&mut *file, value).map_err(|e| ClientRuntimeError::Ipc(e.to_string()))?;
-    file.write_all(b"\n").map_err(io_error)
+    // Serialize each record before taking it across the OS boundary.
+    let mut bytes=serde_json::to_vec(value).map_err(|e|ClientRuntimeError::Ipc(e.to_string()))?;
+    bytes.push(10);
+    file.write_all(&bytes).map_err(io_error)
 }
 
 fn write_framed(file: &mut std::fs::File, bytes: &[u8]) -> Result<(), ClientRuntimeError> {
@@ -274,12 +353,6 @@ fn write_framed(file: &mut std::fs::File, bytes: &[u8]) -> Result<(), ClientRunt
     file.write_all(bytes).map_err(io_error)
 }
 
-fn lock_file(
-    file: &Mutex<std::fs::File>,
-) -> Result<std::sync::MutexGuard<'_, std::fs::File>, ClientRuntimeError> {
-    file.lock()
-        .map_err(|_| ClientRuntimeError::Ipc("evidence file lock poisoned".into()))
-}
 
 fn append_file(path: &Path) -> Result<std::fs::File, ClientRuntimeError> {
     OpenOptions::new()

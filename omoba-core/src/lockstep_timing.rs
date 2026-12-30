@@ -1,12 +1,12 @@
 //! omb 與 omfx 共用的 lockstep timing helpers。
 
-/// 權威 lockstep tick rate。2-tick input lookahead 約為 16.7 ms。
-pub const LOCKSTEP_TPS: u32 = 120;
+/// 權威 lockstep tick rate。1-tick input lookahead 約為 33.3 ms。
+pub const LOCKSTEP_TPS: u32 = 30;
 pub const LOCKSTEP_TPS_U64: u64 = LOCKSTEP_TPS as u64;
-/// 玩家輸入預設排到目前估計的 authoritative tick 後兩格。
-/// 120Hz 時約 16.7ms；高 RTT 的晚到輸入由 server late grace 安全重排。
-pub const LOCKSTEP_INPUT_LOOKAHEAD_TICKS: u32 = 2;
-pub const SUPPORTED_LOCKSTEP_FPS: [u32; 3] = [120, 90, 60];
+/// 玩家輸入預設排到目前估計的 authoritative tick 後一格。
+/// 30Hz 時約 33.3ms；高 RTT 的晚到輸入由 server late grace 安全重排。
+pub const LOCKSTEP_INPUT_LOOKAHEAD_TICKS: u32 = 1;
+pub const SUPPORTED_LOCKSTEP_FPS: [u32; 4] = [120, 90, 60, 30];
 
 /// Authority-link liveness shared by the client runtime and the server:
 /// no authority progress for `LINK_STALL_AFTER` is a visible stall; no
@@ -16,15 +16,22 @@ pub const SUPPORTED_LOCKSTEP_FPS: [u32; 3] = [120, 90, 60];
 pub const LINK_STALL_AFTER: std::time::Duration = std::time::Duration::from_millis(2000);
 pub const LINK_LOST_AFTER: std::time::Duration = std::time::Duration::from_secs(30);
 
+/// Opt-in paired diagnostic: suppress ordinary application checkpoints only.
+pub fn kcp_operation_only_reports() -> bool {
+    static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ENABLED.get_or_init(|| std::env::var_os("OM_KCP_OPERATION_ONLY_REPORTS").as_deref()
+        == Some(std::ffi::OsStr::new("1")))
+}
+
 /// tokio intervals 使用的截斷 microsecond period。
 pub const LOCKSTEP_TICK_PERIOD_US: u64 = 1_000_000 / LOCKSTEP_TPS_U64;
 
 pub const LOCKSTEP_DT_F32: f32 = 1.0 / LOCKSTEP_TPS as f32;
 pub const LOCKSTEP_DT_F64: f64 = 1.0 / LOCKSTEP_TPS as f64;
 
-/// Fixed64 在 omoba-sim 中使用 Q10 raw units。`1 / 120 * 1024` 不是整數，
-/// 因此 per-tick fixed dt 必須分配成 deterministic 8/9 raw schedule，
-/// 而不是每 tick 都截斷為 raw 8（`1/128s`）。
+/// Fixed64 在 omoba-sim 中使用 Q10 raw units。`1 / 30 * 1024` 不是整數，
+/// 因此 per-tick fixed dt 必須分配成 deterministic 34/35 raw schedule，
+/// 而不是每 tick 都截斷為 raw 34。
 pub const LOCKSTEP_FIXED_SCALE: i64 = 1024;
 
 pub const LOCKSTEP_ONE_SECOND_TICKS_U32: u32 = LOCKSTEP_TPS;
@@ -52,7 +59,7 @@ impl LockstepTiming {
             Ok(Self { step_fps })
         } else {
             Err(format!(
-                "unsupported STEP_FPS={step_fps}; expected one of 120, 90, 60"
+                "unsupported STEP_FPS={step_fps}; expected one of 120, 90, 60, 30"
             ))
         }
     }
@@ -94,7 +101,7 @@ impl LockstepTiming {
 /// 回傳以 `tick` 結尾的 interval 對應的 Q10 Fixed64 raw delta。
 ///
 /// 對 ticks `1..=LOCKSTEP_TPS`，回傳的 raw values 總和剛好為 1024，
-/// 不使用 floats 也能在 120Hz 保留一秒 simulation time。
+/// 不使用 floats 也能在 30Hz 保留一秒 simulation time。
 pub fn lockstep_dt_fixed_raw_for_tick(tick: u64) -> i64 {
     fixed_raw_for_tick_at_fps(tick, LOCKSTEP_TPS_U64)
 }
@@ -154,8 +161,8 @@ mod tests {
             .map(lockstep_dt_fixed_raw_for_tick)
             .collect();
 
-        assert!(values.iter().all(|&v| v == 8 || v == 9), "{values:?}");
-        assert!(values.iter().any(|&v| v == 8));
-        assert!(values.iter().any(|&v| v == 9));
+        assert!(values.iter().all(|&v| v == 34 || v == 35), "{values:?}");
+        assert!(values.iter().any(|&v| v == 34));
+        assert!(values.iter().any(|&v| v == 35));
     }
 }

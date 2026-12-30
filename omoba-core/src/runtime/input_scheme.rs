@@ -9,6 +9,8 @@ use super::selective::CanonicalEntityKey;
 pub(crate) struct DirectionalStepPlan {
     pub tick: u64,
     pub directions: std::collections::BTreeMap<specs::Entity, Vec2>,
+    // Diagnostic only: fixed recipe, replace -> immediately following step.
+    pub w16_moves: std::collections::BTreeMap<specs::Entity, (u64,u32,u32,Vec2,Option<Vec2>)>,
 }
 
 /// Authority-only pre-dispatch controls. Unlike the post-step roster lease,

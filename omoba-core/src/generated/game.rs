@@ -972,7 +972,20 @@ pub struct DebugSpawnCreep {
 }
 /// Tag 0x10 (C→S): client submits an input targeted at a future tick.
 #[derive(Clone, PartialEq, ::prost::Message)]
+pub struct CommandStamp {
+    #[prost(uint32, tag = "1")]
+    pub source: u32,
+    #[prost(uint64, tag = "2")]
+    pub clock_id: u64,
+    #[prost(uint64, tag = "3")]
+    pub event_seq: u64,
+    #[prost(uint64, tag = "4")]
+    pub monotonic_us: u64,
+}
+#[derive(Clone, PartialEq, ::prost::Message)]
 pub struct InputSubmit {
+    #[prost(message, optional, tag = "5")]
+    pub command_stamp: ::core::option::Option<CommandStamp>,
     #[prost(uint32, tag = "1")]
     pub player_id: u32,
     #[prost(uint32, tag = "2")]
@@ -1685,6 +1698,21 @@ pub struct TeamTickFrame {
     /// (same machine, absolute path, digest checked) before stepping this frame. Empty otherwise.
     #[prost(message, repeated, tag = "16")]
     pub script_module_swaps: ::prost::alloc::vec::Vec<ScriptModuleSwap>,
+    /// Never on the wire. The receiving end of the team stream (team_link player) adds it for its own
+    /// presentation when it played ticks as foretold and this one sets them right.
+    #[prost(message, repeated, tag = "17")]
+    pub foretold_wrongly: ::prost::alloc::vec::Vec<ForetoldWrongly>,
+}
+#[derive(Clone, Copy, PartialEq, ::prost::Message)]
+pub struct ForetoldWrongly {
+    #[prost(uint64, tag = "1")]
+    pub replica_entity_id: u64,
+    /// Strikes that were shown and never came: their numbers must not serve another strike.
+    #[prost(uint32, tag = "2")]
+    pub strikes: u32,
+    /// What this tick's health change holds besides damage and healing: the foretold change taken back.
+    #[prost(sint64, tag = "3")]
+    pub health_raw: i64,
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct ScriptModuleSwap {
@@ -1763,6 +1791,8 @@ pub struct SecureReplicaTarget {
 }
 #[derive(Clone, PartialEq, ::prost::Message)]
 pub struct SecureTargetInput {
+    #[prost(message, optional, tag = "8")]
+    pub command_stamp: ::core::option::Option<CommandStamp>,
     #[prost(uint64, tag = "1")]
     pub request_id: u64,
     #[prost(uint32, tag = "2")]
@@ -2114,6 +2144,20 @@ pub struct TeamPresentationSnapshot {
     /// 0 unknown, 1 day, 2 night (public temporary_night).
     #[prost(uint32, tag = "32")]
     pub time_of_day: u32,
+    /// Units whose shown health was set right after it had been foretold wrongly. No damage, no healing.
+    #[prost(message, repeated, tag = "33")]
+    pub health_set_right: ::prost::alloc::vec::Vec<HealthSetRight>,
+}
+/// total_raw only ever adds up over the unit's life: what it grew by between two snapshots is the
+/// part of the health change between them that no number may be shown for.
+#[derive(Clone, Copy, PartialEq, ::prost::Message)]
+pub struct HealthSetRight {
+    #[prost(uint64, tag = "1")]
+    pub render_id: u64,
+    #[prost(uint64, tag = "2")]
+    pub disclosure_epoch: u64,
+    #[prost(sint64, tag = "3")]
+    pub total_raw: i64,
 }
 #[derive(Clone, Copy, PartialEq, ::prost::Message)]
 pub struct PresentationEntityKey {

@@ -609,6 +609,11 @@ impl SelectiveReplicaRuntime {
         self.last_apply_fault.as_ref()
     }
 
+    /// Freeze the exact disclosed state here. The writer has no live world reference.
+    pub fn capture_digests(&self) -> Box<dyn FnOnce() -> Vec<DisclosedComponentDigest> + Send> {
+        let frozen = self.world.entities.clone();
+        Box::new(move || disclosed_component_digests(&frozen))
+    }
     pub fn disclosed_component_digests(&self) -> Vec<DisclosedComponentDigest> {
         disclosed_component_digests(&self.world.entities)
     }
@@ -670,7 +675,7 @@ impl SelectiveReplicaRuntime {
             decode.close();
             frame
         };
-        self.apply_frame_with(frame, stepper, clock)
+        self.apply_frame_with(&frame, stepper, clock)
     }
 
     pub fn apply_frame(
@@ -678,12 +683,21 @@ impl SelectiveReplicaRuntime {
         frame: TeamTickFrame,
         stepper: &mut impl DisclosedWorldStepper,
     ) -> Result<FrameApplyResult, ReplicaRuntimeError> {
-        self.apply_frame_with(frame, stepper, &mut NoopReplicaStageClock)
+        self.apply_frame_with(&frame, stepper, &mut NoopReplicaStageClock)
+    }
+
+    /// Apply an already decoded frame from the verified transport queue.
+    pub fn apply_decoded_frame_profiled(
+        &mut self,
+        frame: &TeamTickFrame,
+        stepper: &mut impl DisclosedWorldStepper,
+    ) -> Result<FrameApplyResult, ReplicaRuntimeError> {
+        self.apply_frame_with(frame, stepper, &mut MeasuringReplicaStageClock::new())
     }
 
     fn apply_frame_with<C: ReplicaStageClock>(
         &mut self,
-        frame: TeamTickFrame,
+        frame: &TeamTickFrame,
         stepper: &mut impl DisclosedWorldStepper,
         clock: &mut C,
     ) -> Result<FrameApplyResult, ReplicaRuntimeError> {
@@ -733,7 +747,7 @@ impl SelectiveReplicaRuntime {
             super::input_scheme_transport::decode_direction_steps(frame.combat_preferences.as_ref(), frame_view_epoch, self.expected_replica_tick)
                 .map_err(|_| ReplicaRuntimeError::MalformedBaseline)?;
             let staging = ReplicaPhaseGuard::enter(clock, ReplicaStagePhase::Staging);
-            self.preflight_entity_references(&frame)?;
+            self.preflight_entity_references(frame)?;
             self.apply_pre_step(frame.pre_step.as_ref(), frame_revision)?;
             self.last_injections = self.inject_step(frame.step.as_ref())?;
             self.last_injections.combat_preferences = frame.combat_preferences.clone();
@@ -822,11 +836,10 @@ impl SelectiveReplicaRuntime {
             durations.fixed_step_detail = fixed_step_detail;
             self.stage_profile = Some(durations);
         }
-        self.presented_mode = frame.authoritative_mode.filter(|mode| {
+        self.presented_mode = frame.authoritative_mode.as_ref().filter(|&mode| {
             super::authoritative_mode::accepted(Some(mode), frame_view_epoch)
                 != super::authoritative_mode::UNAVAILABLE
-        });
-        self.combat_preferences = frame.combat_preferences;
+        }).cloned();
         Ok(FrameApplyResult::Applied {
             replica_tick: frame.replica_tick,
             team_sequence: frame.team_sequence,
@@ -1564,6 +1577,19 @@ impl SelectiveReplicaRuntime {
         damage
     }
 
+    /// Empty destination retaining only the bindings that a rebase preserves.
+    pub fn rebase_destination(&self) -> Self {
+        let mut next = Self::new(self.team_id, self.expected_replica_tick,
+            self.expected_team_sequence, self.view_epoch, self.component_allowlist.clone(),
+            self.resource_allowlist.clone());
+        next.global_seed = self.global_seed;
+        next.owner_ward_session = self.owner_ward_session;
+        next.owner_ward_player = self.owner_ward_player;
+        next
+    }
+
+    pub fn pending_revision(&self) -> u64 { self.authority_revision }
+
     pub fn apply_verified_rebase(
         &mut self,
         snapshot: &FilteredTeamSnapshot,
@@ -1788,7 +1814,7 @@ mod replica_stage_tests {
     use crate::game_proto::{AuthorityRevision, PostStep, PreStep, Step, TeamTickFrame, ViewEpoch};
 
     fn encoded_frame(tick: u64, sequence: u64) -> Vec<u8> {
-        TeamTickFrame {
+        TeamTickFrame { foretold_wrongly: Default::default(),
             protocol_version: crate::transport::SELECTIVE_LOCKSTEP_PROTOCOL_VERSION,
             frame_schema_version: 1,
             content_schema_version: 1,

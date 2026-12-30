@@ -35,7 +35,8 @@ prost = "0.13"
 tokio-stream = { version = "0.1", optional = true }
 
 # KCP客戶端
-tokio_kcp = { version = "0.9", optional = true }
+tokio_kcp = { path = "wire120/tokio20", optional = true }
+w7kcp = { package = "kcp", path = "wire120/kcp20", optional = true }
 
 # LZ4 壓縮（由 kcp 成幀使用）
 lz4_flex = { version = "0.11", optional = true }
@@ -74,7 +75,7 @@ default = ["kcp"]
 mqtt = ["rumqttc"]
 grpc = ["tonic", "tokio-stream", "tonic-build"]
 game-proto = []
-kcp = ["game-proto", "tokio_kcp", "tokio/net", "tokio/io-util", "dep:lz4_flex"]
+kcp = ["game-proto", "tokio_kcp", "dep:w7kcp", "tokio/net", "tokio/io-util", "dep:lz4_flex"]
 tracy = []
 # Per-piece tick times (runtime::span_probe) for moba-tick-bench; never in a shipped build.
 tick-probe = []

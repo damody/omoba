@@ -19,6 +19,7 @@ pub mod lockstep_timing;
 pub mod quant;
 pub mod renderer_protocol;
 pub mod runtime;
+pub mod private_wire;
 pub mod wire_tags;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod scripting;

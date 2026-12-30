@@ -10,6 +10,12 @@ use omoba_core::{
 
 use crate::ClientRuntimeError;
 
+fn private_cut_regresses(m: &omoba_core::game_proto::TeamViewRebase,
+    next_tick:u64, next_sequence:u64, revision:u64) -> bool {
+    m.authoritative_tick < next_tick || m.resume_team_sequence < next_sequence
+        || m.authority_revision.as_ref().is_none_or(|r| r.value < revision)
+}
+
 #[derive(Clone, Debug)]
 pub struct ReplicaApplyReport {
     pub replica_tick: u64,
@@ -18,6 +24,61 @@ pub struct ReplicaApplyReport {
     pub pre_repair_hash: [u8; 32],
     pub post_repair_hash: [u8; 32],
     pub encoded_frame_hash: [u8; 32],
+}
+
+#[derive(Default)]
+struct HealthCorrections {
+    scope: Option<(u32, u64)>,
+    applied: Option<(u64, u64)>,
+    totals: std::collections::BTreeMap<u64, (u64, i64)>,
+}
+
+impl HealthCorrections {
+    fn observe(&mut self, team: u32, view: u64, sequence: u64, shown_tick: u64,
+        frame: &omoba_core::game_proto::TeamTickFrame, epoch: impl Fn(u64) -> Option<u64>) {
+        if self.scope != Some((team, view)) {
+            self.scope = Some((team, view));
+            self.applied = None;
+            self.totals.clear();
+        }
+        if self.applied.is_some_and(|(seq, last)| sequence <= seq || shown_tick < last) {
+            return;
+        }
+        self.applied = Some((sequence, shown_tick));
+        // Retire even on non-rendered ticks. Reusing a render ID never revives its total.
+        self.totals.retain(|id, (old, _)| epoch(*id) == Some(*old));
+        if team != frame.team_id || view == 0 || frame.view_epoch.as_ref().map(|e| e.value) != Some(view)
+            || sequence != frame.team_sequence || frame.replica_tick.checked_add(1) != Some(shown_tick) {
+            return;
+        }
+        // The local team-link player emits one entry per subject. A strike is
+        // not a health delta and must not generate a second presentation effect.
+        for row in &frame.foretold_wrongly {
+            let id = row.replica_entity_id;
+            if id == 0 || row.health_raw == 0 || id > u64::from(u32::MAX) { continue; }
+            let Some(generation) = epoch(id) else { continue };
+            if generation == 0 || generation > u64::from(u32::MAX) { continue; }
+            let entry = self.totals.entry(id).or_insert((generation, 0));
+            entry.1 = entry.1.saturating_add(row.health_raw);
+            if entry.1 == 0 { self.totals.remove(&id); }
+        }
+    }
+
+    fn project(&self, snapshot: &mut omoba_core::game_proto::TeamPresentationSnapshot) {
+        use omoba_core::game_proto::HealthSetRight;
+        snapshot.health_set_right.clear();
+        if self.totals.is_empty() || self.scope != Some((snapshot.team_id, snapshot.view_epoch))
+            || self.applied.map(|(_, tick)| tick) != Some(snapshot.replica_tick) { return; }
+        // Only the final filtered roster may disclose a correction. Preserve its order.
+        for entity in &snapshot.entities {
+            let Some(&(generation, total_raw)) = self.totals.get(&entity.render_id) else { continue };
+            if generation == entity.disclosure_epoch {
+                snapshot.health_set_right.push(HealthSetRight {
+                    render_id: entity.render_id, disclosure_epoch: generation, total_raw,
+                });
+            }
+        }
+    }
 }
 
 #[cfg(test)]
@@ -163,7 +224,43 @@ mod map_contract_tests {
     }
 }
 
+use omoba_core::runtime::tick_checkpoint::{Delivery, Fence, Lease, has_local_inbox};
+/// One trusted source per running match. No implementation on protocol 19.
+pub trait PrivateDecisions: Send + Sync {
+    fn take(&self, player: u32, snapshot: &omoba_core::game_proto::SnapshotId,
+        sequence: u64, session: u64, lease: Lease) -> Option<Delivery>;
+}
+
+impl<F> PrivateDecisions for F
+where F: Fn(u32, &omoba_core::game_proto::SnapshotId, u64, u64, Lease) -> Option<Delivery> + Send + Sync {
+    fn take(&self, player: u32, snapshot: &omoba_core::game_proto::SnapshotId,
+        sequence: u64, session: u64, lease: Lease) -> Option<Delivery> {
+        self(player, snapshot, sequence, session, lease)
+    }
+}
+
+use omoba_core::runtime::tick_checkpoint::private_receive::{Packet, Receipt, ChunkRun};
+pub(crate) enum RebaseResult { Installed, AckOnly }
+pub(crate) struct Received(pub Packet);
+impl PrivateDecisions for Received {
+    fn take(&self, player: u32, id: &omoba_core::game_proto::SnapshotId,
+            sequence: u64, session: u64, lease: Lease) -> Option<Delivery> {
+        self.0.take_delivery(player, id, sequence, session, lease)
+    }
+}
+
 pub struct ReplicaHost {
+    // Local presentation only. Never included in team state, repairs or hashes.
+    corrections: HealthCorrections,
+    tick_fence: Fence,
+    decisions: Option<std::sync::Arc<dyn PrivateDecisions>>,
+    bootstrap_id: Option<omoba_core::game_proto::SnapshotId>,
+    tick_player: u32,
+    tick_session: u64,
+    installed_ordinal: u64,
+    installed_receipt: Option<(Receipt, Lease)>,
+    chunk_run: ChunkRun,
+    tick_domain: Option<[u8; 16]>,
     team_id: u32,
     tick_rate_hz: u32,
     public_metadata: Vec<omoba_core::game_proto::DeterministicMetadata>,
@@ -241,6 +338,16 @@ impl ReplicaHost {
             .bootstrap_membership(runtime.world())
             .map_err(|error| ClientRuntimeError::Replica(format!("Specs bootstrap: {error:?}")))?;
         Ok(Self {
+            bootstrap_id: start.snapshot_id.clone(),
+            tick_player: start.player_id,
+            corrections: HealthCorrections::default(),
+            tick_fence: Fence::default(),
+            tick_session: 0,
+            installed_ordinal: 0,
+            installed_receipt: None,
+            chunk_run: ChunkRun::default(),
+            tick_domain: None,
+            decisions: None,
             team_id: start.team_id,
             tick_rate_hz: start.tick_rate_hz.max(1),
             public_metadata: start.public_metadata.clone(),
@@ -304,7 +411,7 @@ impl ReplicaHost {
         encoded: &[u8],
         authority_revision: u64,
     ) -> Result<Option<ReplicaApplyReport>, ClientRuntimeError> {
-        self.apply_encoded_frame_inner(encoded, authority_revision, false)
+        self.apply_frame_inner(encoded, None, authority_revision, false)
     }
 
     pub fn apply_encoded_frame_profiled(
@@ -312,23 +419,35 @@ impl ReplicaHost {
         encoded: &[u8],
         authority_revision: u64,
     ) -> Result<Option<ReplicaApplyReport>, ClientRuntimeError> {
-        self.apply_encoded_frame_inner(encoded, authority_revision, true)
+        self.apply_frame_inner(encoded, None, authority_revision, true)
+    }
+
+    pub(crate) fn apply_decoded_frame_profiled(
+        &mut self,
+        frame: &omoba_core::game_proto::TeamTickFrame,
+        encoded: &[u8],
+        authority_revision: u64,
+    ) -> Result<Option<ReplicaApplyReport>, ClientRuntimeError> {
+        self.apply_frame_inner(encoded, Some(frame), authority_revision, true)
     }
 
     pub fn take_stage_profile(&mut self) -> Option<ReplicaStageDurations> {
         self.stage_profile.take()
     }
 
-    fn apply_encoded_frame_inner(
+    fn apply_frame_inner(
         &mut self,
         encoded: &[u8],
+        decoded: Option<&omoba_core::game_proto::TeamTickFrame>,
         authority_revision: u64,
         measure: bool,
     ) -> Result<Option<ReplicaApplyReport>, ClientRuntimeError> {
         om_trace::scope!("tick 重算");
         om_trace::counter!("這一 tick 的位元組", encoded.len());
         self.stage_profile = None;
-        let outcome = if measure {
+        let outcome = if let Some(frame) = decoded {
+            self.runtime.apply_decoded_frame_profiled(frame, &mut self.stepper)
+        } else if measure {
             self.runtime
                 .apply_encoded_frame_profiled(encoded, &mut self.stepper)
         } else {
@@ -342,6 +461,9 @@ impl ReplicaHost {
                 post_repair_hash,
                 ..
             }) => {
+                if self.decisions.is_none() && has_local_inbox(&self.stepper.filtered.world) {
+                    return Err(ClientRuntimeError::Replica("managed tick requires a private decision provider".into()));
+                }
                 let host_started = measure.then(std::time::Instant::now);
                 let epoch = self.runtime.view_epoch();
                 if self.fog.latest().is_some_and(|grid| grid.view_epoch != epoch) { self.fog.clear(); }
@@ -500,6 +622,9 @@ impl ReplicaHost {
         self.runtime.canonical_team_hash()
     }
 
+    pub fn capture_digests(&self) -> Box<dyn FnOnce() -> Vec<omoba_core::runtime::DisclosedComponentDigest> + Send> {
+        self.runtime.capture_digests()
+    }
     pub fn disclosed_component_digests(
         &self,
     ) -> Vec<omoba_core::runtime::DisclosedComponentDigest> {
@@ -527,30 +652,114 @@ impl ReplicaHost {
     }
 
     pub fn receive_rebase_chunk(&mut self, chunk: &TeamViewRebaseChunk) -> bool {
+        // Authority revokes the old ACK route when a different snapshot starts.
+        if self.decisions.is_some() && chunk.snapshot_id.as_ref()
+            .map(|id| id.monotonic_snapshot_ordinal) != Some(self.installed_ordinal) {
+            self.installed_receipt = None;
+        }
+        if self.decisions.is_some() && !self.chunk_run.push(chunk) {
+            self.installed_receipt = None;
+            self.staging.discard();
+            self.chunk_run = ChunkRun::default();
+            return false;
+        }
         if chunk.chunk_index == 0 {
             if let Some(snapshot_id) = chunk.snapshot_id.clone() {
                 self.staging.begin(snapshot_id, chunk.chunk_count);
             }
         }
-        self.staging.insert(chunk)
+        let accepted = self.staging.insert(chunk);
+        if !accepted && self.decisions.is_some() {
+            self.installed_receipt = None;
+            self.staging.discard();
+            self.chunk_run = ChunkRun::default();
+        }
+        accepted
+    }
+
+    pub fn install_rejoin(&mut self, start: &TeamGameStart, session: u64, decisions: std::sync::Arc<dyn PrivateDecisions>)
+        -> Result<(), ClientRuntimeError> {
+        let missing = || ClientRuntimeError::Replica("unverified private tick decisions".into());
+        let id = start.snapshot_id.as_ref().ok_or_else(missing)?;
+        if self.decisions.is_some() || session == 0 || self.tick_player == 0
+            || self.bootstrap_id.as_ref() != Some(id) || start.player_id != self.tick_player
+            || start.team_id != self.team_id || start.next_team_sequence != self.expected_team_sequence
+        {
+            return Err(missing());
+        }
+        if start.filtered_snapshot.as_ref().and_then(|s| s.snapshot_id.as_ref()) != Some(id)
+            || id.team_id != self.team_id || id.view_epoch != start.view_epoch
+            || id.authoritative_tick != self.runtime.next_replica_tick() {
+            return Err(missing());
+        }
+        let delivery = decisions.take(self.tick_player, id, self.expected_team_sequence, session, self.tick_fence.lease())
+            .filter(|d| d.expected.session == session).ok_or_else(missing)?;
+        self.tick_fence = delivery.install(id, self.tick_player,
+            self.expected_team_sequence, &mut self.stepper.filtered, &self.tick_fence).map_err(|_| missing())?;
+        self.bootstrap_id = None;
+        self.corrections = HealthCorrections::default();
+        self.tick_session = session;
+        self.installed_receipt = None;
+        self.staging.discard();
+        self.chunk_run = ChunkRun::default();
+        self.installed_ordinal = id.monotonic_snapshot_ordinal;
+        self.tick_domain = Some(id.match_instance_id.as_slice().try_into().map_err(|_| missing())?);
+        self.decisions = Some(decisions);
+        Ok(())
     }
 
     pub fn receive_rebase_manifest(
         &mut self,
         manifest: &TeamViewRebase,
     ) -> Result<(), ClientRuntimeError> {
+        self.receive_rebase_packet(manifest, None).map(|_| ())
+    }
+
+    pub(crate) fn receive_rebase_packet(&mut self, manifest: &TeamViewRebase, packet: Option<Packet>)
+        -> Result<RebaseResult, ClientRuntimeError> {
+        let previous = self.installed_receipt.take();
+        if self.decisions.is_some() && !std::mem::take(&mut self.chunk_run).finish(manifest) {
+            self.staging.discard();
+            return Err(ClientRuntimeError::Replica("incomplete private chunks".into()));
+        }
         om_trace::scope!("整份重建");
         if manifest.team_id != self.team_id {
             return Err(ClientRuntimeError::Replica("wrong team rebase".into()));
         }
         let recovered_fog = omoba_core::runtime::fog_grid::FogGridRetention::from_rebase(manifest)
             .map_err(|error| ClientRuntimeError::Replica(error.into()))?;
-        // Replica ids of the old view mean nothing after a rebase.
-        self.runtime_facts.clear();
         let bytes = self
             .staging
             .finish(manifest)
             .ok_or_else(|| ClientRuntimeError::Replica("unverified rebase manifest".into()))?;
+        let managed = self.decisions.is_some() || has_local_inbox(&self.stepper.filtered.world);
+        let player = self.tick_player;
+        let session = self.tick_session;
+        let domain = self.tick_domain;
+        if managed != packet.is_some() || packet.as_ref().is_some_and(|p| p.session() != session) {
+            return Err(ClientRuntimeError::Replica("private rebase session mismatch".into()));
+        }
+        let ordinal = manifest.snapshot_id.as_ref().map_or(0, |id| id.monotonic_snapshot_ordinal);
+        let receipt = packet.as_ref().and_then(|p| p.receipt(manifest, player, session));
+        if managed && receipt.is_none() {
+            return Err(ClientRuntimeError::Replica("private receipt mismatch".into()));
+        }
+        if managed && ordinal <= self.installed_ordinal {
+            if ordinal == self.installed_ordinal
+                && manifest.view_epoch.as_ref().map(|e| e.value) == Some(self.view_epoch())
+                && previous.as_ref().is_some_and(|(last, lease)| self.tick_fence.accepts(lease)
+                    && packet.is_some_and(|p| p.discard_retry(last))) {
+                self.installed_receipt = previous;
+                return Ok(RebaseResult::AckOnly);
+            }
+            return Err(ClientRuntimeError::Replica("stale private rebase".into()));
+        }
+        // Exact retries above can only acknowledge their old cut. A new
+        // ordinal must never reinstall decisions from a world already consumed.
+        if managed && private_cut_regresses(manifest, self.runtime.next_replica_tick(),
+            self.expected_team_sequence, self.runtime.pending_revision()) {
+            return Err(ClientRuntimeError::Replica("private rebase behind current world".into()));
+        }
         let snapshot = FilteredTeamSnapshot {
             snapshot_schema_version: manifest.snapshot_schema_version,
             snapshot_id: manifest.snapshot_id.clone(),
@@ -572,11 +781,12 @@ impl ReplicaHost {
                 value: manifest.admitted_summoner_projection.clone(),
             }]
         };
-        self.runtime
-            .apply_verified_rebase(&snapshot, manifest, &bytes)
+        let mut next = self.runtime.rebase_destination();
+        let decisions = packet.map(Received);
+        next.apply_verified_rebase(&snapshot, manifest, &bytes)
             .map_err(|error| ClientRuntimeError::Replica(format!("rebase: {error:?}")))?;
         self.stepper
-            .rebootstrap(
+            .rebootstrap_pending(
                 &TeamGameStart {
                     team_id: self.team_id,
                     replica_start_tick: snapshot.authoritative_tick,
@@ -586,14 +796,49 @@ impl ReplicaHost {
                     team_private_metadata,
                     ..TeamGameStart::default()
                 },
-                secure_replica_component_allowlist(),
-                secure_replica_resource_allowlist(),
-                self.runtime.world(),
+                next.world(), self.runtime.pending_revision(), self.runtime.next_replica_tick(),
+                &mut self.tick_fence, |fresh, current| {
+                    if !managed { return Ok(Fence::default()); }
+                    let bad = || omoba_core::runtime::selective_replica::ReplicaRuntimeError::UnverifiedRebase;
+                    let id = manifest.snapshot_id.as_ref().ok_or_else(bad)?;
+                    if domain.as_ref().map(|d| d.as_slice()) != Some(id.match_instance_id.as_slice()) {
+                        return Err(bad());
+                    }
+                    let delivery = decisions.as_ref().and_then(|d|
+                        d.take(player, id, manifest.resume_team_sequence, session, current.lease()))
+                        .filter(|d| d.expected.session == session).ok_or_else(bad)?;
+                    if id.team_id != manifest.team_id || id.view_epoch != manifest.view_epoch
+                        || id.authoritative_tick != manifest.authoritative_tick
+                        || manifest.authority_revision.as_ref().map(|r| r.value) != Some(delivery.expected.cut.revision) {
+                        return Err(bad());
+                    }
+                    delivery.install(id, player, manifest.resume_team_sequence, fresh, current).map_err(|_| bad())
+                },
             )
             .map_err(|error| ClientRuntimeError::Replica(format!("Specs rebase: {error:?}")))?;
+        self.runtime = next;
+        self.installed_ordinal = ordinal;
+        self.installed_receipt = receipt.map(|r| (r, self.tick_fence.lease()));
+        self.corrections = HealthCorrections::default();
+        self.runtime_facts.clear();
         self.expected_team_sequence = manifest.resume_team_sequence;
         self.fog = recovered_fog;
-        Ok(())
+        Ok(RebaseResult::Installed)
+    }
+
+    pub(crate) fn observe_corrections(&mut self, frame: &omoba_core::game_proto::TeamTickFrame, report: &ReplicaApplyReport) {
+        let view = self.view_epoch();
+        let team = self.team_id();
+        let world = self.runtime.world();
+        self.corrections.observe(team, view, report.team_sequence, world.tick, frame,
+            |id| world.entities.get(&id).map(|entity| entity.disclosure_epoch));
+    }
+
+    pub(crate) fn project_corrections(&self, envelope: &mut omoba_core::game_proto::RendererIpcEnvelope) {
+        use omoba_core::game_proto::renderer_ipc_envelope::Payload;
+        if let Some(Payload::Snapshot(snapshot)) = &mut envelope.payload {
+            self.corrections.project(snapshot);
+        }
     }
 
     pub fn contains_render_id(&self, render_id: u64, disclosure_epoch: u64) -> bool {

@@ -146,6 +146,7 @@ fn dispatch_scripts(
     dt: Fixed64,
     settled: &[(Entity, Fixed64, Fixed64)],
 ) {
+    super::parallel_world_adapter::spawn_batch::begin(world);
     let lap = crate::runtime::span_probe::tally("sd.prepare_heroes");
     crate::runtime::refresh_moba_mana_capacities(world);
     bind_hero_unit_scripts(world, registry);
@@ -191,9 +192,9 @@ fn dispatch_scripts(
     let mut item_windups=world.remove::<super::super::cast_windup::ItemWindups>().unwrap_or_default();
     item_windups.end(&authority_ended);
     let item_releases=item_windups.advance(world,dt);
-    let events = {
+    let (events, mut direct_inputs) = {
         let mut queue = world.write_resource::<ScriptEventQueue>();
-        queue.drain()
+        queue.drain_direct_input()
     };
 
     let requested_casts:std::collections::BTreeSet<_>=events.iter().filter_map(|event|match event {
@@ -204,12 +205,24 @@ fn dispatch_scripts(
         ScriptEvent::AttackHit {..} | ScriptEvent::Damage {..} | ScriptEvent::SpentMana {..})).cloned().collect();
     // status_event ABILITY_EXECUTED: the units whose cast succeeded or who used an item, in order.
     // With where it was cast (None: the caster's position when the event runs).
+    // Bind each managed cast to its own execution index, even for repeated skill IDs.
+    let mut bound_casts = Vec::<(usize, usize, Option<Entity>)>::new();
     let mut status_executed: Vec<(Entity, String, Option<Vec2>)> = events.iter().filter_map(|event| match event {
         ScriptEvent::ItemUsed { owner, item_id } => Some((*owner, format!("{}{}", super::event::ITEM_SKILL_PREFIX, item_id), None)), _ => None }).collect();
     let events:Vec<_>=events.into_iter().map(|event|(event,false))
         .chain(releases.into_iter().map(|event|(event,true)))
         // an item's released use is admitted again by its commit (ScriptItemTransaction), not here
         .chain(item_releases.into_iter().map(|event|(event,false))).collect();
+    if events.iter().any(|(ev,_)| matches!(ev, ScriptEvent::SkillCast {skill_id,..}
+        if skill_id == super::cast_mana::FOREST_PULSE)) {
+        super::cast_mana::CastManaReceipts::begin(world);
+    }
+    let mut cancelled = if world.has_value::<crate::runtime::decision_issue::Journal>() {
+        crate::runtime::decision_issue::take_cancelled(world)
+    } else {
+        crate::runtime::tick_checkpoint::private_receive::take_cancelled(world)
+    };
+    let mut replies = super::tick_mana::take_due(world);
     if tagged.is_empty() && events.is_empty() && windups.0.is_empty() && windups.1.is_empty() && item_windups.0.is_empty()
         && !super::super::ability_channel::any_active(world) && !any_delayed
         // A replica runs the order filters the authority refused on its holders (order_filter.rs).
@@ -222,7 +235,7 @@ fn dispatch_scripts(
     let mut tagged = if world.read_resource::<crate::comp::GamePause>().is_paused {
         Vec::new()
     } else {
-        filter_ready_on_ticks(world, tagged, dt)
+        filter_ready_on_ticks(world, tagged, dt, &replies)
     };
     // One ScriptUnitTag per entity. Filtering preserves the join order.
     tagged.sort_by_key(|(entity, _)| (entity.id(), entity.gen().id()));
@@ -296,7 +309,8 @@ fn dispatch_scripts(
         }
         // Only serial queue order may advance managed mana/CD state. Never use
         // parallel hook scheduling or the immutable ECS cache as a balance ledger.
-        for (mut ev,releasing) in events {
+        for (event_offset, (mut ev,releasing)) in events.into_iter().enumerate() {
+            let direct_input = direct_inputs.remove(&event_offset);
             // Registry target type is the cast contract. Client input can attach a
             // point, including the origin, or a stale entity before this queue is
             // drained. Drop that payload only for TargetType::None, and do it
@@ -499,6 +513,17 @@ fn dispatch_scripts(
                 let ScriptEvent::SkillCast {skill_id,..}=&ev else {unreachable!()};
                 adapter.stage_mana_spent(*caster,previous-pool.current(),skill_id.clone());
                 adapter.stage_mana_pool(*caster,pool);
+                if skill_id == super::cast_mana::FOREST_PULSE {
+                    adapter.capped_caster = Some((*caster, super::cast_mana::CastManaReceipts::issue(world)));
+                }
+            }
+            // Legacy heroes without a pool do not pay. Never reinterpret an
+            // arbitrary extension error as this exemption.
+            if let ScriptEvent::SkillCast {caster, skill_id, ..} = &ev {
+                if reservation.is_none() && skill_id == super::cast_mana::FOREST_PULSE
+                    && cache.hero.get(*caster).is_some_and(|hero| hero.mana_pool.is_none()) {
+                    adapter.unmetered_forest = Some(*caster);
+                }
             }
             let targeted = match &ev {
                 ScriptEvent::SkillCast { caster, skill_id, target: SkillTarget::Entity(target), .. }
@@ -596,7 +621,7 @@ fn dispatch_scripts(
             // a used unit or point item leaves its user facing where it was used
             if item_use.is_some() && cast_ok { cast_turns.extend(turn); }
             let refund = crate::comp::ItemRefund { mana: adapter.mana_refunded(), cooldown: adapter.cooldown_refunded() };
-            let produced = adapter.finish();
+            let mut produced = adapter.finish();
             if let Some((owner, owner_pid, slot, item_id, target, target_point)) = item_use {
                 if cast_ok {
                     event_outcomes.push(crate::comp::Outcome::ScriptItemTransaction { owner, owner_pid, slot, item_id,
@@ -606,12 +631,31 @@ fn dispatch_scripts(
             }
             let has_summons = produced.iter().any(|outcome|matches!(outcome,crate::comp::Outcome::SpawnSummoned {..}));
             let has_channel=produced.iter().any(|outcome|matches!(outcome,crate::comp::Outcome::ScriptRecoveryChannel {..}|crate::comp::Outcome::ScriptAbilityChannel {..}));
+            let direct_status = direct_input.is_some() && is_cast && cast_ok && !releasing
+                && !(managed_cast || has_summons || has_channel) && !produced.is_empty()
+                && produced.iter().all(|row| matches!(row,
+                    crate::comp::Outcome::AddBuff {..} | crate::comp::Outcome::Cue {..}
+                    | crate::comp::Outcome::ScriptStartCooldown {..}));
+            if let Some((seat,input,tick))=direct_input {
+                let slots: Vec<_> = if direct_status {
+                    produced.iter().enumerate().filter_map(|(slot,row)|
+                        matches!(row,crate::comp::Outcome::AddBuff {..}).then(||slot.to_string())).collect()
+                } else { Vec::new() };
+                eprintln!("W14C|shape|{trace_tick}|{seat}|{input}|{tick}|{cast_ok}|{}|{}",
+                    slots.len(),slots.join(";"));
+            }
             if is_cast && cast_ok && (managed_cast || has_summons || has_channel) {
                 let cues = visual_events.drain(visual_checkpoint..).map(|event|crate::runtime::native::comp::outcome::CastSettlementCue {
                     target:event.secondary,skill_id:event.skill_id,rank:event.ability_rank,tick:event.first_tick,
                     relocation:event.caster_relocation,area:event.ability_area,target_point:event.target_point,
                 }).collect();
+                // Pin the exact W reservation, even for repeated casts by the same owner.
+                let elder = if settlement_skill.as_deref() == Some("a09_treant_summon") {
+                    elder_handle(invocation_entity, &produced)
+                } else { None };
+                bound_casts.push((status_executed.len()-1, event_outcomes.len(), elder));
                 event_outcomes.push(crate::comp::Outcome::ScriptCastTransaction {
+                    before_effects: Vec::new(),
                     caster:invocation_entity,skill_id:settlement_skill.expect("cast skill"),rank:cast_rank,
                     faction:cache.faction.get(invocation_entity).cloned(),
                     player_owner:cache.player_owner.get(invocation_entity).map(|owner|owner.player_id),
@@ -619,6 +663,19 @@ fn dispatch_scripts(
                 });
             } else {
                 if is_cast && cast_ok {if let Some(pair)=targeted {targeted_aggression.push(pair);}}
+                if direct_status {
+                    if let Some((seat,input,tick))=direct_input {
+                        for (slot,row) in produced.iter_mut().enumerate() {
+                            if let crate::comp::Outcome::AddBuff {buff_id,payload,..}=row {
+                                use super::super::dispel::{PURGE_BUFF,PURGE_KEY};
+                                if buff_id==PURGE_BUFF || payload.get(PURGE_KEY).is_some() {
+                                    eprintln!("W14C|purge_slot|{trace_tick}|{seat}|{input}|{tick}|{slot}");
+                                }
+                                payload.attach_direct_input((seat,input,tick,slot));
+                            }
+                        }
+                    }
+                }
                 event_outcomes.extend(produced);
             }
         }
@@ -693,9 +750,9 @@ fn dispatch_scripts(
             }
         }
         if !event_outcomes.is_empty() {
-            world
-                .write_resource::<Vec<crate::comp::Outcome>>()
-                .extend(event_outcomes);
+            let mut global = world.write_resource::<Vec<crate::comp::Outcome>>();
+            for (_, index, _) in &mut bound_casts { *index += global.len(); }
+            global.extend(event_outcomes);
         }
         if !visual_events.is_empty() {
             world
@@ -735,46 +792,51 @@ fn dispatch_scripts(
         let owned_pool = world
             .try_fetch::<crate::runtime::OwnedEcsPool>()
             .map(|pool| std::sync::Arc::clone(&pool.0));
-        let cache = ParallelAdapterCache::new(&*world, rng_seed);
-        let managed=(&cache.hero).join().any(|hero|hero.mana_pool.is_some());
-        let results: Vec<_> = if managed {
-            // Cross-entity spends cannot return a truthful success from parallel
-            // snapshots. Managed batches use the canonical sorted hook order.
-            tagged.iter().map(|(ent,uid)|
-                dispatch_tick(&cache,registry,*ent,uid,dt,
-                    rng_seed,Some(&mut cast_heroes),true)).collect()
-        } else {
-            // Dispatcher::dispatch has already returned. A bare par_iter would
-            // use the process-global pool. Harnesses with no world pool keep
-            // that previous context; production worlds install OwnedEcsPool.
-            let parallel = || tagged.par_iter().map(|(ent,uid)|
-                dispatch_tick(&cache,registry,*ent,uid,dt,
-                    rng_seed,None,false)).collect::<Vec<_>>();
-            match owned_pool.as_ref() {
-                Some(pool) => pool.install(parallel),
-                None => parallel(),
-            }
+        let mut cache = ParallelAdapterCache::new(&*world, rng_seed);
+        // A reply has exactly one consumer. Move instead of cloning it into a speculative call.
+        let inbox: Vec<_> = tagged.iter().map(|(e, _)| (
+            replies.remove(e).unwrap_or_default(), cancelled.remove(e).unwrap_or_default())).collect();
+        let parallel = || tagged.par_iter().zip(inbox.into_par_iter()).enumerate().map(|(ordinal, ((ent,uid), rows))|
+            dispatch_tick(&cache,registry,*ent,uid,dt,rng_seed,rows.0,rows.1,ordinal)).collect::<Vec<_>>();
+        let mut results = match owned_pool.as_ref() {
+            Some(pool) => pool.install(parallel),
+            None => parallel(),
         };
-        // Allocation order must not depend on Rayon scheduling. Only hooks that
-        // requested a spawn are replayed, in the canonical tagged order, after
-        // every speculative hook has completed. Speculative outcomes are dropped.
-        let results: Vec<_> = results.into_iter().enumerate().map(|(ordinal, result)| {
-            if result.as_ref().is_some_and(|r| r.4) {
-                let (entity, uid) = &tagged[ordinal];
-                dispatch_tick(&cache,registry,*entity,uid,dt,
-                    rng_seed,None,true)
-            } else {result}
-        }).collect();
+        let spawns: Vec<_> = results.iter_mut().flatten().flat_map(|row| row.4.spawns.drain(..)).collect();
+        if !spawns.is_empty() {
+            let ids: Vec<_> = tagged.iter().map(|row| row.0).collect();
+            let tick = cache.tick.0;
+            if let Some(pool) = owned_pool {
+                let pool = crate::runtime::OwnedEcsPool(pool);
+                match super::parallel_world_adapter::spawn_batch::reserve(&mut cache, &pool, tick, &ids, spawns) {
+                    Ok(batch) => {
+                        if let Err(reason) = batch.publish_tagged(&mut results,
+                            &mut world.write_resource::<super::parallel_world_adapter::spawn_batch::Published>(), |row| &mut row.2) {
+                            log::warn!("tick summon cancelled: {}", reason);
+                        }
+                    }
+                    Err(reason) => log::warn!("tick summon rejected: {}", reason),
+                }
+            } else { log::warn!("tick summon requires world pool"); }
+        }
         drop(cache);
         let mut global_outcomes = world.write_resource::<Vec<crate::comp::Outcome>>();
         let mut tick_visuals = Vec::new();
+        let mut requests = Vec::new();
         for result in results {
-            if let Some((uid, ns, mut outcomes, visual, _)) = result {
+            if let Some((uid, ns, mut outcomes, visual, mut hook)) = result {
                 deferred_outcome_count += outcomes.len();
                 global_outcomes.append(&mut outcomes);
                 on_tick_timings.push((uid, ns));
-                tick_visuals.push(visual);
+                if !hook.summoning && (hook.paid || (!hook.consumed && hook.requests.is_empty())) {
+                    tick_visuals.push(visual);
+                }
+                requests.append(&mut hook.requests);
             }
+        }
+        if !requests.is_empty() {
+            crate::runtime::decision_issue::issued(world, &requests);
+            global_outcomes.push(crate::comp::Outcome::TickManaBatch { requests });
         }
         drop(global_outcomes);
         if !tick_visuals.is_empty() {
@@ -804,7 +866,7 @@ fn dispatch_scripts(
         status_executed.iter().map(|(entity, id, _)| (*entity, id.as_str())));
     drop(lap);
     let lap = crate::runtime::span_probe::span("sd.status");
-    dispatch_status_events(world, registry, rng_seed, &status_combat, &status_executed, settled);
+    dispatch_status_events(world, registry, rng_seed, &status_combat, &status_executed, settled, &bound_casts);
     drop(lap);
     // item_equip: each item copy gained or lost reaches its item script, same pulse rule.
     let lap = crate::runtime::span_probe::tally("sd.equips_respawns");
@@ -855,14 +917,17 @@ fn commit_script_mana(adapter:&mut ParallelWorldAdapter<'_>,cache:&ParallelAdapt
 }
 
 fn dispatch_tick(cache:&ParallelAdapterCache<'_>,registry:&ScriptRegistry,entity:Entity,uid:&str,
-    dt:Fixed64,tick:u64,mut ledger:Option<&mut HashMap<Entity,crate::comp::Hero>>,allocation_allowed:bool)
-    -> Option<(String,u128,Vec<crate::comp::Outcome>,ScriptVisualEvent,bool)> {
+    dt:Fixed64,tick:u64,replies:Vec<super::tick_mana::Reply>,
+    cancellations:Vec<crate::runtime::decision_issue::CancelSlot>,ordinal:usize)
+    -> Option<(String,u128,Vec<crate::comp::Outcome>,ScriptVisualEvent,super::tick_mana::Hook)> {
     let script=registry.get(uid)?;
     let handle=ParallelWorldAdapter::entity_to_handle(entity);
     let start=Instant::now();
     let mut adapter=ParallelWorldAdapter::new_with_random_ordinal(cache,entity,RandomStreams::of(cache,entity,"tick",uid,0));
-    adapter.allocation_allowed=allocation_allowed;
-    if let Some(ledger)=ledger.as_deref() {adapter.begin_mana_transaction(ledger);}
+    adapter.allocation_allowed=false;
+    adapter.tick_mana = Some(super::tick_mana::Hook {
+        source: entity, requests: Vec::new(), replies, cancellations, cancellation_used:0, ordinal, paid: false, grant: None, consumed: false, summoning: false, spawns: Vec::new()
+    });
     let mut cooldown_adapter=ParallelTowerCooldownAccess::new(cache);
     let mut world_dyn=world_dyn_of(&mut adapter);
     let mut cooldown_dyn=cooldown_dyn_of(&mut cooldown_adapter);
@@ -871,14 +936,23 @@ fn dispatch_tick(cache:&ParallelAdapterCache<'_>,registry:&ScriptRegistry,entity
     if result.is_err() {
         log::error!("[scripting] panic in on_tower_tick of {}",uid);
         adapter.discard_cast();
-        return Some((uid.into(),start.elapsed().as_nanos(),Vec::new(),
-            ScriptVisualEvent::new(ScriptVisualEventKind::Tick,entity,tick),false));
+        return None;
     }
-    if let Some(ledger)=ledger.as_deref_mut() {commit_script_mana(&mut adapter,cache,ledger);}
-    let replay=adapter.allocation_requested && !allocation_allowed;
+    let hook = adapter.tick_mana.take().expect("tick hook");
+    if adapter.allocation_requested {
+        // A synchronous handle cannot be predicted or replaced by an invalid placeholder.
+        // Only explicit deferred summons can run in the parallel tick lane.
+        adapter.discard_cast();
+        log::error!("unsupported synchronous spawn in on_tower_tick of {}", uid);
+        return None;
+    }
     let mut outcomes=adapter.finish();outcomes.extend(cooldown_adapter.finish());
+    if hook.summoning && (!outcomes.is_empty() || !hook.requests.is_empty()) {
+        log::error!("mixed effects in a dedicated tick spawn continuation");
+        return None;
+    }
     Some((uid.into(),start.elapsed().as_nanos(),outcomes,
-        ScriptVisualEvent::new(ScriptVisualEventKind::Tick,entity,tick),replay))
+        ScriptVisualEvent::new(ScriptVisualEventKind::Tick,entity,tick),hook))
 }
 
 /// Hero lives already considered by [`bind_hero_unit_scripts`].
@@ -1208,6 +1282,9 @@ fn dispatch_delayed_effects(world: &mut World, registry: &ScriptRegistry, rng_se
         }
         let outcomes = adapter.finish();
         if let Some(outcomes) = effect_batch(&cache, outcomes) {
+            if super::super::game_processor::w16_async(world) {
+                super::super::game_processor::w16_proposals(world,caster,&spec.ability,Some(&spec.buff_id()),&outcomes);
+            }
             accepted.extend(outcomes);
         } else {
             log::warn!("[scripting] delayed effect {} of '{}' tried to charge; dropped", spec.index, spec.ability);
@@ -1267,9 +1344,12 @@ fn dispatch_scheduled_effects(world: &mut World, registry: &ScriptRegistry, rng_
         let again = adapter.allocation_requested && !allocation_allowed;
         (Some(adapter.finish()), again)
     });
-    for ((_, spec, _), outcomes) in due.iter().zip(results) {
+    for ((owner, spec, _), outcomes) in due.iter().zip(results) {
         let Some(outcomes) = outcomes else { continue };
         if let Some(outcomes) = effect_batch(&cache, outcomes) {
+            if super::super::game_processor::w16_async(world) {
+                super::super::game_processor::w16_proposals(world,*owner,&spec.ability,Some(&spec.buff_id()),&outcomes);
+            }
             accepted.extend(outcomes);
         } else {
             log::warn!("[scripting] schedule {} of '{}' tried to charge; dropped", spec.step, spec.ability);
@@ -1423,11 +1503,19 @@ fn event_random_key(event: &ScriptEvent) -> (&'static str, String) {
     }
 }
 
+fn elder_handle(caster: Entity, effects: &[crate::comp::Outcome]) -> Option<Entity> {
+    effects.iter().find_map(|row| match row {
+        crate::comp::Outcome::SpawnSummoned { entity, owner, unit_id, .. }
+            if *owner == caster && unit_id == "a09_treant_elder" => Some(*entity),
+        _ => None,
+    })
+}
+
 /// `on_status_event` of the abilities whose marked statuses (omoba-core `status_event`) saw an
 /// event: first this tick's attack hits and damage of their holders (event order, then the
 /// holder's rows in id order), then the rows that left their holders (in the order they left).
 fn dispatch_status_events(world: &mut World, registry: &ScriptRegistry, rng_seed: u64, combat: &[ScriptEvent],
-    executed: &[(Entity, String, Option<Vec2>)], settled: &[(Entity, Fixed64, Fixed64)]) {
+    executed: &[(Entity, String, Option<Vec2>)], settled: &[(Entity, Fixed64, Fixed64)], bound_casts: &[(usize,usize,Option<Entity>)]) {
     use super::super::status_event as se;
     let ended = world.write_resource::<crate::runtime::BuffStore>().drain_status_ended();
     let attacks = se::take_attack_events(world);
@@ -1567,6 +1655,7 @@ fn dispatch_status_events(world: &mut World, registry: &ScriptRegistry, rng_seed
     // (v3 §12.5, 原作 OnAbilityExecuted before OnSpellStart): its batch settles ahead of the use's
     // transaction, so a status it removes does not take the one the use applies again (E649: a
     // second vanishing step while invisible left none).
+    let mut bound = Vec::new();
     let mut ahead: Vec<(Option<(Entity, String)>, Vec<crate::comp::Outcome>)> = Vec::new();
     let mut streams = RandomStreams::default();
     for (holder, row, spec, kind, other, amount, dk, executed_index, raw, hit) in calls {
@@ -1597,20 +1686,43 @@ fn dispatch_status_events(world: &mut World, registry: &ScriptRegistry, rng_seed
         if let Some(outcomes) = effect_batch(&cache, outcomes) {
             let own_use = executed_index.map(|index| &executed[index])
                 .filter(|(user, _, _)| kind == se::ABILITY_EXECUTED && *user == holder).map(|(user, used, _)| (*user, used.clone()));
+            if let (Some(index), Some((user,used))) = (executed_index, own_use.as_ref()) {
+                if let Ok(i) = bound_casts.binary_search_by_key(&index, |pair| pair.0) {
+                    bound.push((bound_casts[i].1, bound_casts[i].2, *user, used.clone(), outcomes));
+                    continue;
+                }
+            }
             ahead.push((own_use, outcomes));
         } else {
             log::warn!("[scripting] status event of '{}' ({}) tried to charge; dropped", spec.status, spec.ability);
         }
     }
     drop(cache);
-    if ahead.is_empty() { return; }
+    if ahead.is_empty() && bound.is_empty() { return; }
     let mut global = world.write_resource::<Vec<crate::comp::Outcome>>();
+    // Attach before legacy item splices can move transaction positions.
+    for (idx, elder, user, used, effects) in bound {
+        match global.get_mut(idx) {
+            Some(crate::comp::Outcome::ScriptCastTransaction {caster,skill_id,before_effects,outcomes,..})
+                if *caster == user && *skill_id == used
+                    && (used != "a09_treant_summon" || (elder.is_some() && elder_handle(user,outcomes) == elder))
+                => before_effects.extend(effects),
+            _ => {
+                super::super::game_processor::release_unbound_passive(world,&effects);
+                log::error!("lost cast binding for {}",used);
+            }
+        }
+    }
     for (own_use, outcomes) in ahead {
         let Some((user, used)) = own_use else { accepted.extend(outcomes); continue };
-        let item = used.strip_prefix(super::event::ITEM_SKILL_PREFIX);
+        // Managed casts were attached by execution index above. An unbound
+        // invocation must never splice into a later cast with the same name.
+        let Some(item) = used.strip_prefix(super::event::ITEM_SKILL_PREFIX) else {
+            accepted.extend(outcomes);
+            continue;
+        };
         let at = global.iter().rposition(|outcome| match outcome {
-            crate::comp::Outcome::ScriptCastTransaction { caster, skill_id, .. } => item.is_none() && *caster == user && *skill_id == used,
-            crate::comp::Outcome::ScriptItemTransaction { owner, item_id, .. } => *owner == user && Some(item_id.as_str()) == item,
+            crate::comp::Outcome::ScriptItemTransaction { owner, item_id, .. } => *owner == user && item_id == item,
             _ => false,
         });
         // A use settled without a transaction (no managed cast): after it, as before.
@@ -1661,6 +1773,7 @@ fn filter_ready_on_ticks(
     world: &mut World,
     tagged: Vec<(Entity, String)>,
     dt: Fixed64,
+    replies: &HashMap<Entity, Vec<super::tick_mana::Reply>>,
 ) -> Vec<(Entity, String)> {
     use crate::comp::{IsBuilding, TAttack, Tower};
 
@@ -1677,7 +1790,8 @@ fn filter_ready_on_ticks(
                 || buffs.is_disarmed(*ent)) {
                 return false;
             }
-            if towers.get(*ent).is_none() || uid == "tower_ice" {
+            // A continuation may finish through cooldown, never through summon invalidation.
+            if replies.contains_key(ent) || towers.get(*ent).is_none() || uid == "tower_ice" {
                 return true;
             }
             let Some(atk) = attacks.get_mut(*ent) else {
@@ -2204,6 +2318,7 @@ fn dispatch_one(
             // Already checked once before any handler or Mana mutation.
             let level = cast_level.expect("SkillCast rank resolved before dispatch");
 
+            let hook_start = adapter.outcome_count();
             // 1) 先呼叫 caster unit 本身的 on_skill_cast（pre-processing 機會）
             {
                 let skill_id_for_unit = skill_id.clone();
@@ -2283,6 +2398,9 @@ fn dispatch_one(
                     }
                 }};
 
+                // invisibility_mark is the boundary between the owner hook and execute.
+                let exec_ok = exec_ok && (skill_id != "a09_treant_summon"
+                    || adapter.complete_elder_cast(caster, hook_start, invisibility_mark));
                 // 執行成功後啟動 CD；失敗不扣 CD（讓玩家重試）
                 if exec_ok && !broken_invisibility.is_empty() {
                     let removals = broken_invisibility.into_iter()
@@ -3076,12 +3194,12 @@ mod worker_pool_ownership {
     }
 
     #[test]
-    fn managed_on_tick_stays_off_world_pool() {
+    fn managed_on_tick_uses_world_pool() {
         let pool = scoped_pool();
         let hits = dispatch_probes(&pool, 1, true);
         assert_eq!(hits.len(), 1);
-        assert!(hits[0].on_pool.is_none());
-        assert!(hits[0].workers.is_none());
+        assert!(hits[0].on_pool.is_some());
+        assert_eq!(hits[0].workers, Some(pool.current_num_threads()));
     }
 }
 
