@@ -97,6 +97,7 @@ return function(ctx)
           buff_interval = { 10, 7, 4, 1, unit = "s", source = "kv:A27EE_cd" },
           attack_speed = { 50, unit = "atk_speed", source = "kv:modifier_A27EE MODIFIER_PROPERTY_ATTACKSPEED_BONUS_CONSTANT" },
           phase_time = { 0.1, unit = "s", hidden = true, source = "script:vscripts/heroes/A_Oda/A27_Shibata_Katsuie.lua:132 modifier_phased" },
+          end_margin = { 0.2, unit = "s", hidden = true, source = "design:分辨戰旗是到期還是被打掉，只給畫面用" },
         },
         text = {
           zh_TW = { name = "柴田家戰旗",
@@ -117,6 +118,15 @@ return function(ctx)
             notes = "原作 modifier_A27EE，Duration 20，未寫 IsPurgable（推定 basic）" },
           { id = "a27e_spawn_phased", duration = "$phase_time", stacking = "refresh", dispel = "none", visibility = "hidden",
             reveal = "public", states = { "no_unit_collision" }, notes = "原作 modifier_phased 0.1 秒" },
+          -- 畫面：旗子消失的那一格，在它插著的那個點送出收尾事件；打掉與到期是兩種。
+          { id = "a27e_standing", duration = "$duration + $end_margin", stacking = "refresh", dispel = "none", visibility = "hidden",
+            reveal = "public",
+            triggers = { on_death = {
+              { op = "if", cond = "status.remaining > $end_margin + $end_margin",
+                actions = { { op = "cue", id = "a27e_banner_broken", at = "self.position" } },
+                otherwise = { { op = "cue", id = "a27e_banner_expired", at = "self.position" } } },
+            } },
+            notes = "只給畫面用。比戰旗的存在時間多 $end_margin 秒：到期時剛好剩這麼多，還剩兩倍以上就是提早沒了（被打掉）。不能看 attacks_left，戰旗消失時它已經跟著清掉" },
         },
         events = {
           on_cast = {
@@ -126,6 +136,7 @@ return function(ctx)
             { op = "create_unit", template = "a27_weapon", at = "at", owner = "caster", control = "owner",
               lifetime = "$duration", overrides = { hp = "$weapon_hp" }, as = "w" },
             { op = "apply_status", status = "a27e_spawn_phased", to = "w" },
+            { op = "apply_status", status = "a27e_standing", to = "w" },
             { op = "apply_status", status = "a27ee_attack_speed", to = "caster" },
             { op = "repeat", interval = "$heal_interval", first = "0", ["while"] = "alive(w)", actions = {
               { op = "for_each",

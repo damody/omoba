@@ -13676,6 +13676,46 @@ return {
         },
       },
     },
+    a27e_banner_broken = {
+      assets = {
+        {
+          confidence = "low",
+          entry = "a27_war_banner",
+          kind = "particle",
+          path = "particles/units/heroes/hero_phoenix/phoenix_supernova_reborn_sphere_model.vpcf",
+          ref = "vscripts/heroes/A_Oda/A27_Shibata_Katsuie.lua:169",
+        },
+      },
+      kind = "effect",
+      uses = {
+        {
+          doc = "A27",
+          entry = "a27_war_banner",
+          kind = "effect",
+          where = "status a27e_standing on_death in if cue",
+        },
+      },
+    },
+    a27e_banner_expired = {
+      assets = {
+        {
+          confidence = "low",
+          entry = "a27_war_banner",
+          kind = "particle",
+          path = "particles/units/heroes/hero_phoenix/phoenix_supernova_reborn_shockwave.vpcf",
+          ref = "vscripts/heroes/A_Oda/A27_Shibata_Katsuie.lua:173",
+        },
+      },
+      kind = "effect",
+      uses = {
+        {
+          doc = "A27",
+          entry = "a27_war_banner",
+          kind = "effect",
+          where = "status a27e_standing on_death in if.otherwise cue",
+        },
+      },
+    },
     a27e_voice = {
       assets = {
         {

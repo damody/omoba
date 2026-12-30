@@ -428,6 +428,8 @@ pub struct TeamViewProjector {
     flight_cues: FlightCues,
     pending_rebase_chunks: VecDeque<Vec<u8>>,
     hash_entities: UnitTable,
+    /// This team's own units that left in this frame's pre-step and sent a cue as they went.
+    own_leavers: BTreeSet<u64>,
     /// Units that died in this team's sight this step, by the identity it had of them: the hit
     /// that killed one is still told.
     fallen: Vec<(u64, u64)>,
@@ -1131,6 +1133,7 @@ impl TeamViewProjector {
             flight_cues: FlightCues::new(),
             pending_rebase_chunks: VecDeque::new(),
             hash_entities: UnitTable::default(),
+            own_leavers: BTreeSet::new(),
             fallen: Vec::new(),
             graced_deleted: BTreeSet::new(),
             frozen_pose: Vec::new(),
@@ -1737,7 +1740,10 @@ impl TeamViewProjector {
         }
         self.pending_reveals.extend(transitions);
         let lap = crate::runtime::span_probe::span("tp.pre");
+        let mut leavers = self.own_cue_sources(facts);
         let pre_step = self.build_pre_step(replica_tick, visible, graph)?;
+        leavers.retain(|(_, replica)| !self.hash_entities.contains_key(replica));
+        self.own_leavers = leavers.into_iter().map(|(canonical, _)| canonical).collect();
         drop(lap);
         let lap = crate::runtime::span_probe::span("tp.step");
         let step = self.build_step(replica_tick, visible, facts, accepted_inputs, settlements, undo_settlements)?;
@@ -1829,6 +1835,19 @@ impl TeamViewProjector {
         drop(lap);
         let _lap = crate::runtime::span_probe::span("tp.pad");
         pad_frame_in(frame, &self.config.size_buckets, std::mem::take(&mut self.frame_buffers))
+    }
+
+    /// The units of this team that this tick's cues come from, (canonical, replica), as the team held them.
+    fn own_cue_sources(&self, facts: &[OrderedFact]) -> Vec<(u64, u64)> {
+        facts.iter().filter_map(|fact| match &fact.fact {
+            ObservableFact::Cue { source: Some(source), at_unit: None, .. } => Some(*source),
+            _ => None,
+        }).filter_map(|source| {
+            let replica = self.identity.replica_for(unpack_canonical(source))?.replica_id.get();
+            let (_, _, components) = self.hash_entities.get(&replica)?;
+            crate::runtime::decode_demo_render_state(&components.get(crate::runtime::DEMO_RENDER_COMPONENT_SCHEMA_ID)?)
+                .is_some_and(|state| state.team_id == self.team_id).then_some((source, replica))
+        }).collect()
     }
 
     fn build_pre_step(
@@ -2130,7 +2149,11 @@ impl TeamViewProjector {
                 if is_flight_cue(fact) { continue; }
                 let view = self.point_view.as_deref();
                 let team = self.team_id;
-                project_cue(fact, cue_visible(), &self.identity, &|x, y| view.is_some_and(|view|
+                // Its own unit goes and takes its sight along: its team still sees it go, at the spot
+                // it stood on, even when nothing else of the team sees there.
+                let own_parting = matches!(&fact.fact, ObservableFact::Cue { source: Some(source), at_unit: None, .. }
+                    if self.own_leavers.contains(source));
+                project_cue(fact, cue_visible(), &self.identity, &|x, y| own_parting || view.is_some_and(|view|
                     crate::runtime::fog_grid::team_sees_point(view, team,
                         omoba_sim::Vec2::new(omoba_sim::Fixed64::from_raw(x), omoba_sim::Fixed64::from_raw(y)))),
                     &mut cues_seen, &mut public_events);

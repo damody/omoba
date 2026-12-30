@@ -14593,6 +14593,88 @@ pub(crate) mod live_soak_replica_parity {
         }
     }
 
+    /// 戰旗的兩種收尾：被打掉送 a27e_banner_broken，到期送 a27e_banner_expired。各只送一次，和旗子消失在同一格，
+    /// 地點就是它插著的那個點；看得到那個點的隊伍才收到。己方只靠戰旗的視野也要看得到它收尾。
+    #[test]
+    fn katsuies_banner_ends_where_it_stood_in_the_tick_it_goes() {
+        use omoba_core::runtime::presentation_cue::{CuePresentationCue,stable_content_fact_id};
+        const SKILL:&str="a27_war_banner";
+        let names=["a27e_banner_broken","a27e_banner_expired"];
+        // (attacked, how far the banner stands from Katsuie, every hero's own sight, the enemy hears it)
+        // `felled`: brought down before its time out of the enemy's sight. `dead`: Katsuie is dead when it goes.
+        for (attacked,felled,reach,sight,enemy_hears,dead) in [(true,false,300,None,true,false),(false,false,300,None,true,false),
+            (false,false,1500,Some(200),false,false),(false,true,1500,Some(200),false,false),
+            (false,false,300,None,true,true),(false,false,1500,Some(200),false,true),(false,true,1500,Some(200),false,true)] {
+            let y=isolated_skill_origin_y();
+            let mut heard:std::collections::BTreeMap<u32,Vec<(u32,&'static str,Option<(i32,i32)>)>>=Default::default();
+            let (mut stood,mut gone)=(None::<(i32,i32)>,None::<u32>);
+            let mut katsuie=None;
+            let mismatches=soak_match(SingleLaneConfig {wave_interval:Fixed64::from_i32(10000),mana_enabled:true,
+                heroes:["shibata_katsuie".into(),"omatsu".into()],..three_lane_config()},if attacked {900} else {1400},60,
+                &|authority|{
+                    // The enemy stands next to the near banner; a far banner is out of both heroes' sight.
+                    for (entity,x) in hero_pair(authority).into_iter().zip([0,if reach==300 {420} else {-600}]) {
+                        place_hero(authority,entity,x,y);set_hold(authority,entity);
+                        {let mut p=authority.write_storage::<CProperty>();let p=p.get_mut(entity).unwrap();p.mhp=Fixed64::from_i32(9000);p.hp=p.mhp;}
+                        if let Some(sight)=sight {authority.write_storage::<VisionSource>().get_mut(entity).unwrap().radius=Fixed64::from_i32(sight);}
+                        let mut heroes=authority.write_storage::<Hero>();let h=heroes.get_mut(entity).unwrap();h.level=9;
+                        if h.abilities.iter().any(|id|id==SKILL) {h.ability_levels.insert(SKILL.into(),1);}
+                    }
+                    let [p1,p2]=hero_pair(authority);
+                    disarm_attack(authority,p1);
+                    if !attacked {disarm_attack(authority,p2);}
+                },
+                &mut |authority,tick|{
+                    if tick==0 {katsuie=Some(hero_pair(authority)[0]);}
+                    let p1=katsuie.unwrap();
+                    if tick==40 {authority.write_storage::<Hero>().get_mut(p1).unwrap().mana_pool=
+                        Some(omoba_core::runtime::ability_runtime::ManaPool::full(Fixed64::from_i32(2000)).unwrap());}
+                    let point=|px:i64,py:i64|((px as f32/1024.0).round() as i32,(py as f32/1024.0).round() as i32-y);
+                    let banner={
+                        use specs::Join;
+                        (&authority.entities(),&authority.read_storage::<ScriptUnitTag>(),&authority.read_storage::<Pos>()).join()
+                            .find(|(_,tag,_)|tag.unit_id=="a27_weapon").map(|(unit,_,at)|(unit,point(at.0.x.raw(),at.0.y.raw())))
+                    };
+                    match banner {
+                        Some((_,at))=>{assert!(stood.is_none_or(|before|before==at),"the banner moved");stood=Some(at);}
+                        None=>if stood.is_some() && gone.is_none() {gone=Some(tick);},
+                    }
+                    for (team,frame) in &authority.read_resource::<TeamProjectionRuntime>().latest_frames {
+                        for event in frame.frame.step.iter().flat_map(|step|&step.public_events) {
+                            let Some((_,cue))=CuePresentationCue::from_public_event(1,event,|_|Some(1)) else {continue};
+                            let Some(name)=names.iter().find(|name|stable_content_fact_id(name)==cue.cue) else {continue};
+                            heard.entry(*team).or_default().push((tick,name,cue.at_point.map(|(px,py)|point(px,py))));
+                        }
+                    }
+                    if tick==50 {
+                        let slot=authority.read_storage::<Hero>().get(p1).unwrap().abilities.iter().position(|id|id==SKILL).unwrap();
+                        let p=sim_point(reach,y);
+                        return vec![(1,PlayerInput {action:Some(PlayerInputEnum::CastAbility(CastAbility {ability_index:slot as u32,
+                            target_pos:Some(Vec2I {x:p.x.raw() as i32,y:p.y.raw() as i32}),..Default::default()}))})];
+                    }
+                    if let (true,700,Some((unit,_)))=(felled,tick,banner) {
+                        authority.write_storage::<CProperty>().get_mut(unit).unwrap().hp=Fixed64::ZERO;
+                        let pos=authority.read_storage::<Pos>().get(unit).unwrap().0;
+                        authority.write_resource::<Vec<Outcome>>().push(Outcome::Death {pos,ent:unit});
+                    }
+                    if dead && tick==600 {authority.write_storage::<CProperty>().get_mut(p1).unwrap().hp=Fixed64::ZERO;}
+                    if let (true,120,Some((unit,_)))=(attacked,tick,banner) {
+                        return vec![(2,PlayerInput {action:Some(PlayerInputEnum::AttackTarget(AttackTarget {target_id:unit.id(),queued:false}))})];
+                    }
+                    vec![]
+                });
+            let case=format!("attacked={attacked} felled={felled} reach={reach} dead={dead}: stood {stood:?}, gone {gone:?}, heard {heard:?}");
+            assert!(mismatches.is_empty(),"{case} {:#?}",mismatches.first());
+            let (at,gone)=(stood.expect("a banner stood"),gone.unwrap_or_else(||panic!("it never went: {case}")));
+            assert_eq!(at,(reach,0),"{case}");
+            // Twenty seconds from the release, or the fourth attack well before.
+            if attacked || felled {assert!(gone<800,"{case}");} else {assert!((50+20*60..50+22*60).contains(&gone),"{case}");}
+            let end=vec![(gone,names[usize::from(!(attacked || felled))],Some(at))];
+            assert_eq!(heard.get(&1),Some(&end),"Katsuie's own team: {case}");
+            assert_eq!(heard.get(&2),enemy_hears.then_some(&end),"the enemy: {case}");
+        }
+    }
+
     /// The sickle's looks: one cue per leg, `to` its direction and the seconds its length, the same for both versions. An
     /// enemy that sees the ground but not an invisible Hanzo is told nothing that names or places him.
     #[test]

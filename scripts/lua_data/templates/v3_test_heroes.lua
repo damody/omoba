@@ -30441,6 +30441,7 @@ local data = {
         cast_point = { 0.35, 0.35, 0.35, 0.35 },
         cast_range = { 2000.0, 2000.0, 2000.0, 2000.0 },
         duration = { 20.0, 20.0, 20.0, 20.0 },
+        end_margin = { 0.2, 0.2, 0.2, 0.2 },
         heal_interval = { 1.0, 1.0, 1.0, 1.0 },
         heal_pct = { 1.25, 1.5, 1.75, 2.0 },
         phase_time = { 0.1, 0.1, 0.1, 0.1 },
@@ -30507,6 +30508,7 @@ local data = {
             states = { "no_unit_collision" },
             visibility = "hidden",
           },
+          { dispel = "none", id = "a27e_standing", reveal = "public", visibility = "hidden" },
         },
         text = {
           en = {
@@ -30597,6 +30599,13 @@ local data = {
             name = "duration",
             ranks = { "20", "20", "20", "20" },
             raw = { 20480, 20480, 20480, 20480 },
+            unit = "s",
+          },
+          {
+            hidden = true,
+            name = "end_margin",
+            ranks = { "0.2", "0.2", "0.2", "0.2" },
+            raw = { 205, 205, 205, 205 },
             unit = "s",
           },
           {
