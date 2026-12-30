@@ -39,7 +39,7 @@ function M.run(options,process,time)
     local selected=assert(options.recipe,'headless room did not publish a final recipe')
     assert(path.is_file(selected),'headless room final recipe missing')
     path.write(path.join(output,'result.json'),json.encode({schema_version=1,
-      scope='selection-host-only',tick_rate_hz=60,human_count=#inspected.humans,recipe_json=selected}))
+      scope='selection-host-only',tick_rate_hz=30,human_count=#inspected.humans,recipe_json=selected}))
     print('Headless selection completed; gameplay has not started. Recipe: '..selected)
     return selected
   end,debug.traceback)

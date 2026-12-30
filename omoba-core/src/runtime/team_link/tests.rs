@@ -71,7 +71,7 @@ fn no_second_has_more_datagrams_than_the_budget_and_each_fits_one() {
         assert!(packet.bytes.len() <= PACKET_BYTES);
         sent.push(tick);
     }
-    assert!(sent.windows(DATAGRAMS + 1).all(|some| some[DATAGRAMS] - some[0] >= 60), "{sent:?}");
+    assert!(sent.windows(DATAGRAMS + 1).all(|some| some[DATAGRAMS] - some[0] >= crate::lockstep_timing::LOCKSTEP_TPS_U64), "{sent:?}");
     assert!(sent.windows(2).all(|two| two[1] - two[0] <= super::sender::HOLD as u64 + 1), "{sent:?}");
 }
 
@@ -161,4 +161,44 @@ fn a_packet_after_a_missing_one_is_refused() {
     assert!(player.receive(&packets.next().unwrap().0.bytes, Instant::now()));
     packets.next().unwrap();
     assert!(!player.receive(&packets.next().unwrap().0.bytes, Instant::now()));
+}
+
+/// The connection players use: who goes straight on costs nothing, and whatever it does otherwise
+/// (turns, stops, is thrown, leaves and comes back) comes out as it was, also after a raw frame.
+#[test]
+#[cfg(feature = "kcp")]
+fn a_hero_that_goes_straight_on_is_not_told_and_every_row_comes_back_exactly() {
+    use super::frame_stream::FrameStream;
+    let set = |id: u64, at: [i64; 2], face: Option<i32>| event(FactKind::Movement as u32, id,
+        [&at[0].to_le_bytes()[..], &at[1].to_le_bytes(), &face.map_or(Vec::new(), |v| v.to_le_bytes().to_vec())].concat());
+    let (mut here, mut there) = (FrameStream::default(), FrameStream::default());
+    let mut at = [0_i64, 0_i64];
+    for tick in 1..=200_u64 {
+        let (step, face) = match tick {
+            0..=60 => ([3000, 1200], Some(77)),
+            61..=100 => ([-900, 2500], Some(300 + tick as i32)),
+            110 => ([1 << 45, -(1 << 44)], None),
+            101..=130 => ([0, 0], Some(9)),
+            _ => ([3000, 1200], Some(omoba_sim::trig::atan2(omoba_sim::Fixed64::from_raw(1200), omoba_sim::Fixed64::from_raw(3000)).ticks())),
+        };
+        at = [at[0] + step[0], at[1] + step[1]];
+        let mut rows = vec![set(1 << 32 | 5, at, face)];
+        if tick % 7 == 0 { rows.push(set(1 << 32 | 6, [tick as i64, 5], None)); }
+        if tick == 90 { rows.push(event(FactKind::Movement as u32, 1 << 32 | 7, vec![1, 2, 3])); }
+        let mut sent = frame(tick, if tick == 150 { vec![forget(1 << 32 | 5, tick)] } else { Vec::new() }, rows);
+        sent.protocol_version = crate::transport::SELECTIVE_LOCKSTEP_PROTOCOL_VERSION;
+        match here.encode(&sent) {
+            Some(bytes) => {
+                assert_eq!(there.decode(&bytes).as_ref(), Some(&sent), "tick {tick}");
+            }
+            None => { assert!(tick == 1, "tick {tick}"); here.raw(&sent); there.raw(&sent); }
+        }
+    }
+    let mut sets = super::set_motion::SetMotion::default();
+    let told: Vec<_> = (1..=4_i64).map(|tick| {
+        let mut one = frame(tick as u64, Vec::new(), vec![set(9, [tick * 3000, 7], Some(5))]);
+        sets.apply(&mut one, false).unwrap();
+        one.step.unwrap().public_events[0].sanitized_payload.len()
+    }).collect();
+    assert_eq!(told[2..], [1, 1], "straight on: {told:?}");
 }

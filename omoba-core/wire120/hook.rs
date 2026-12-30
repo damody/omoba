@@ -1,5 +1,55 @@
 // Appended inside kcp 0.5.3's kcp module. Do not mix legacy flush and this path.
 use crate::budget::{ack_ready_enabled,AckReady,Budget,Lease,Way,Status,MAX_UDP};
+
+/// How often the server sends what it has queued during a match. Not a limit: a bundle is
+/// always sent whole, however many datagrams it takes, and resends never wait for one.
+const BUNDLE_MS: u32 = 100;
+/// About a tick: see `nudge20`.
+const NEAR_MS: u32 = 34;
+const SLACK_MS: u32 = 10;
+/// A hole must outlast plain reordering before it is reported.
+const GAP_MS: u32 = 15;
+/// Between two reports of the same hole.
+const ASK_AGAIN_MS: u32 = 60;
+/// The server confirms with its next bundle; this is for when it has nothing to send.
+const SERVER_CONFIRM_MS: u32 = BUNDLE_MS + 30;
+/// A silent client still says once in a while what it has. This also keeps home routers from
+/// closing the path and lets the server tell an idle player from a dead one (30 s).
+const CLIENT_CONFIRM_MS: u32 = 4_000;
+/// Nothing new to send for this long: repeat the last segment, so that a lost tail is noticed.
+const TAIL_MS: u32 = 300;
+const RETRY_MAX_MS: u32 = 1_000;
+
+fn bundle_ms() -> u32 {
+    static MS: std::sync::OnceLock<u32> = std::sync::OnceLock::new();
+    *MS.get_or_init(|| std::env::var("OM_NET_BUNDLE_MS").ok().and_then(|v| v.parse().ok())
+        .filter(|ms| (10..=500).contains(ms)).unwrap_or(BUNDLE_MS))
+}
+
+/// During a match neither side acknowledges each datagram. Every datagram names the next segment
+/// its sender waits for, which confirms all before it; a receiver speaks up on its own only about
+/// a hole, about a repeat (its confirmation was lost), or when it was silent for too long.
+#[derive(Default)]
+struct Quiet {
+    /// Something arrived again that was already here.
+    repeat: bool,
+    /// The last `rcv_nxt` the peer was told.
+    confirmed: u32,
+    owed_since: Option<u32>,
+    gap_since: Option<u32>,
+    asked: Option<u32>,
+    /// When the next bundle may start, and what is left of the one being sent.
+    bundle_due: Option<u32>,
+    bundle_left: usize,
+    /// The bundle starting now was sent early.
+    hurried: bool,
+    last_fresh: u32,
+}
+
+/// What the receiving half has to say in this turn.
+#[derive(Clone,Copy,Default)]
+struct Speak { gap: bool, confirm: bool }
+
 impl<O:Write> Kcp<O>{
     /// Join a write already ready on the same playing downlink to its unsent
     /// byte-stream tail. Never repack a numbered segment or wait for a carrier.
@@ -35,6 +85,58 @@ impl<O:Write> Kcp<O>{
         self.wait_snd()==0 && self.acklist.is_empty() && self.probe==0 && self.buf.is_empty()
     }
 
+    fn speak(&mut self, now:u32, way:Way)->Speak {
+        let (wait,many)=match way {
+            Way::Up=>(CLIENT_CONFIRM_MS,u32::from(self.rcv_wnd)/4),
+            Way::Down=>(SERVER_CONFIRM_MS,u32::MAX),
+        };
+        let hole=self.rcv_buf.front().is_some_and(|seg|seg.sn!=self.rcv_nxt);
+        let q=&mut self.quiet;
+        let owed=self.rcv_nxt.wrapping_sub(q.confirmed);
+        if owed==0 && !q.repeat {q.owed_since=None}
+        let confirm=(owed!=0 || q.repeat) && {
+            let since=*q.owed_since.get_or_insert(now);
+            timediff(now,since)>=wait as i32 || owed>=many || (q.repeat && way==Way::Up)
+        };
+        if !hole {q.gap_since=None;q.asked=None}
+        let gap=hole && timediff(now,*q.gap_since.get_or_insert(now))>=GAP_MS as i32
+            && q.asked.is_none_or(|at|timediff(now,at)>=ASK_AGAIN_MS as i32);
+        Speak{gap,confirm}
+    }
+
+    /// The round trip measured while every datagram was still acknowledged; `None` before the first.
+    pub fn round_trip20(&self)->Option<std::time::Duration> {
+        (self.rx_srtt!=0).then(||std::time::Duration::from_millis(u64::from(self.rx_srtt)))
+    }
+
+    /// What is queued leaves at once; the rhythm starts anew from there.
+    pub fn hurry20(&mut self) {(self.quiet.bundle_due,self.quiet.hurried)=(None,true)}
+
+    /// What is queued leaves now if its bundle is due within a tick anyway: the same bundle, a little
+    /// earlier, instead of one that just misses it.
+    pub fn nudge20(&mut self, now:u32) {
+        if self.quiet.bundle_due.is_some_and(|due|timediff(due,now)<=NEAR_MS as i32) {self.hurry20()}
+    }
+
+    /// Whether unsent bytes may leave now. The server collects them into bundles.
+    fn may_send_fresh(&mut self, now:u32, way:Way)->bool {
+        let queued:usize=self.snd_queue.iter().map(|part|part.data.len()).sum();
+        if way==Way::Up || queued==0 {return queued!=0}
+        let q=&mut self.quiet;
+        if q.bundle_left==0 {
+            let period=bundle_ms();
+            let due=q.bundle_due.unwrap_or(now);
+            if timediff(now,due)<0 {return false}
+            // Keep the rhythm; start it anew after a pause.
+            let due=if timediff(now,due)>=period as i32 {now} else {due};
+            // A windup of whole bundles ends just as one is due; without the slack it would miss it.
+            let slack=if std::mem::take(&mut q.hurried) {SLACK_MS} else {0};
+            q.bundle_due=Some(due.wrapping_add(period+slack));
+            q.bundle_left=queued;
+        }
+        true
+    }
+
     /// One scheduling turn. Rebuild on wake so an incoming ACK can cancel a retry.
     pub fn datagram20(&mut self, now:u32, seat:&Budget, lease:Lease, way:Way,
         socket:&tokio::net::UdpSocket, peer:std::net::SocketAddr)->io::Result<Option<Status>>{
@@ -46,7 +148,19 @@ impl<O:Write> Kcp<O>{
         let mut buf=BytesMut::with_capacity(self.mtu);
         let mut h=KcpSegment{conv:self.conv,cmd:KCP_CMD_ACK,wnd:self.wnd_unused(),una:self.rcv_nxt,..Default::default()};
         let mut acks=0;
-        for &(sn,ts) in &self.acklist{
+        let quiet=lease.is_playing();
+        let speak=if quiet {self.speak(now,way)} else {Speak::default()};
+        let fresh_allowed=!quiet || self.may_send_fresh(now,way);
+        if speak.gap {
+            // What is here beyond the hole; the sender resends what is missing before it.
+            for seg in &self.rcv_buf {
+                if buf.len()+24>self.mtu{break}
+                h.sn=seg.sn;h.ts=seg.ts;h.encode(&mut buf);
+            }
+        } else if speak.confirm {
+            h.cmd=KCP_CMD_WINS;h.encode(&mut buf);h.cmd=KCP_CMD_ACK;
+        }
+        for &(sn,ts) in self.acklist.iter().filter(|_|!quiet) {
             if buf.len()+24>self.mtu{break}
             h.sn=sn;h.ts=ts;h.encode(&mut buf);acks+=1;
         }
@@ -63,14 +177,26 @@ impl<O:Write> Kcp<O>{
         let mut room=true;
         for (i,old) in self.snd_buf.iter().enumerate(){
             if old.xmit==0{return Err(io::ErrorKind::InvalidData.into())}
-            let timeout=timediff(now,old.resendts)>=0;
-            if !timeout && !(old.fastack>=limit&&(self.fastlimit==0||old.xmit<=self.fastlimit)){continue}
+            let timeout=if quiet && way==Way::Down {
+                // Unconfirmed is normal here; only a silent sender has to check its tail.
+                i+1==self.snd_buf.len() && timediff(now,self.quiet.last_fresh)>=TAIL_MS as i32
+                    && timediff(now,old.ts)>=TAIL_MS as i32
+            } else {timediff(now,old.resendts)>=0};
+            let missing=if quiet {old.fastack>0}
+                else {old.fastack>=limit&&(self.fastlimit==0||old.xmit<=self.fastlimit)};
+            if !timeout && !missing {continue}
             if buf.len()+old.encoded_len()>self.mtu{room=false;break}
             let mut next=old.clone();
             next.ts=now;next.wnd=h.wnd;next.una=h.una;next.xmit+=1;
             if timeout{
                 next.rto+=if self.nodelay{next.rto/2}else{next.rto.max(self.rx_rto)};
-            }else{next.fastack=0}
+            }
+            if !timeout || quiet {next.fastack=0}
+            if quiet {
+                // The link is given up by silence (LINK_LOST_AFTER), not by a count of resends.
+                next.xmit=next.xmit.min(self.dead_link.saturating_sub(1));
+                next.rto=next.rto.min(RETRY_MAX_MS);
+            }
             next.resendts=now.wrapping_add(next.rto);
             next.encode(&mut buf);
             retries.push((i,next,timeout));
@@ -81,7 +207,7 @@ impl<O:Write> Kcp<O>{
         let sn=self.snd_nxt;
         let window_open = timediff(sn,self.snd_una.wrapping_add(window as u32)) < 0;
         let fresh_room = if room { self.mss.min(self.mtu.saturating_sub(buf.len()+24)) } else { 0 };
-        if room && window_open {
+        if room && window_open && fresh_allowed {
             let space=fresh_room;
             let mut bytes=BytesMut::with_capacity(space);
             for part in &self.snd_queue {
@@ -92,8 +218,10 @@ impl<O:Write> Kcp<O>{
             if !bytes.is_empty(){
                 let mut next=KcpSegment::new_with_data(bytes);
                 next.conv=self.conv;next.cmd=KCP_CMD_PUSH;next.ts=now;next.wnd=h.wnd;
-                next.sn=sn;next.una=h.una;next.xmit=1;next.rto=self.rx_rto;
-                next.resendts=now.wrapping_add(self.rx_rto).wrapping_add(if self.nodelay{0}else{self.rx_rto>>3});
+                next.sn=sn;next.una=h.una;next.xmit=1;
+                // In a match the confirmation comes with the server's next bundle.
+                next.rto=if quiet {(self.rx_rto+SERVER_CONFIRM_MS).min(RETRY_MAX_MS)} else {self.rx_rto};
+                next.resendts=now.wrapping_add(next.rto).wrapping_add(if self.nodelay{0}else{self.rx_rto>>3});
                 next.encode(&mut buf);fresh=Some(next);
             }
         }
@@ -160,7 +288,19 @@ impl<O:Write> Kcp<O>{
             }
         },|b|socket.try_send_to(b,peer))?;
         if status!=Status::Sent{return Ok(Some(status))}
-        self.acklist.drain(..acks);
+        if quiet {
+            self.acklist.clear();
+            let q=&mut self.quiet;
+            q.confirmed=self.rcv_nxt;q.owed_since=None;q.repeat=false;
+            if speak.gap {q.asked=Some(now)}
+            if let Some(seg)=&fresh {
+                q.last_fresh=now;
+                q.bundle_left=q.bundle_left.saturating_sub(seg.data.len());
+            }
+        } else {
+            self.acklist.drain(..acks);
+            self.quiet.confirmed=self.rcv_nxt;
+        }
         self.probe&=!probes;
         let (mut lost,mut fast)=(false,false);
         for (idx,seg,timeout) in retries{
@@ -261,5 +401,113 @@ mod ready_downlink_tests {
                 assert_eq!(sizes,[1384]);
             }
         });
+    }
+}
+
+#[cfg(test)]
+mod quiet_tests {
+    use super::*;
+
+    struct Side { kcp:Kcp<Vec<u8>>, seat:Budget, lease:Lease, way:Way, socket:tokio::net::UdpSocket,
+        peer:std::net::SocketAddr, sent:Vec<(u32,usize)>, plain:Vec<u8> }
+    impl Side {
+        fn new(way:Way,socket:tokio::net::UdpSocket,peer:std::net::SocketAddr)->Self {
+            let (seat,opening)=Budget::opening(1);
+            let lease=seat.playing(opening).unwrap();
+            let mut kcp=Kcp::new(7,Vec::new());
+            kcp.set_wndsize(2048,2048);kcp.set_nodelay(true,10,2,true);
+            kcp.rmt_wnd=2048; // as told while joining
+            Side{kcp,seat,lease,way,socket,peer,sent:vec![],plain:vec![]}
+        }
+        fn turn(&mut self,now:u32) {
+            for _ in 0..200 {
+                let before=self.seat.counts().unwrap()[2][self.way as usize];
+                match self.kcp.datagram20(now,&self.seat,self.lease,self.way,&self.socket,self.peer).unwrap() {
+                    Some(Status::Sent)=>{
+                        assert_eq!(self.seat.counts().unwrap()[2][self.way as usize],before+1);
+                        self.sent.push((now,0));
+                    }
+                    _=>return,
+                }
+            }
+            panic!("a turn never ends");
+        }
+    }
+
+    /// Runs both ends against a clock of our own.
+    fn play(ms:u32, orders:&[u32])->(Side,Side,Vec<u8>) {
+        let runtime=tokio::runtime::Builder::new_current_thread().enable_all().build().unwrap();
+        runtime.block_on(async {
+            let a=tokio::net::UdpSocket::bind("127.0.0.1:0").await.unwrap();
+            let b=tokio::net::UdpSocket::bind("127.0.0.1:0").await.unwrap();
+            a.writable().await.unwrap();b.writable().await.unwrap();
+            let (at_a,at_b)=(a.local_addr().unwrap(),b.local_addr().unwrap());
+            let mut server=Side::new(Way::Down,a,at_b);
+            let mut client=Side::new(Way::Up,b,at_a);
+            // One way takes 20 ms.
+            let mut air:Vec<(u32,Way,Vec<u8>)>=vec![];
+            let (mut said,mut tick)=(vec![],0u32);
+            for now in (0..ms+4000).step_by(5) {
+                if now<ms && now*30/1000>=tick {
+                    tick+=1;
+                    let frame:Vec<u8>=(0..300+(tick%7)*60).map(|i|(i*31+tick) as u8).collect();
+                    assert_eq!(server.kcp.enqueue20(&frame).unwrap(),Some(frame.len()));
+                    said.extend(frame);
+                }
+                if orders.contains(&now) {client.kcp.enqueue20(&now.to_le_bytes()).unwrap();}
+                for way in [Way::Down,Way::Up] {
+                    let (side,other)=if way==Way::Down {(&mut server,&client.socket)} else {(&mut client,&server.socket)};
+                    let from=side.sent.len();
+                    side.turn(now);
+                    for k in from..side.sent.len() {
+                        let mut raw=[0;1500];
+                        let n=tokio::time::timeout(std::time::Duration::from_secs(1),other.recv(&mut raw)).await.unwrap().unwrap();
+                        side.sent[k].1=n;
+                        air.push((now+20,way,raw[..n].to_vec()));
+                    }
+                }
+                let (due,rest):(Vec<_>,Vec<_>)=air.into_iter().partition(|p|p.0<=now);
+                air=rest;
+                for (_,way,raw) in due {
+                    let side=if way==Way::Down {&mut client} else {&mut server};
+                    side.kcp.current=now;
+                    assert_eq!(side.kcp.input(&raw).unwrap(),raw.len());
+                    let mut buf=[0;65536];
+                    while let Ok(n)=side.kcp.recv(&mut buf) {side.plain.extend_from_slice(&buf[..n]);}
+                }
+            }
+            (server,client,said)
+        })
+    }
+
+    #[test]
+    fn a_silent_player_sends_nothing_and_the_server_ten_bundles_a_second() {
+        let (server,client,said)=play(10_000,&[]);
+        assert!(client.plain==said);
+        let during=|side:&Side|side.sent.iter().filter(|s|s.0<10_000).count();
+        assert_eq!(during(&client),2,"one confirmation every four seconds");
+        // 300..660 B per tick, three ticks to a bundle: one or two datagrams.
+        assert!((100..=200).contains(&during(&server)),"{}",during(&server));
+        let starts:std::collections::BTreeSet<u32>=server.sent.iter().filter(|s|s.0<10_000).map(|s|s.0).collect();
+        assert!((99..=101).contains(&starts.len()),"{} bundles",starts.len());
+    }
+
+    #[test]
+    fn an_order_costs_one_datagram_and_no_confirmation() {
+        let orders=[1005,2300,2350,4000];
+        let (server,client,said)=play(6_000,&orders);
+        assert!(client.plain==said);
+        assert_eq!(server.plain,orders.iter().flat_map(|o|o.to_le_bytes()).collect::<Vec<_>>());
+        assert_eq!(client.sent.iter().filter(|s|s.0<6_000).map(|s|s.0).collect::<Vec<_>>(),orders);
+        let (alone,..)=play(6_000,&[]);
+        assert_eq!(server.sent.len(),alone.sent.len(),"a confirmation of its own");
+    }
+
+    #[test]
+    fn a_long_silence_is_confirmed_before_the_server_gives_up() {
+        let (_,client,said)=play(40_000,&[]);
+        assert!(client.plain==said);
+        let at:Vec<u32>=client.sent.iter().filter(|s|s.0<40_000).map(|s|s.0).collect();
+        assert_eq!(at.len(),9,"{at:?}");
     }
 }

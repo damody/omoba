@@ -143,7 +143,13 @@ fn channel_status_valid(name:&str,entry:&crate::runtime::native::ability_runtime
         && entry.payload[name]["total_raw"].as_i64().is_some_and(|raw|
             raw>0 && raw<=60*1024 && entry.remaining>omoba_sim::Fixed64::ZERO && entry.remaining.raw()<=raw)
 }
-/// The snapshot another team may see (E216): only the icons whose statuses are all
+/// A windup shows on a unit in sight, so the other team is told of it, and at once when it is
+/// cancelled (user, 2026-12-30: 「如果玩家要取消前搖的話 其它玩家也要即時知道」).
+fn seen_by_others(id: BuffId) -> bool {
+    static WINDUP: std::sync::OnceLock<Option<BuffId>> = std::sync::OnceLock::new();
+    *WINDUP.get_or_init(|| buff_by_name("cast_preparation")) == Some(id) || omoba_template_ids::buff_is_public(id)
+}
+/// The snapshot another team may see (E216): only a windup and the icons whose statuses are all
 /// `reveal = "public"`, with their channel totals; empty when none is. Malformed bytes give None.
 pub fn public_snapshot(bytes: &[u8]) -> Option<std::borrow::Cow<'_, [u8]>> {
     use std::borrow::Cow;
@@ -159,16 +165,16 @@ pub fn public_snapshot(bytes: &[u8]) -> Option<std::borrow::Cow<'_, [u8]>> {
             if id(row) <= previous || try_buff_id_str(BuffId(id(row))).is_none() || (raw != -1 && raw <= 0) { return None; }
             previous = id(row);
         }
-        let shown = rows.clone().filter(|row| omoba_template_ids::buff_is_public(BuffId(id(row)))).count();
+        let shown = rows.clone().filter(|row| seen_by_others(BuffId(id(row)))).count();
         if shown == count { return Some(Cow::Borrowed(bytes)); }
         let mut out = Vec::with_capacity(6 + 10 * shown);
         out.extend_from_slice(b"BVS1");
         out.extend_from_slice(&(shown as u16).to_le_bytes());
-        for row in rows.filter(|row| omoba_template_ids::buff_is_public(BuffId(id(row)))) { out.extend_from_slice(row); }
+        for row in rows.filter(|row| seen_by_others(BuffId(id(row)))) { out.extend_from_slice(row); }
         return Some(Cow::Owned(out));
     }
     let mut snapshot = BuffVisualSnapshot::decode(bytes)?;
-    snapshot.buffs.0.retain(|(id, _)| omoba_template_ids::buff_is_public(BuffId(*id)));
+    snapshot.buffs.0.retain(|(id, _)| seen_by_others(BuffId(*id)));
     let kept = snapshot.buffs.0.clone();
     snapshot.channel_totals.retain(|(id, _)| kept.iter().any(|row| row.0 == *id));
     snapshot.encode().map(Cow::Owned)
@@ -354,7 +360,7 @@ mod tests {
         let rows:[(&str,(Fixed64,serde_json::Value));7]=[("slow",slow(700)),("root",slow(i64::MAX)),("nothing known",slow(9)),("a10w_stun",slow(50)),
             ("b24r_stun:7:1",slow(80)),("__passive:x",(Fixed64::from_raw(i64::MAX),serde_json::json!({"__passive":true}))),("silence",slow(-1))];
         let public=|bytes:&[u8]|{
-            let mut long=BuffVisualSnapshot::decode(bytes)?;long.buffs.0.retain(|(id,_)|omoba_template_ids::buff_is_public(BuffId(*id)));
+            let mut long=BuffVisualSnapshot::decode(bytes)?;long.buffs.0.retain(|(id,_)|seen_by_others(BuffId(*id)));
             let kept=long.buffs.0.clone();long.channel_totals.retain(|(id,_)|kept.iter().any(|row|row.0==*id));long.encode()};
         for taken in 0..1u32<<rows.len() {
             let mut store=crate::runtime::BuffStore::default();

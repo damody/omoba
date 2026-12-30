@@ -1059,6 +1059,8 @@ impl StateInitializer {
         // 無條件插入，以便消費者係統的 `Write<>` 始終
         // 解決；非 kcp 構建使用空的單元結構變體。
         ecs.insert(crate::comp::PendingPlayerInputs::default());
+        #[cfg(feature = "kcp")]
+        ecs.insert(super::held_orders::HeldOrders::default());
 
         // 階段 2.1：延遲來自同步 TowerPlace 的塔生成請求
         // 輸入。之後在 dispatcher 後由 `GameProcessor::drain_pending_tower_spawns`

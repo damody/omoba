@@ -67,6 +67,8 @@ return {
     boots_family = { source = "鞋類 AbilitySharedCooldown 群組（source_items shares_cooldown_with）" },
     forest_family = { source = "share_forest_scroll：item_forest_scroll 14697、item_the_art_of_war_forest_chapter 1557、item_the_lost_art_of_war_1 13663、item_the_art_of_war 13978" },
     lightning_family = { source = "share_lightning_scroll：item_lightning_scroll 1663、item_lightning_katana 3635、item_raikiri 10383、item_the_red_lightning_chapter 143、item_the_red_lightning_chapter_hyper 20" },
+    -- 使用者 2026-12-30：雷之卷（電卷）和赤雷卷不再共用冷卻。赤雷卷與強化版自成一組，雷切和兩組都共用。
+    red_lightning_family = { source = "從 lightning_family 分出（使用者 2026-12-30）：item_the_red_lightning_chapter、item_the_red_lightning_chapter_hyper、item_raikiri" },
     flash_family = { source = "share_flash_ring：item_flash_ring 1009、item_flash_shoes 16431" },
     flood_family = { source = "share_item_flood_book：item_flood_book 14365" },
     ice_storm_family = { source = "item_ice_storm_book：item_storm_book 14573" },

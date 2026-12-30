@@ -9,6 +9,12 @@ local root
 for i=1,1000 do local p=path.join(parent,os.time()..'-'..i);if lfs.mkdir(p) then root=p;break end end
 assert(root)
 local _cleanup <close> = require('test_run_cleanup').guard(root)
+-- As in test_moba_role_launch.lua: fake renderers never load a project, so omfue need not be on disk.
+local real_snapshot=require('ue_run_snapshot')
+local snapshot_project=path.join(root,'ue-run','omfue')
+package.loaded['ue_run_snapshot']=setmetatable({prepare=function()
+  return {root=path.parent(snapshot_project),key='fixture',project_dir=snapshot_project,uproject=path.join(snapshot_project,'om.uproject')}
+end},{__index=real_snapshot})
 local count=0
 local function test(name,fn) fn();count=count+1;print('PASS '..name) end
 local function rejects(fn,reason)

@@ -52,6 +52,7 @@ impl<'a> System<'a> for Sys {
         Write<'a, PendingTowerAbilityCastQueue>,
         Read<'a, SandboxMode>,
         Option<Write<'a, crate::runtime::MobaMatch>>,
+        (Option<Write<'a, super::super::held_orders::HeldOrders>>, super::super::held_orders::Casters<'a>),
     );
 
     const NAME: &'static str = "player_input";
@@ -80,9 +81,10 @@ impl<'a> System<'a> for Sys {
             mut tower_ability_cast_q,
             sandbox_mode,
             mut combat_match,
+            (mut held, casters),
         ): Self::SystemData,
     ) {
-        if pending.inputs.is_empty() {
+        if pending.inputs.is_empty() && held.as_ref().is_none_or(|held| held.is_empty()) {
             return;
         }
         let target_tick = pending.tick;
@@ -94,7 +96,14 @@ impl<'a> System<'a> for Sys {
             drained.len(),
             target_tick
         );
-        for (index, (player_id, input)) in drained.into_iter().enumerate() {
+        // What a hero cannot do yet waits its turn (held_orders.rs).
+        let rows = drained.into_iter().enumerate().map(|(index, (player_id, input))| {
+            let row = admitted_rows.get(index);
+            super::super::held_orders::Order { player_id, input, correlation: row.map_or(0, |row| row.correlation),
+                actor_generation: row.and_then(|row| row.actor_generation) }
+        }).collect();
+        let rows = match held.as_mut() { Some(held) => held.sort(rows, &casters), None => rows };
+        for super::super::held_orders::Order { player_id, input, correlation, actor_generation } in rows {
             if let Some(omoba_core::runtime::PlayerInputEnum::CombatPreferences(update)) = input.action.as_ref() {
                 if let (Ok(raw), Some(state)) = (crate::runtime::combat_transport::validate_update(update), combat_match.as_mut()) {
                     if let Err(reason) = state.admit_combat_preferences(player_id, player_id, raw, update.idle_auto_attack) {
@@ -103,7 +112,6 @@ impl<'a> System<'a> for Sys {
                 }
                 continue;
             }
-            let row = admitted_rows.get(index);
             route_input(
                 player_id,
                 target_tick,
@@ -126,8 +134,8 @@ impl<'a> System<'a> for Sys {
                 &mut debug_spawn_q,
                 &mut tower_ability_cast_q,
                 sandbox_mode.0,
-                row.map(|row| row.correlation).unwrap_or(0),
-                row.and_then(|row| row.actor_generation),
+                correlation,
+                actor_generation,
             );
         }
     }

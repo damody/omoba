@@ -3252,50 +3252,113 @@ mod tests {
         assert!(adapter.finish().is_empty());assert_eq!(cache.summon_placements.0.lock().unwrap().len(),4096);
     }
 
+    fn spawn_and_face(e:EntityHandle,world:&mut GameWorldDyn<'_>) {
+        let child=world.spawn_summoned_unit(Vec2::ZERO,"saika_gunner".into(),e,Fixed64::ONE);
+        if child!=EntityHandle::INVALID {world.set_facing(child,Angle::from_ticks(123));}
+    }
+    /// An event hook runs serially and gets its summon's handle at once.
+    struct SpawnOnEvent;
+    impl UnitScript for SpawnOnEvent {
+        fn unit_id(&self)->RStr<'_> {"spawn_hook_test".into()}
+        fn on_spawn(&self,e:EntityHandle,world:&mut GameWorldDyn<'_>) {spawn_and_face(e,world);}
+    }
+    /// A tick hook runs in parallel: a summon that wants its handle at once is refused.
     struct SpawnOnTick;
     impl UnitScript for SpawnOnTick {
-        fn unit_id(&self)->RStr<'_> {"spawn_on_tick_test".into()}
+        fn unit_id(&self)->RStr<'_> {"spawn_hook_test".into()}
         fn on_tick(&self,e:EntityHandle,_dt:Fixed64,world:&mut GameWorldDyn<'_>) {
-            let child=world.spawn_summoned_unit(Vec2::ZERO,"saika_gunner".into(),e,Fixed64::ONE);
-            if child!=EntityHandle::INVALID {world.set_facing(child,Angle::from_ticks(123));}
+            world.set_facing(e,Angle::from_ticks(123));spawn_and_face(e,world);
+        }
+    }
+    /// ... it pays first (ability_kit::tick_mana) and summons on the next tick.
+    struct PaidSpawnOnTick;
+    impl UnitScript for PaidSpawnOnTick {
+        fn unit_id(&self)->RStr<'_> {"spawn_hook_test".into()}
+        fn on_tick(&self,e:EntityHandle,_dt:Fixed64,world:&mut GameWorldDyn<'_>) {
+            use abi_stable::std_types::RSlice;
+            use omb_script_abi::ext::{ExtArg as A,ExtValue as V};
+            match world.ext(30,RSlice::from_slice(&[A::Str("slot".into())])).into_result().unwrap() {
+                V::None=>{world.ext(29,RSlice::from_slice(&[A::Unit(e),A::Num(Fixed64::ONE),A::Str("summon".into()),
+                    A::Str("slot".into()),A::Str("".into())])).into_result().unwrap();}
+                V::Bool(true)=>{world.ext(32,RSlice::from_slice(&[A::Unit(e),A::Str("saika_gunner".into()),A::Point(Vec2::ZERO),
+                    A::Num(Fixed64::ONE),A::Str("slot".into())])).into_result().unwrap();}
+                _=>panic!("unexpected reply"),
+            }
         }
     }
 
-    #[test]
-    fn parallel_summon_hooks_allocate_in_canonical_order_and_keep_returned_handle_commands() {
+    fn summon_hook_world(script:UnitScript_TO<'static,abi_stable::std_types::RBox<()>>)->(World,ScriptRegistry,Vec<Entity>) {
         use crate::runtime::StateInitializer;
-        use crate::runtime::scripting::{run_script_dispatch,ScriptEventQueue,ScriptVisualEventQueue};
+        use crate::runtime::scripting::{ScriptEventQueue,ScriptVisualEventQueue};
         let pool=StateInitializer::create_thread_pool();
         let mut world=StateInitializer::setup_campaign_ecs_world(&pool);
         world.insert(ScriptEventQueue::default());world.insert(ScriptVisualEventQueue::default());
         world.insert(TickProfile::default());
-        let owners:Vec<_>=(0..8).map(|_|world.create_entity()
-            .with(Faction::new(FactionType::Player,1)).with(CProperty {hp:Fixed64::ONE,mhp:Fixed64::ONE,
-                msd:Fixed64::ZERO,def_physic:Fixed64::ZERO,def_magic:Fixed64::ZERO})
-            .with(ScriptUnitTag {unit_id:"spawn_on_tick_test".into()}).build()).collect();
+        let owners=(0..8).map(|_| {
+            let mut hero=Hero::new("payer".into(),"payer".into(),String::new());
+            hero.mana_pool=Some(crate::runtime::ability_runtime::ManaPool::new(Fixed64::from_i32(5),Fixed64::from_i32(5)).unwrap());
+            world.create_entity().with(hero)
+                .with(Faction::new(FactionType::Player,1)).with(CProperty {hp:Fixed64::ONE,mhp:Fixed64::ONE,
+                    msd:Fixed64::ZERO,def_physic:Fixed64::ZERO,def_magic:Fixed64::ZERO})
+                .with(ScriptUnitTag {unit_id:"spawn_hook_test".into()}).build()
+        }).collect();
         let mut registry=ScriptRegistry::new();
-        registry.insert_unit_for_test("spawn_on_tick_test",UnitScript_TO::from_value(SpawnOnTick,TD_Opaque));
-        run_script_dispatch(&mut world,&registry,1,Fixed64::from_raw(17));
+        registry.insert_unit_for_test("spawn_hook_test",script);
+        (world,registry,owners)
+    }
+
+    /// The tick's summons follow the owners' order, stand apart and become the reserved entities.
+    fn assert_canonical_summons(world:&mut World,owners:&[Entity],faced:bool) {
         let outcomes=world.read_resource::<Vec<Outcome>>();
-        let spawned:Vec<_>=outcomes.iter().filter_map(|o|if let Outcome::SpawnSummoned {entity,owner,..}=o {
-            Some((*entity,*owner))}else{None}).collect();
+        let spawned:Vec<_>=outcomes.iter().filter_map(|o|if let Outcome::SpawnSummoned {entity,owner,pos,..}=o {
+            Some((*entity,*owner,*pos))}else{None}).collect();
         assert_eq!(spawned.len(),owners.len());
-        let placements:Vec<_>=outcomes.iter().filter_map(|o|if let Outcome::SpawnSummoned {entity,pos,..}=o {
-            Some((*entity,*pos))}else{None}).collect();
-        for (i,(_,position)) in placements.iter().enumerate() {
-            for (_,other) in &placements[..i] {assert!((*position-*other).length()>=Fixed64::from_i32(40));}
-        }
-        for (index,(entity,owner)) in spawned.iter().enumerate() {
+        for (index,(entity,owner,position)) in spawned.iter().enumerate() {
             assert_eq!(*owner,owners[index]);
             if index>0 {assert!(spawned[index-1].0.id()<entity.id());}
-            assert!(outcomes.iter().any(|o|matches!(o,Outcome::ScriptSetFacing {entity:e,facing}
+            for (_,_,other) in &spawned[..index] {assert!((*position-*other).length()>=Fixed64::from_i32(40));}
+            assert_eq!(faced,outcomes.iter().any(|o|matches!(o,Outcome::ScriptSetFacing {entity:e,facing}
                 if e==entity && facing.ticks()==123)));
         }
         drop(outcomes);
-        crate::runtime::process_outcomes(&mut world,&mut crate::runtime::RuntimeEventVecSink::default()).unwrap();
-        for (entity,position) in placements {assert_eq!(world.read_storage::<Pos>().get(entity).unwrap().0,position);}
+        crate::runtime::process_outcomes(world,&mut crate::runtime::RuntimeEventVecSink::default()).unwrap();
+        for (entity,_,position) in spawned {assert_eq!(world.read_storage::<Pos>().get(entity).unwrap().0,position);}
         assert!(world.read_resource::<super::super::super::summon_navigation::PlacementReservations>().0.lock().unwrap().is_empty());
+    }
 
+    #[test]
+    fn parallel_summon_hooks_allocate_in_canonical_order_and_keep_returned_handle_commands() {
+        use crate::runtime::scripting::{run_script_dispatch,ScriptEvent,ScriptEventQueue};
+        let dt=Fixed64::from_raw(17);
+        // Event hooks: the handle is there at once and takes further commands.
+        let (mut world,registry,owners)=summon_hook_world(UnitScript_TO::from_value(SpawnOnEvent,TD_Opaque));
+        for e in &owners {world.write_resource::<ScriptEventQueue>().push(ScriptEvent::Spawn {e:*e});}
+        run_script_dispatch(&mut world,&registry,1,dt);
+        assert_canonical_summons(&mut world,&owners,true);
+
+        // Tick hooks: paid on one tick, all eight allocated together on the next.
+        let (mut world,registry,owners)=summon_hook_world(UnitScript_TO::from_value(PaidSpawnOnTick,TD_Opaque));
+        run_script_dispatch(&mut world,&registry,1,dt);
+        assert!(!world.read_resource::<Vec<Outcome>>().iter().any(|o|matches!(o,Outcome::SpawnSummoned {..})));
+        crate::runtime::process_outcomes(&mut world,&mut crate::runtime::RuntimeEventVecSink::default()).unwrap();
+        for e in &owners {
+            assert_eq!(world.read_storage::<Hero>().get(*e).unwrap().mana_pool.as_ref().unwrap().current(),Fixed64::from_i32(4));
+        }
+        world.write_resource::<Tick>().0+=1;
+        run_script_dispatch(&mut world,&registry,2,dt);
+        assert_canonical_summons(&mut world,&owners,false);
+    }
+
+    #[test]
+    fn a_tick_hook_that_summons_at_once_is_dropped_whole() {
+        use crate::runtime::scripting::run_script_dispatch;
+        let (mut world,registry,_)=summon_hook_world(UnitScript_TO::from_value(SpawnOnTick,TD_Opaque));
+        let entities=(&world.entities()).join().count();
+        run_script_dispatch(&mut world,&registry,1,Fixed64::from_raw(17));
+        assert!(!world.read_resource::<Vec<Outcome>>().iter().any(|o|matches!(o,
+            Outcome::SpawnSummoned {..}|Outcome::ScriptSetFacing {..})));
+        assert!(world.read_resource::<super::super::super::summon_navigation::PlacementReservations>().0.lock().unwrap().is_empty());
+        assert_eq!((&world.entities()).join().count(),entities);
     }
 
     #[derive(Clone)]

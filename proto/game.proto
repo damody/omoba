@@ -1401,6 +1401,14 @@ message TeamPresentationSnapshot {
   uint32 time_of_day = 32;
   // Units whose shown health was set right after it had been foretold wrongly. No damage, no healing.
   repeated HealthSetRight health_set_right = 33;
+  // What this client sent and received over the match's connection in the last second. Absent = unknown.
+  NetworkUsage network_usage = 34;
+}
+message NetworkUsage {
+  uint32 up_packets = 1;
+  uint32 down_packets = 2;
+  uint32 up_bytes = 3; // UDP payload
+  uint32 down_bytes = 4;
 }
 
 // total_raw only ever adds up over the unit's life: what it grew by between two snapshots is the

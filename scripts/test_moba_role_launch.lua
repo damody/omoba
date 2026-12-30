@@ -4,11 +4,20 @@ local b=require('_bootstrap')
 local path,json,process=b.lib('path'),b.lib('json'),b.lib('process')
 local launch=require('moba_role_launch')
 local lfs=require('lfs')
+-- Fake renderers never load a project, so launching here must not need omfue on disk.
+-- ue_run_snapshot_test.lua tests the real copy.
+local real_snapshot=require('ue_run_snapshot')
+local snapshots=0
 local parent=path.mkdir_p(path.join(b.root,'target','role-launch-tests'))
 local root
 for i=1,1000 do local candidate=path.join(parent,os.time()..'-'..i);if lfs.mkdir(candidate) then root=candidate;break end end
 assert(root)
 local _cleanup <close> = require('test_run_cleanup').guard(root)
+local snapshot_project=path.join(root,'ue-run','omfue')
+package.loaded['ue_run_snapshot']=setmetatable({prepare=function()
+  snapshots=snapshots+1
+  return {root=path.parent(snapshot_project),key='fixture',project_dir=snapshot_project,uproject=path.join(snapshot_project,'om.uproject')}
+end},{__index=real_snapshot})
 local exporter=require('export_moba_role_plan')
 local tests=0
 local function test(name,fn) fn();tests=tests+1;print('PASS '..name) end
@@ -92,7 +101,7 @@ test('fixed Lua + full TOML + production Rust configuration preflight',function(
   plan=launch.prepare(options,process)
   assert(plan.shader_warmup==true) -- real launches warm the DDC; fake renderers below never render.
   plan.shader_warmup=false
-  assert(plan.human_count==1 and plan.bot_count==9 and plan.tick_rate_hz==60)
+  assert(plan.human_count==1 and plan.bot_count==9 and plan.tick_rate_hz==30)
   assert(#plan.clients==1 and plan.clients[1].player_id==1 and plan.clients[1].team_id==1)
   assert(plan.scope=='prepared-not-launched' and plan.profile=='release')
   assert(path.read(base,true)==original,'source config changed')
@@ -276,4 +285,5 @@ test('packaged game accepts the archive, its Windows directory or the exe',funct
   assert(launch.packaged_game(archive)==exe and launch.packaged_game(windows)==exe and launch.packaged_game(exe)==exe)
   rejects(function() launch.packaged_game(path.join(root,'missing-archive')) end)
 end)
+assert(snapshots>0,'no launch asked for a renderer snapshot')
 print(('role launch functionality: %d/%d passed; no server/runtime/Unreal processes launched'):format(tests,tests))

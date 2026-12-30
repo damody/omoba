@@ -57,6 +57,8 @@ pub const TAG_TEAM_LINK: u8 = 0x39;
 pub const TAG_TEAM_LINK_STATE: u8 = 0x3A;
 /// Downstream only, after EX/EA and adoption. No outer compression.
 pub const TAG_TEAM_EXACT: u8 = 0x3D;
+/// S→C one team frame against what this connection already told (`team_link::frame_stream`).
+pub const TAG_TEAM_FRAME: u8 = 0x3E;
 pub const EXACT_HEADER_MIN: usize = 20 + 4;
 pub const EXACT_MAX: usize = 64 * 1024 - 5;
 

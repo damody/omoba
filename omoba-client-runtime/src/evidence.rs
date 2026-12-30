@@ -222,6 +222,11 @@ impl EvidenceRecorder {
         Ok(())
     }
 
+    /// The start this recording's frames follow from (`omoba-core/examples/frame_stream_cost.rs`).
+    pub fn record_start(&self, start: &omoba_core::game_proto::TeamGameStart) -> Result<(), ClientRuntimeError> {
+        fs::write(self.root.join("team-start.capture"), prost::Message::encode_to_vec(start)).map_err(io_error)
+    }
+
     pub fn record_wire_frame(&self, bytes: &[u8]) -> Result<(), ClientRuntimeError> {
         self.submit(Record::Wire(bytes.to_vec()))
     }

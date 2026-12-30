@@ -105,17 +105,19 @@ pub(crate) fn anchor_started_windups(world:&World) {
 }
 
 /// Settle a public, non-combat status after outcomes and buff timers, before projection.
-/// Only active windups create it; aim previews and a cooldown never imply a cast.
+/// Only active windups create it, a skill's or an item's (user, 2026-12-30: others see an item's
+/// windup and its cancel at once); aim previews and a cooldown never imply a cast.
 pub(crate) fn synchronize_preparation(world:&World) {
     let Some(state)=world.try_fetch::<super::MobaMatch>() else {return;};
-    let Some(mut windups)=world.try_fetch_mut::<AbilityWindups>() else {return;};
+    // Taken out of the world while nobody ever cast a skill; an item may still wind up.
+    let mut casts=world.try_fetch_mut::<AbilityWindups>();
     let mut desired=Vec::new();let mut invalid=Vec::new();
     {
         let props=world.read_storage::<CProperty>();let positions=world.read_storage::<Pos>();
         let heroes=world.read_storage::<Hero>();let buffs=world.read_resource::<super::BuffStore>();
         let disclosed_recalls=world.try_fetch::<DisclosedRecallingOwners>();let owners=world.read_storage::<PlayerOwner>();
         let entities=world.entities();
-        for (&entity,cast) in &windups.0 {
+        if let Some(windups)=casts.as_deref() {for (&entity,cast) in &windups.0 {
             let view=windups.1.get(&entity);
             // A rule ending (death, control, movement...) keeps its reason; "invalid" is only a
             // view the replica cannot reconcile.
@@ -129,16 +131,25 @@ pub(crate) fn synchronize_preparation(world:&World) {
                 (None,Some(v))=>desired.push((entity,cast.remaining,v.total,v.instance)),
                 (reason,_)=>invalid.push((entity,reason.unwrap_or("invalid"))),
             }
-        }
+        }}
+        // One that can no longer release shows its end now; `ItemWindups::advance` ends it.
+        if state.phase==super::MobaMatchPhase::Playing {if let Some(items)=world.try_fetch::<ItemWindups>() {
+            for (&owner,cast) in &items.0 {
+                if cast.remaining>Fixed64::ZERO && !desired.iter().any(|row|row.0==owner)
+                    && item_interrupt_reason(world,&entities,&props,&positions,&buffs,owner,cast).is_none() {
+                    desired.push((owner,cast.remaining,cast.total,1));
+                }
+            }
+        }}
     }
     let mut ended=Vec::new();let tick=world.read_resource::<Tick>().0;
-    for (entity,reason) in invalid {
+    if let Some(windups)=casts.as_deref_mut() {for (entity,reason) in invalid {
         if let Some(cast)=windups.0.remove(&entity) {
             windups.failed(tick,entity);
             ended.push((entity,cast.skill_id,reason));
         }
         windups.result(entity,false);
-    }
+    }}
     super::cast_trace::interrupted(world,ended);
     let mut buffs=world.write_resource::<super::BuffStore>();
     let stale:Vec<_>=buffs.entities_with_key(PREPARATION).filter(|entity|!desired.iter().any(|row|row.0==*entity)).collect();
@@ -303,6 +314,7 @@ pub(crate) struct ItemWindup {
     pub target:SkillTarget,
     pub origin:Vec2,
     pub remaining:Fixed64,
+    pub total:Fixed64,
     /// v3 `cast.interruptible`: control (stun, mute, command restriction), moving or a new order
     /// ends the wait; otherwise only death, the match phase or a lost unit target does.
     pub interruptible:bool,
@@ -590,6 +602,27 @@ let cast=casts.0.remove(&caster).unwrap();casts.start(caster,cast);
             assert!(matches!(world.read_resource::<super::super::cast_trace::CastTrace>().0.last().map(|row|&row.result),
                 Some(super::super::cast_trace::CastTraceResult::Interrupted(r)) if *r==reason),"mode {mode}");
             assert!(world.read_resource::<super::super::BuffStore>().get(caster,PREPARATION).is_none());
+        }
+    }
+    #[test]
+    fn an_item_windup_shows_as_a_skills_does_until_it_ends_or_is_cancelled() {
+        for interruptible in [false,true] {
+            let (mut world,owner)=public_fixture();cancel(&world,owner);synchronize_preparation(&world);
+            let shown=|world:&World|world.read_resource::<super::super::BuffStore>().get(owner,PREPARATION).map(|row|(row.remaining.raw(),row.payload[PREPARATION]["total_raw"].as_i64().unwrap()));
+            assert_eq!(shown(&world),None);
+            let origin=world.read_storage::<Pos>().get(owner).unwrap().0;let time=Fixed64::from_raw(205);
+            if interruptible {world.remove::<AbilityWindups>();} // nobody cast a skill yet
+            world.insert(ItemWindups(BTreeMap::from([(owner,ItemWindup {owner_pid:1,slot:0,item_id:"a".into(),target:SkillTarget::None,
+                origin,remaining:time,total:time,interruptible,last_tick:0,anchored:true})])));
+            synchronize_preparation(&world);assert_eq!(shown(&world),Some((205,205)));
+            world.write_resource::<Tick>().0=1;
+            let mut items=world.remove::<ItemWindups>().unwrap();assert!(items.advance(&world,Fixed64::from_raw(34)).is_empty());world.insert(items);
+            synchronize_preparation(&world);assert_eq!(shown(&world),Some((171,205)));
+            world.write_storage::<Pos>().get_mut(owner).unwrap().0.x+=Fixed64::ONE;
+            synchronize_preparation(&world);
+            assert_eq!(shown(&world).is_none(),interruptible,"walking off cancels only an interruptible one");
+            world.write_storage::<CProperty>().get_mut(owner).unwrap().hp=Fixed64::ZERO;
+            synchronize_preparation(&world);assert_eq!(shown(&world),None,"death ends either");
         }
     }
     #[test]

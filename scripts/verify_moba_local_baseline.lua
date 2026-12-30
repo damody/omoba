@@ -62,7 +62,7 @@ local ok,err=xpcall(function()
   end
   command('saved-reconnect',platform.lua_executable,{path.join(b.root,'scripts/tests/ue_renderer_reconnect_acceptance.lua'),run})
   local live=json.read(path.join(run,'unreal-ipc-smoke-report.json'))
-  assert(live.profile=='release' and live.tick_rate_hz==60 and live.content_mode=='compiled-content-only',
+  assert(live.profile=='release' and live.tick_rate_hz==30 and live.content_mode=='compiled-content-only',
     'final capture switched profile/rate/content mode')
   local budget=json.read(path.join(run,'worker-budget.json'))
   assert(math.type(budget.unreal_cores_per_renderer)=='integer' and budget.unreal_cores_per_renderer>=1,

@@ -11,4 +11,6 @@ bytes = "1"
 log = "0.4"
 thiserror = "1.0.36"
 tokio = {version="1.37", features=["net"]}
+[dev-dependencies]
+tokio = {version="1.37", features=["net","rt","time"]}
 [workspace]

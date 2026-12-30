@@ -13,7 +13,7 @@ local function read(relative)
 end
 local ok,failure=xpcall(function()
  local launcher=json.decode(read('unreal-ipc-smoke-report.json'))
- assert(launcher.success and launcher.cleanup_verified and launcher.upgrade_smoke and launcher.tick_rate_hz==60)
+ assert(launcher.success and launcher.cleanup_verified and launcher.upgrade_smoke and launcher.tick_rate_hz==30)
  local cast_mode=launcher.first_learning_cast~=nil
  local learn_slot=cast_mode and 3 or 0
  assert(launcher.upgrade_input_route==(cast_mode and 'unreal-bound-CtrlR-delegate' or 'unreal-bound-CtrlQ-delegate'))

@@ -143,7 +143,7 @@ local ok,err=xpcall(function()
   options.recipe=recipe;options.hero_selections={}
   local game=launch.prepare(copy_options(path.join(output,'game')),process)
   assert(game.clients[1].presentation==client.presentation and game.clients[1].team_id==client.team_id
-    and game.clients[1].player_id==human and game.tick_rate_hz==60,'selected plan changed PIE runtime endpoint/identity/rate')
+    and game.clients[1].player_id==human and game.tick_rate_hz==30,'selected plan changed PIE runtime endpoint/identity/rate')
   report.selection_finalized=true;report.recipe=recipe
   -- Existing opt-in secure diagnostics keep only this team's filtered frames;
   -- they are not presentation data and never become an alternate protocol.

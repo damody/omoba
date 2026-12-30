@@ -371,7 +371,10 @@ async fn run_session(ctx: &mut RuntimeContext, mut session: SelectiveSession) ->
         }
     }
     // Evidence and the renderer link belong to the process, not to one session.
-    if evidence_slot.is_none() { *evidence_slot = EvidenceRecorder::create(config, replica.global_seed())?; }
+    if evidence_slot.is_none() {
+        *evidence_slot = EvidenceRecorder::create(config, replica.global_seed())?;
+        if let Some(evidence) = evidence_slot.as_ref() { evidence.record_start(&session.start)?; }
+    }
     let evidence: &Option<EvidenceRecorder> = evidence_slot;
     if hub.is_none() {
         *hub = Some(PresentationHub::bind_recording(config, recorder.clone()).await?);
@@ -382,6 +385,7 @@ async fn run_session(ctx: &mut RuntimeContext, mut session: SelectiveSession) ->
     }
     let mut presentation: &mut PresentationHub = hub.as_mut().expect("presentation bound");
     let mut input_bridge = InputBridge::resume_after(session.start.last_seen_input_id);
+    let mut held_keys = crate::held_keys::HeldKeys::default();
     let shop_version = session.start.shop_protocol_version;
     let shop_rules = session.start.shop_rules_hash.as_str();
     let (transactions, undo) = omoba_core::runtime::shop_transport::shop_capability_from_echo(shop_version, shop_rules)
@@ -455,7 +459,7 @@ async fn run_session(ctx: &mut RuntimeContext, mut session: SelectiveSession) ->
         ))
         .await?;
     log::info!(
-        "client-runtime bootstrap player_id={} team_id={} replica_tick={} presentation={}",
+        "client-runtime ready player_id={} team_id={} replica_tick={} presentation={}",
         config.player_id,
         replica.team_id(),
         session.start.replica_start_tick,
@@ -500,6 +504,7 @@ async fn run_session(ctx: &mut RuntimeContext, mut session: SelectiveSession) ->
                 }
             }
         }
+        let keys_due = held_keys.due();
         tokio::select! {
             biased;
             _ = liveness_interval.tick() => {
@@ -597,23 +602,42 @@ async fn run_session(ctx: &mut RuntimeContext, mut session: SelectiveSession) ->
                     shutdown.cancel(ShutdownReason::UnsafeSession(format!("checkpoint writer failed: {error}")));
                 }
             },
-            renderer_input = presentation.recv_input(), if presentation.has_pending_input() => {
-                let Some(renderer_input) = renderer_input else { continue; };
-                handle_renderer_input(
-                    &config,
-                    &mut session,
-                    &replica,
-                    &mut presentation,
-                    &evidence,
-                    &mut input_bridge,
-                    &mut presentation_sequence,
-                    &mut scripted_move_sent,
-                    &mut scripted_move_origin,
-                    &mut pending_input_requests,
-                    &mut input_deadlines,
-                    &mut latest_server_tick,
-                    renderer_input,
-                ).await?;
+            renderer_input = async { tokio::select! {
+                biased;
+                () = tokio::time::sleep_until(keys_due.unwrap_or_else(std::time::Instant::now).into()), if keys_due.is_some() => None,
+                input = presentation.recv_input() => input,
+            } } => {
+                let ready = match renderer_input {
+                    None => held_keys.take(),
+                    Some(input) => {
+                        let ends = replica.owned_hero_reference(config.player_id).and_then(|hero| hero.replica_entity_id)
+                            .and_then(|hero| session.early.windup_ends(hero.value));
+                        let trip = std::time::Duration::from_micros(session.client.latest_rtt_us().unwrap_or(0));
+                        let pressed = held_keys.press(input, ends, trip, std::time::Instant::now());
+                        for request_id in pressed.dropped {
+                            presentation_sequence = presentation_sequence.saturating_add(1);
+                            presentation.publish_critical(critical_result(presentation_sequence, request_id, 0, false, "REPLACED_BEFORE_SENDING", latest_server_tick)).await?;
+                        }
+                        pressed.send.into_iter().collect()
+                    }
+                };
+                for renderer_input in ready {
+                    handle_renderer_input(
+                        &config,
+                        &mut session,
+                        &replica,
+                        &mut presentation,
+                        &evidence,
+                        &mut input_bridge,
+                        &mut presentation_sequence,
+                        &mut scripted_move_sent,
+                        &mut scripted_move_origin,
+                        &mut pending_input_requests,
+                        &mut input_deadlines,
+                        &mut latest_server_tick,
+                        renderer_input,
+                    ).await?;
+                }
                 catch_up_available_frames(
                     &config,
                     &mut session,
@@ -956,7 +980,7 @@ async fn publish_rebased_presentation(
     presentation.set_owner_ward_private(
         replica.view_epoch(),
         replica.owner_ward_protocol(),
-        replica.verified_owner_ward_bytes(),
+        &replica.owner_ward_bytes_at(authoritative_tick),
     );
     let mut snapshot = presentation.snapshot_envelope(*sequence, authoritative_tick,
         replica.view_epoch(), source, rtt_us);
@@ -1993,7 +2017,7 @@ async fn apply_ready_frame(
             evidence.record_marker("screenshot", report.replica_tick)?;
         }
     }
-    if !(session.client.linked20() && omoba_core::lockstep_timing::kcp_operation_only_reports()) {
+    if omoba_core::lockstep_timing::client_tick_reports() {
         let checkpoint = omoba_core::game_proto::ClientReplicaCheckpointReport {
             team_id: config.team_id,
             frame_sequence: report.team_sequence,
@@ -2041,6 +2065,7 @@ async fn apply_ready_frame(
     // and before catch-up coalesces the latest watch snapshot.
     let mut cues = replica.take_damage_presentation(report.replica_tick);
     cues.extend(replica.ability_effects(report.replica_tick));
+    session.early.effects(report.replica_tick, &mut cues, |id| replica.disclosure_epoch_of(id));
     presentation.retain_effects(replica.view_epoch(), report.replica_tick, cues);
     let mut settled_inputs = crate::shop_presentation::settled_inputs(&msg, config.player_id);
     let rejections = replica.take_owner_command_rejections(config.player_id);
@@ -2147,8 +2172,9 @@ async fn apply_ready_frame(
             presentation.set_owner_ward_private(
                 replica.view_epoch(),
                 replica.owner_ward_protocol(),
-                replica.verified_owner_ward_bytes(),
+                &replica.owner_ward_bytes_at(msg.server_tick),
             );
+            session.early.show(msg.server_tick, session.client.latest_rtt_us().map(std::time::Duration::from_micros), &mut snapshot);
             let mut envelope = presentation.snapshot_envelope(
                 *presentation_sequence,
                 msg.server_tick,
@@ -2156,6 +2182,9 @@ async fn apply_ready_frame(
                 snapshot,
                 session.client.latest_rtt_us().unwrap_or(0),
             );
+            if let Some(omoba_core::game_proto::renderer_ipc_envelope::Payload::Snapshot(snapshot)) = &mut envelope.payload {
+                snapshot.network_usage = session.client.network_usage();
+            }
             replica.project_corrections(&mut envelope);
             if let Some(evidence) = evidence {
                 evidence.record_presentation(&envelope)?;
@@ -2395,8 +2424,8 @@ mod tests {
     }
 
     #[test]
-    fn external_runtime_uses_low_latency_two_tick_input_lookahead() {
-        assert_eq!(input_lookahead_ticks(), 2);
+    fn external_runtime_uses_low_latency_one_tick_input_lookahead() {
+        assert_eq!(input_lookahead_ticks(), 1);
         assert_ne!(input_lookahead_ticks(), 120);
     }
 

@@ -151,7 +151,7 @@ pub struct PresentationHub {
     first_learn_smoke_tick: u64,
     fog_cache: DemoFogCache,
     latest_tx: watch::Sender<Option<Arc<RendererIpcEnvelope>>>,
-    critical_tx: mpsc::Sender<RendererIpcEnvelope>,
+    critical_tx: mpsc::UnboundedSender<RendererIpcEnvelope>,
     input_rx: mpsc::Receiver<RendererInput>,
     input_tx: mpsc::Sender<RendererInput>,
     connected: Arc<AtomicBool>,
@@ -177,7 +177,8 @@ impl PresentationHub {
             .local_addr()
             .map_err(|error| ClientRuntimeError::Ipc(error.to_string()))?;
         let (latest_tx, latest_rx) = watch::channel(None);
-        let (critical_tx, critical_rx) = mpsc::channel(256);
+        // No limit: a renderer that is slow, or not there yet, must never hold up the simulation.
+        let (critical_tx, critical_rx) = mpsc::unbounded_channel();
         let (input_tx, input_rx) = mpsc::channel(256);
         let connected = Arc::new(AtomicBool::new(false));
         let bound_at_ms = now_ms();
@@ -808,7 +809,6 @@ impl PresentationHub {
         }
         self.critical_tx
             .send(envelope)
-            .await
             .map_err(|_| ClientRuntimeError::Ipc("critical presentation queue closed".into()))
     }
 
@@ -867,7 +867,7 @@ async fn serve_connections(
     player_id: u32,
     team_id: u32,
     latest_rx: watch::Receiver<Option<Arc<RendererIpcEnvelope>>>,
-    critical_rx: Arc<Mutex<mpsc::Receiver<RendererIpcEnvelope>>>,
+    critical_rx: Arc<Mutex<mpsc::UnboundedReceiver<RendererIpcEnvelope>>>,
     input_tx: mpsc::Sender<RendererInput>,
     connected: Arc<AtomicBool>,
     disconnected_at_ms: Arc<AtomicU64>,
@@ -968,7 +968,7 @@ async fn serve_renderer(
     player_id: u32,
     team_id: u32,
     latest_rx: watch::Receiver<Option<Arc<RendererIpcEnvelope>>>,
-    critical_rx: Arc<Mutex<mpsc::Receiver<RendererIpcEnvelope>>>,
+    critical_rx: Arc<Mutex<mpsc::UnboundedReceiver<RendererIpcEnvelope>>>,
     input_tx: mpsc::Sender<RendererInput>,
     connected: Arc<AtomicBool>,
     disconnected_at_ms: Arc<AtomicU64>,
@@ -981,7 +981,7 @@ async fn serve_renderer(
 async fn serve_renderer_retained(
     stream: TcpStream, player_id: u32, team_id: u32,
     mut latest_rx: watch::Receiver<Option<Arc<RendererIpcEnvelope>>>,
-    critical_rx: Arc<Mutex<mpsc::Receiver<RendererIpcEnvelope>>>,
+    critical_rx: Arc<Mutex<mpsc::UnboundedReceiver<RendererIpcEnvelope>>>,
     input_tx: mpsc::Sender<RendererInput>, connected: Arc<AtomicBool>,
     disconnected_at_ms: Arc<AtomicU64>, damage: Option<SharedCues>,
     ready_metadata: Option<SharedReady>,
@@ -1445,6 +1445,7 @@ fn snapshot_envelope_cached(
         sequence,
         renderer_ipc_envelope::Payload::Snapshot(TeamPresentationSnapshot {
             health_set_right: Vec::new(),
+            network_usage: None,
             team_id: snapshot.team_id,
             authoritative_tick,
             replica_tick: snapshot.replica_tick,
@@ -1943,7 +1944,7 @@ mod tests {
         use omoba_core::game_proto::{RendererLoading, RendererReady};
         let config = ClientRuntimeConfig::parse([
             "--player-id", "7", "--team-id", "2", "--server", "127.0.0.1:50061",
-            "--presentation-bind", "127.0.0.1:0", "--presentation-hz", "30",
+            "--presentation-bind", "127.0.0.1:0", "--presentation-hz", "120",
         ].into_iter().map(str::to_owned)).unwrap();
         let hub = PresentationHub::bind(&config).await.unwrap();
         let mut renderer = TcpStream::connect(hub.local_addr()).await.unwrap();
@@ -1973,7 +1974,7 @@ mod tests {
         use prost::Message;
         let config = ClientRuntimeConfig::parse([
             "--player-id", "7", "--team-id", "2", "--server", "127.0.0.1:50061",
-            "--presentation-bind", "127.0.0.1:50161", "--presentation-hz", "30",
+            "--presentation-bind", "127.0.0.1:50161", "--presentation-hz", "120",
         ].into_iter().map(str::to_owned)).unwrap();
         for rate in [60, 90, 120] {
             let encoded = ready_envelope(3, &config, 120, 119, rate).encode_to_vec();
@@ -2549,7 +2550,7 @@ mod tests {
                 ..Default::default()
             }),
         ))));
-        let (_critical_tx, critical_rx) = mpsc::channel(1);
+        let (_critical_tx, critical_rx) = mpsc::unbounded_channel();
         let (input_tx, _input_rx) = mpsc::channel(1);
         let server = tokio::spawn(async move {
             let (stream, _) = listener.accept().await.unwrap();
@@ -2635,7 +2636,7 @@ mod tests {
             }
             let expected = renderer_baseline(&retained);
             let (latest_tx, latest_rx) = watch::channel(Some(Arc::new(retained.clone())));
-            let (_critical_tx, critical_rx) = mpsc::channel(1);
+            let (_critical_tx, critical_rx) = mpsc::unbounded_channel();
             let critical_rx = Arc::new(Mutex::new(critical_rx));
             let (input_tx, mut input_rx) = mpsc::channel(1);
             let connected = Arc::new(AtomicBool::new(false));
@@ -2805,7 +2806,7 @@ mod tests {
             ledger.lock().unwrap().capture(7, 2, vec![effect(2, 0)]);
             let first = envelope(1, renderer_ipc_envelope::Payload::Snapshot(snapshot(1)));
             let (latest_tx, latest_rx) = watch::channel(Some(Arc::new(first.clone())));
-            let (_critical_tx, critical_rx) = mpsc::channel(8);
+            let (_critical_tx, critical_rx) = mpsc::unbounded_channel();
             let (input_tx, _input_rx) = mpsc::channel(1);
             let shared = ledger.clone();
             let server = tokio::spawn(async move {
@@ -2873,7 +2874,7 @@ mod tests {
             ledger.lock().unwrap().capture(7, 10, initial.effects.clone());
             let (latest_tx, latest_rx) = watch::channel(Some(Arc::new(envelope(10,
                 renderer_ipc_envelope::Payload::Snapshot(initial)))));
-            let (_critical_tx, critical_rx) = mpsc::channel(8);
+            let (_critical_tx, critical_rx) = mpsc::unbounded_channel();
             let critical = Arc::new(Mutex::new(critical_rx));
             let (input_tx, _input_rx) = mpsc::channel(1);
             let shared = ledger.clone();
@@ -2944,7 +2945,7 @@ mod tests {
                     renderer_ipc_envelope::Payload::RuntimeReady(Default::default()),
                 );
                 let (latest_tx, latest_rx) = watch::channel(Some(Arc::new(ready.clone())));
-                let (critical_tx, critical_rx) = mpsc::channel(8);
+                let (critical_tx, critical_rx) = mpsc::unbounded_channel();
                 let (input_tx, _input_rx) = mpsc::channel(1);
                 let server = tokio::spawn(async move {
                     let (stream, _) = listener.accept().await.unwrap();
@@ -2994,7 +2995,7 @@ mod tests {
                     }),
                 );
                 if first_is_critical {
-                    critical_tx.send(first.clone()).await.unwrap();
+                    critical_tx.send(first.clone()).unwrap();
                 } else {
                     latest_tx.send_replace(Some(Arc::new(first.clone())));
                 }
@@ -3025,7 +3026,7 @@ mod tests {
                     snapshot.audio_cues[0].effect_id = 45;
                 }
                 // A subsequent live frame still carries fresh one-shots.
-                critical_tx.send(live.clone()).await.unwrap();
+                critical_tx.send(live.clone()).unwrap();
                 assert_eq!(read_envelope(&mut client).await.unwrap(), live);
                 // Retained typed damage at/before the reconnect baseline must
                 // also be stripped from later snapshots, not just the first.
@@ -3045,7 +3046,7 @@ mod tests {
                     snapshot.effects.remove(1); // baseline tick 3, preserve fresh tick 4
                 }
                 if first_is_critical {latest_tx.send(Some(Arc::new(live))).unwrap();}
-                else {critical_tx.send(live).await.unwrap();}
+                else {critical_tx.send(live).unwrap();}
                 assert_eq!(read_envelope(&mut client).await.unwrap(), expected);
                 write_envelope(
                     &mut client,
@@ -3136,6 +3137,7 @@ mod tests {
         }
         fn frame(team: u32, tick: u64, sequence: u64, events: Vec<TeamPublicEvent>) -> Vec<u8> {
             TeamTickFrame {
+                foretold_wrongly: Vec::new(),
                 protocol_version: omoba_core::transport::SELECTIVE_LOCKSTEP_PROTOCOL_VERSION,
                 frame_schema_version: 1,
                 content_schema_version: 1,
@@ -3278,7 +3280,7 @@ mod tests {
         let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
         let address = listener.local_addr().unwrap();
         let (latest_tx, latest_rx) = watch::channel(None);
-        let (critical_tx, critical_rx) = mpsc::channel(8);
+        let (critical_tx, critical_rx) = mpsc::unbounded_channel();
         let critical_rx = Arc::new(Mutex::new(critical_rx));
         let (input_tx, mut input_rx) = mpsc::channel(8);
         let connected = Arc::new(AtomicBool::new(false));
@@ -3365,7 +3367,6 @@ mod tests {
                     },
                 ),
             ))
-            .await
             .unwrap();
         assert_eq!(
             tokio::time::timeout(Duration::from_secs(2), read_envelope(&mut first))
@@ -3438,9 +3439,8 @@ mod tests {
         latest_tx.send_replace(Some(Arc::new(snapshot(50))));
         critical_tx
             .send(reset_view_envelope(40, 1, 1, 1, 1))
-            .await
             .unwrap();
-        critical_tx.send(result(41)).await.unwrap();
+        critical_tx.send(result(41)).unwrap();
         let mut third = TcpStream::connect(address).await.unwrap();
         write_envelope(&mut third, &ready).await.unwrap();
         assert_eq!(
@@ -3460,7 +3460,7 @@ mod tests {
             41,
             "covered lifecycle must be dropped, but pending input results must survive reconnect"
         );
-        critical_tx.send(snapshot(60)).await.unwrap();
+        critical_tx.send(snapshot(60)).unwrap();
         assert_eq!(
             tokio::time::timeout(Duration::from_secs(2), read_envelope(&mut third))
                 .await
@@ -3470,7 +3470,7 @@ mod tests {
             60
         );
         latest_tx.send_replace(Some(Arc::new(snapshot(55))));
-        critical_tx.send(result(61)).await.unwrap();
+        critical_tx.send(result(61)).unwrap();
         assert_eq!(
             tokio::time::timeout(Duration::from_secs(2), read_envelope(&mut third))
                 .await

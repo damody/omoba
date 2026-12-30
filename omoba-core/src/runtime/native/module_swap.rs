@@ -133,7 +133,7 @@ mod tests {
         let owner = hero(&mut world);
         world.insert(cast_windup::ItemWindups::default());
         let wait = |interruptible| cast_windup::ItemWindup { owner_pid: 1, slot: 0, item_id: item.id.into(), target: SkillTarget::None,
-            origin: Vec2::ZERO, remaining: Fixed64::ONE, interruptible, last_tick: 0, anchored: false };
+            origin: Vec2::ZERO, remaining: Fixed64::ONE, total: Fixed64::ONE, interruptible, last_tick: 0, anchored: false };
         windup(&world, owner, OTHER);
         for interruptible in [true, false] {
             world.write_resource::<cast_windup::ItemWindups>().0.insert(owner, wait(interruptible));

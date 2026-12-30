@@ -324,7 +324,7 @@ return function(ctx)
           target = { type = "unit", range = "$cast_range", team = "enemy", types = BASIC },
           cast = { cast_point = "$cast_point" },
           cost = { mana = "$mana_cost", cooldown = "$cooldown", cooldown_start = "on_cast",
-            cooldown_groups = { { group = "lightning_family" } } },
+            cooldown_groups = { { group = "lightning_family" }, { group = "red_lightning_family" } } },
           events = { on_cast = {
             { op = "for_each",
               select = { from = "target", shape = "circle", radius = "$active_search", team = "enemy", types = BASIC,

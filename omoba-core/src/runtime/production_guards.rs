@@ -76,16 +76,33 @@ fn broadcaster_fans_out_the_same_encoded_payload_to_network_and_observer() {
 fn initial_observer_bootstrap_has_only_the_actual_session_outbound_source() {
     let transport = include_str!("../../../omb/src/transport/kcp_transport.rs");
     let state = include_str!("../../../omb/src/state/core.rs");
-    let enqueue = transport
-        .find("session.event_tx.try_send(frame_arc)")
-        .expect("secure TeamGameStart enqueue");
-    let tap = transport
-        .find("observer_tap_broadcast.try_bootstrap")
-        .expect("observer bootstrap tap");
-    assert!(
-        enqueue < tap,
-        "observer may not bootstrap before player enqueue"
-    );
+    const TAP: &str = "observer_tap_broadcast.try_bootstrap";
+    let arm = transport
+        .split_once("LockstepFrame::TeamGameStartV2 { client_session_id, msg } => {")
+        .and_then(|(_, rest)| rest.split_once("LockstepFrame::TeamTickFrameV2 {"))
+        .expect("TeamGameStart broadcast arm")
+        .0;
+    // A player's start goes through the private outbox, any other session's straight to its queue.
+    let (private, direct) = arm
+        .split_once("let encoded: Arc<[u8]> = Arc::from(msg.encode_to_vec());")
+        .expect("private and direct TeamGameStart paths");
+    for (path, source, enqueue) in [
+        ("private", private, "private_outbox.deliver("),
+        ("direct", direct, "session.event_tx.try_send(frame_arc)"),
+    ] {
+        let enqueue = source.find(enqueue).unwrap_or_else(|| panic!("{path} TeamGameStart enqueue"));
+        let tap = source.find(TAP).unwrap_or_else(|| panic!("{path} observer bootstrap tap"));
+        assert!(
+            enqueue < tap,
+            "observer may not bootstrap before player enqueue ({path})"
+        );
+        assert_eq!(source.matches(TAP).count(), 1, "{path}");
+    }
+    // A refused private start never reaches the observer.
+    let refused = private.find("refuse_private(s); }").expect("private refusal");
+    let accepted = refused + private[refused..].find("} else {").expect("accepted private start");
+    assert!(accepted < private.find(TAP).unwrap());
+    assert_eq!(transport.matches(TAP).count(), 2, "no bootstrap outside the TeamGameStart arm");
     assert!(!state.contains("first_bootstrap || observer_rebootstrap_teams"));
 }
 

@@ -116,6 +116,16 @@ runtime::attack_visual_state::SCHEMA_ID => {
 impl ExactMotion {
     pub fn enable_compact(&mut self) { self.compact = true; }
     pub fn disable_compact(&mut self) { self.compact = false; }
+    /// The model of one ordered connection ([`super::frame_stream`]). Without a start it learns the
+    /// units from the frames themselves.
+    #[cfg(feature = "kcp")]
+    pub fn for_stream(start: Option<&crate::game_proto::TeamGameStart>) -> Option<Self> {
+        let _ = lane_frame::preload();
+        let mut model = match start { Some(start) => Self::from_start(start)?, None => Self::default() };
+        model.enable_short_walk();
+        model.enable_walk_columns();
+        Some(model)
+    }
     /// Seed only from a verified team start, never from the full authority world.
     pub fn from_start(start: &crate::game_proto::TeamGameStart) -> Option<Self> {
         #[cfg(feature="kcp")] let _=lane_frame::preload();

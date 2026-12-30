@@ -242,7 +242,10 @@ mod tests {
         assert_eq!(added.len(), 1, "the item row scheduled its next repeat");
         for (target, id, duration, payload) in added { world.write_resource::<BuffStore>().add(target, &id, duration, payload); }
         crate::runtime::run_script_dispatch(&mut world, &registry, 1, dt);
-        assert_eq!(*seen.lock().unwrap(), vec![(1, Some(3)), (1, None), (2, Some(3))]);
+        // The first two ran side by side: which wrote first is no order of the game's.
+        let mut seen = seen.lock().unwrap().clone();
+        seen[..2].sort();
+        assert_eq!(seen, vec![(1, None), (1, Some(3)), (2, Some(3))]);
     }
 
     #[test]

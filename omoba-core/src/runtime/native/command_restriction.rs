@@ -1,6 +1,6 @@
 //! Short command restriction (source `MODIFIER_STATE_COMMAND_RESTRICTED`, e.g.
 //! B08W / B08E: 0.1 s after the cast). While a hero holds the buff [`BUFF`]
-//! its owner's new orders are refused at admission: hero commands (move,
+//! its owner's new orders wait until it ends (held_orders.rs); what has no such queue is refused at admission: hero commands (move,
 //! attack, attack-move, hold, stop; queued or not), ability casts and item
 //! uses. The current order keeps running, nothing is cancelled, and the hero
 //! still auto-attacks; orders to owned summons are not the hero's own orders

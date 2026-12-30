@@ -971,8 +971,10 @@ pub struct DebugSpawnCreep {
     pub count: u32,
 }
 /// Tag 0x10 (C→S): client submits an input targeted at a future tick.
-#[derive(Clone, PartialEq, ::prost::Message)]
+/// Relative to one monotonic source clock. Never compare across processes.
+#[derive(Clone, Copy, PartialEq, ::prost::Message)]
 pub struct CommandStamp {
+    /// 1 platform, 2 synthetic, 3 runtime ingress
     #[prost(uint32, tag = "1")]
     pub source: u32,
     #[prost(uint64, tag = "2")]
@@ -2147,6 +2149,21 @@ pub struct TeamPresentationSnapshot {
     /// Units whose shown health was set right after it had been foretold wrongly. No damage, no healing.
     #[prost(message, repeated, tag = "33")]
     pub health_set_right: ::prost::alloc::vec::Vec<HealthSetRight>,
+    /// What this client sent and received over the match's connection in the last second. Absent = unknown.
+    #[prost(message, optional, tag = "34")]
+    pub network_usage: ::core::option::Option<NetworkUsage>,
+}
+#[derive(Clone, Copy, PartialEq, ::prost::Message)]
+pub struct NetworkUsage {
+    #[prost(uint32, tag = "1")]
+    pub up_packets: u32,
+    #[prost(uint32, tag = "2")]
+    pub down_packets: u32,
+    /// UDP payload
+    #[prost(uint32, tag = "3")]
+    pub up_bytes: u32,
+    #[prost(uint32, tag = "4")]
+    pub down_bytes: u32,
 }
 /// total_raw only ever adds up over the unit's life: what it grew by between two snapshots is the
 /// part of the health change between them that no number may be shown for.

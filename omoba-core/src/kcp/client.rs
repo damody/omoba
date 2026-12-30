@@ -561,6 +561,7 @@ impl KcpClient {
             // 尋找快取+發出合併的舊版hero.stats JSON。
             let mut hero_cache = HeroStatsCache::default();
             let mut private = crate::runtime::tick_checkpoint::private_receive::Reader::default();
+            let mut stream = crate::runtime::team_link::frame_stream::FrameStream::default();
             let mut answer=Some(answer);
             // P6：每會話序列間隙檢測。直到第一次之前都沒有
             // 遊戲事件到來；之後，每個後續事件的順序
@@ -876,8 +877,21 @@ impl KcpClient {
                                 if let Some(gate) = link_gate.get() {
                                     if !gate.lock().is_ok_and(|mut g| g.start(&msg,private.as_ref().map(|p| p.session())).is_ok()) { break; }
                                 }
+                                stream.start(&msg);
                                 if lockstep_tx.send(LockstepInbound::TeamGameStart {
                                     msg, private, wire_bytes: wire_compressed_bytes, logical_bytes,
+                                }).await.is_err() { break; }
+                            }
+                            crate::wire_tags::TAG_TEAM_FRAME => {
+                                let Some(msg) = stream.decode(&payload) else {
+                                    warn!("team frame does not follow from the ones before it; reconnecting");
+                                    break;
+                                };
+                                latest_team_server_tick.fetch_max(msg.server_tick, Ordering::Relaxed);
+                                let encoded: Arc<[u8]> = msg.encode_to_vec().into();
+                                let logical_bytes = encoded.len();
+                                if lockstep_tx.send(LockstepInbound::TeamTickFrame {
+                                    msg, encoded, wire_bytes: wire_compressed_bytes, logical_bytes,
                                 }).await.is_err() { break; }
                             }
                             TAG_TEAM_TICK_FRAME_V2 => {
@@ -892,6 +906,7 @@ impl KcpClient {
                                         if let Some(gate) = link_gate.get() {
                                             if !gate.lock().is_ok_and(|mut g| g.raw(&msg).is_ok()) { break; }
                                         }
+                                        stream.raw(&msg);
                                         latest_team_server_tick
                                             .fetch_max(msg.server_tick, Ordering::Relaxed);
                                         if lockstep_tx
@@ -1544,11 +1559,18 @@ impl KcpClient {
         Ok(())
     }
 
+    /// What went over this connection in the last second.
+    pub fn network_usage(&self) -> Option<NetworkUsage> {
+        let usage = self.clock30.as_ref()?.0.usage(std::time::Instant::now())?;
+        Some(NetworkUsage { up_packets: usage.packets[0], down_packets: usage.packets[1], up_bytes: usage.bytes[0], down_bytes: usage.bytes[1] })
+    }
+
     pub fn latest_rtt_us(&self) -> Option<u64> {
-        match self.latest_rtt_us.load(Ordering::Relaxed) {
-            u64::MAX => None,
-            rtt_us => Some(rtt_us),
-        }
+        // Nothing asks for it during a match (no datagram is sent just to measure): then it is the
+        // round trip of the join.
+        let asked = Some(self.latest_rtt_us.load(Ordering::Relaxed)).filter(|rtt| *rtt != u64::MAX);
+        let joined = self.clock30.as_ref().and_then(|clock| clock.0.round_trip()).map(|trip| trip.as_micros() as u64);
+        asked.into_iter().chain(joined).min()
     }
 
     pub async fn submit_secure_target(&self, request: &SecureTargetInput) -> Result<()> {
@@ -2313,6 +2335,7 @@ pub fn selective_lockstep_join_request(
 #[cfg(test)]
 mod seq_gap_tests {
     use super::{detect_seq_gap, normalize_game_start_step_fps, SeqGapResult};
+    use crate::lockstep_timing::LOCKSTEP_TPS;
 
     #[test]
     fn maintained_join_requests_undo_and_echo_keeps_v1_absence_fail_closed() {

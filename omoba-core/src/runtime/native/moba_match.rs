@@ -569,7 +569,18 @@ pub struct ShowcaseCrowd {
     /// Where the replacements of the fallen step in; the opening ranks' place without one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub refill: Option<[u32; 2]>,
+    /// How many of each of the map's minion kinds stand in one file, in the map's order; empty takes each once.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub mix: Vec<u32>,
+    /// Bodies of each side that stand guard at home.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub guards: u32,
+    /// Bodies each living hero has with it: they follow and fight by the ordinary summon rules.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub summons: u32,
 }
+
+fn is_zero(n: &u32) -> bool { *n == 0 }
 
 impl ShowcaseCrowd {
     pub const MAX_UNITS: u32 = 5000;
@@ -579,6 +590,8 @@ impl ShowcaseCrowd {
         let span = |[from, to]: [u32; 2]| from <= to && to <= 1000;
         (2..=Self::MAX_UNITS).contains(&self.units) && self.units % 2 == 0
             && span(self.opening) && self.refill.is_none_or(span)
+            && self.mix.iter().all(|n| *n <= 64) && (self.mix.is_empty() || self.mix.iter().any(|n| *n > 0))
+            && self.guards <= 100 && self.summons <= 50
     }
 }
 
@@ -2527,6 +2540,11 @@ impl MobaMatch {
         let lanes: Vec<usize> = if crowd.lanes.is_empty() { (0..self.routes.len()).collect() }
             else { crowd.lanes.iter().copied().filter(|lane| *lane < self.routes.len()).collect() };
         if lanes.is_empty() || map.minion_wave.is_empty() { return; }
+        self.fill_company(world, &crowd);
+        let file: Vec<_> = if crowd.mix.is_empty() { map.minion_wave.iter().collect() } else {
+            map.minion_wave.iter().zip(&crowd.mix).flat_map(|(kind, n)| std::iter::repeat_n(kind, *n as usize)).collect()
+        };
+        if file.is_empty() { return; }
         let side_target = crowd.units as usize / 2;
         let mut counts = [0usize; 2];
         {
@@ -2550,7 +2568,7 @@ impl MobaMatch {
                 let ordinal = spawned.0[side] as usize;
                 let lane = lanes[ordinal % lanes.len()];
                 let row = ordinal / lanes.len();
-                let definition = &map.minion_wave[row % map.minion_wave.len()];
+                let definition = file[row % file.len()];
                 let ranks = side_target.div_ceil(lanes.len());
                 let [from, to] = if ordinal < side_target { crowd.opening } else { crowd.refill.unwrap_or(crowd.opening) };
                 // A fixed stride through the ranks, so every moment of the build-up already spans the place.
@@ -2573,6 +2591,45 @@ impl MobaMatch {
             }
         }
         world.insert(spawned);
+    }
+
+    /// The guards at home and the heroes' own bodies of the showcase's crowd, a few a tick.
+    fn fill_company(&self, world: &mut World, crowd: &ShowcaseCrowd) {
+        const GUARD: &str = "b07e_cannon";
+        const FOLLOWER: &str = "saika_gunner";
+        if crowd.guards == 0 && crowd.summons == 0 { return; }
+        let mut wanted = Vec::new();
+        {
+            let (health, positions) = (world.read_storage::<CProperty>(), world.read_storage::<Pos>());
+            let (units, summoned) = (world.read_storage::<Unit>(), world.read_storage::<SummonedUnit>());
+            use specs::Join;
+            let alive: Vec<_> = (&units, &summoned, &health).join().filter(|(.., p)| p.hp > Fixed64::ZERO)
+                .map(|(unit, summon, _)| (unit.id == GUARD, unit.id == FOLLOWER, summon.summoner)).collect();
+            for side in 0..2 {
+                let heroes: Vec<_> = self.units.values()
+                    .filter(|unit| usize::from(unit.team) == side && unit.role == LaneRole::Hero)
+                    .map(|unit| unit.entity).collect();
+                let Some(&first) = heroes.iter().find(|hero| health.get(**hero).is_some_and(|p| p.hp > Fixed64::ZERO)) else { continue; };
+                let standing = alive.iter().filter(|(guard, _, owner)| *guard && heroes.contains(owner)).count();
+                for n in standing..(crowd.guards as usize).min(standing + 4) {
+                    let route = &self.routes[n % self.routes.len()][side];
+                    let at = omoba_sim::navigation::advance_route(route, &mut 1, route[0], Fixed64::from_i32(150 + 60 * (n / self.routes.len()) as i32));
+                    wanted.push((GUARD, first, at));
+                }
+                for hero in heroes {
+                    let Some(at) = positions.get(hero).filter(|_| health.get(hero).is_some_and(|p| p.hp > Fixed64::ZERO)) else { continue; };
+                    let held = alive.iter().filter(|(_, follower, owner)| *follower && *owner == hero).count();
+                    if held < crowd.summons as usize { wanted.push((FOLLOWER, hero, at.0)); }
+                }
+            }
+        }
+        for (unit_id, owner, pos) in wanted {
+            let Some(faction) = world.read_storage::<Faction>().get(owner).cloned() else { continue; };
+            let player_owner = world.read_storage::<PlayerOwner>().get(owner).map(|owner| owner.player_id);
+            let entity = world.create_entity().build();
+            world.write_resource::<Vec<Outcome>>().push(Outcome::SpawnSummoned {
+                entity, pos, unit_id: unit_id.into(), owner, faction, player_owner, duration: Fixed64::from_i32(3600) });
+        }
     }
 
     fn spawn_wave(&mut self, world: &mut World) {

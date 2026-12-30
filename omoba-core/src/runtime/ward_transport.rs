@@ -415,6 +415,32 @@ pub fn seal_owner_ward_envelope(
     }
 }
 
+/// Whether NEXT says no more than PREVIOUS does once time has passed. Every projection carries the
+/// match clock, so the bytes alone differ each tick; the owner counts the recharge down itself.
+pub fn owner_ward_unchanged(previous: &[u8], next: &[u8]) -> bool {
+    if previous == next {
+        return true;
+    }
+    let (Ok((a, before)), Ok((b, after))) = (decode_owner_ward_private(previous), decode_owner_ward_private(next)) else {
+        return false;
+    };
+    let ready_at = |row: &OwnerWardProjection| (row.recharge_remaining_raw > 0).then(|| row.elapsed_raw + row.recharge_remaining_raw);
+    before == after && ready_at(&a) == ready_at(&b)
+        && OwnerWardProjection { elapsed_raw: 0, recharge_remaining_raw: 0, ..a } == OwnerWardProjection { elapsed_raw: 0, recharge_remaining_raw: 0, ..b }
+}
+
+/// The same projection PASSED_RAW later, for display. Whatever cannot be aged stays as it is.
+pub fn owner_ward_after(bytes: &[u8], passed_raw: i64) -> Vec<u8> {
+    let aged = decode_owner_ward_private(bytes).ok().and_then(|(row, outcomes)| {
+        let passed_raw = passed_raw.max(0);
+        // Ready is the server's to say: until then a tick or so remains.
+        let left = if row.recharge_remaining_raw > 0 { (row.recharge_remaining_raw - passed_raw).max(1) } else { 0 };
+        let row = OwnerWardProjection { recharge_remaining_raw: left, elapsed_raw: row.elapsed_raw.checked_add(passed_raw)?, ..row };
+        encode_owner_ward_private(&row, &outcomes).ok()
+    });
+    aged.unwrap_or_else(|| bytes.to_vec())
+}
+
 /// Server seal for owner bytes projected into one stored team bootstrap.
 /// The tick is that bootstrap's own tick, never a team frame's replica tick:
 /// a frame tick lags the live world and repeats while the projection barrier
@@ -576,6 +602,21 @@ mod tests {
             placement_capable: capable,
             elapsed_raw: 100,
         }
+    }
+
+    #[test]
+    fn a_running_clock_alone_is_no_news_and_the_owner_counts_down() {
+        let row = equipped(1, 900, true);
+        let at = |passed: i64| OwnerWardProjection { elapsed_raw: row.elapsed_raw + passed, recharge_remaining_raw: 900 - passed, ..row };
+        let bytes = |row: &OwnerWardProjection| encode_owner_ward_projection(row).unwrap();
+        let first = bytes(&row);
+        assert!(owner_ward_unchanged(&first, &bytes(&at(340))));
+        assert_eq!(owner_ward_after(&first, 340), bytes(&at(340)));
+        assert!(!owner_ward_unchanged(&first, &bytes(&OwnerWardProjection { recharge_remaining_raw: 899, ..row })), "ready sooner");
+        assert!(!owner_ward_unchanged(&first, &bytes(&OwnerWardProjection { placement_capable: false, ..row })));
+        assert!(!owner_ward_unchanged(&first, &[]));
+        let waiting = decode_owner_ward_projection(&owner_ward_after(&first, 5_000)).unwrap();
+        assert_eq!((waiting.charges, waiting.recharge_remaining_raw), (1, 1), "only the server hands out a charge");
     }
 
     #[test]
@@ -807,7 +848,7 @@ mod tests {
     #[test]
     fn verified_owner_ward_receiver_rejects_unverified_order_and_restores_by_recovery() {
         assert_eq!(WARD_PROTOCOL_VERSION, 3);
-        assert_eq!(crate::transport::SELECTIVE_LOCKSTEP_PROTOCOL_VERSION, 19);
+        assert_eq!(crate::transport::SELECTIVE_LOCKSTEP_PROTOCOL_VERSION, 20);
         let bytes = encode_owner_ward_projection(&equipped(1, 0, true)).unwrap();
         let start = admitted_start(7, 3, 11, &bytes, "receiver");
         assert_eq!(start.ward_protocol_version, 3);

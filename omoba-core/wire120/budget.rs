@@ -7,6 +7,9 @@ pub enum Way { Down=0, Up=1 }
 pub enum Phase { Opening=0, Rejoin=1, Playing=2 }
 #[derive(Clone,Copy,Debug,PartialEq,Eq)]
 pub struct Lease { owner:u64, generation:u64, phase:Phase }
+impl Lease {
+    pub(crate) fn is_playing(self)->bool { self.phase==Phase::Playing }
+}
 #[derive(Debug,PartialEq,Eq)]
 pub enum Status { Sent, NeedWritable, Retired }
 #[derive(Debug)]
@@ -14,6 +17,17 @@ struct Seat {
     network_frame:u64, next_frame:Instant,
     replica:Option<u64>, player:u32, trace:bool,
     current:Lease, totals:[[u64;2];3],
+    recent:std::collections::VecDeque<(Instant,Way,u32)>,
+    round_trip:Option<std::time::Duration>,
+}
+/// One second of a player's own connection, as `[up, down]`.
+#[derive(Clone,Copy,Debug,Default,PartialEq,Eq)]
+pub struct Usage {pub packets:[u32;2],pub bytes:[u32;2]}
+impl Seat {
+    fn carried(&mut self,way:Way,bytes:usize,now:Instant) {
+        self.recent.push_back((now,way,bytes as u32));
+        while self.recent.front().is_some_and(|row|now.duration_since(row.0)>=std::time::Duration::from_secs(1)) {self.recent.pop_front();}
+    }
 }
 #[derive(Debug)]
 pub struct Budget(Mutex<Seat>);
@@ -52,7 +66,7 @@ impl Budget {
         static NEXT:AtomicU64=AtomicU64::new(1);
         let owner=NEXT.try_update(Ordering::Relaxed,Ordering::Relaxed,|x|x.checked_add(1)).expect("seat id exhausted");
         let current=Lease{owner,generation,phase:Phase::Opening};
-        (Self(Mutex::new(Seat{current,network_frame:0,next_frame:Instant::now(),replica:None,player,trace:std::env::var_os("OM_W7_UDP30").as_deref()==Some(std::ffi::OsStr::new("1")),totals:[[0;2];3]})),current)
+        (Self(Mutex::new(Seat{current,network_frame:0,next_frame:Instant::now(),replica:None,player,trace:std::env::var_os("OM_W7_UDP30").as_deref()==Some(std::ffi::OsStr::new("1")),totals:[[0;2];3],recent:Default::default(),round_trip:None})),current)
     }
     pub fn rejoin(&self,generation:u64)->Option<Lease>{
         let mut s=self.0.lock().ok()?;
@@ -67,6 +81,25 @@ impl Budget {
         if s.current!=old||old.phase==Phase::Playing{return None}
         s.current.phase=Phase::Playing;
         Some(s.current)
+    }
+    /// A datagram the player's own end sent or took in.
+    pub fn carried(&self,way:Way,bytes:usize,now:Instant) {
+        if let Ok(mut s)=self.0.lock() {s.carried(way,bytes,now);}
+    }
+    /// The last second up to `now`.
+    /// The round trip as it was when the match began: no datagram is acknowledged by itself after that.
+    pub fn measured(&self,round_trip:Option<std::time::Duration>) {
+        if let Ok(mut s)=self.0.lock() {s.round_trip=round_trip.or(s.round_trip);}
+    }
+    pub fn round_trip(&self)->Option<std::time::Duration> {self.0.lock().ok()?.round_trip}
+    pub fn usage(&self,now:Instant)->Option<Usage> {
+        let s=self.0.lock().ok()?;
+        let mut out=Usage::default();
+        for (_,way,bytes) in s.recent.iter().filter(|row|now.duration_since(row.0)<std::time::Duration::from_secs(1)) {
+            let i=usize::from(*way==Way::Down);
+            out.packets[i]+=1;out.bytes[i]+=bytes;
+        }
+        Some(out)
     }
     pub fn counts(&self)->Option<[[u64;2];3]>{Some(self.0.lock().ok()?.totals)}
     // The closure is exactly one nonblocking try_send_to, never a queue or write_all.
@@ -91,6 +124,7 @@ impl Budget {
                 let stamp=if s.trace{qpc()}else{0};
 
                 drop(authority);
+                if way==Way::Up {s.carried(way,n,Instant::now());}
                 s.totals[lease.phase as usize][i]+=1;
                 if s.trace {
                     let number=s.totals[lease.phase as usize][i];

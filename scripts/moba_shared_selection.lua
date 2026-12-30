@@ -5,7 +5,7 @@ local M={}
 
 function M.result(record,baseline,hash)
   assert(type(record)=='table' and record.schema_version==1
-    and record.scope=='shared-selection-host-finalized' and record.tick_rate_hz==60,
+    and record.scope=='shared-selection-host-finalized' and record.tick_rate_hz==30,
     'invalid shared selection host result')
   local state=assert(record.selection,'shared selection snapshot missing')
   assert(state.schema_version==1 and state.ready==true and state.finalized==true
@@ -82,7 +82,7 @@ local function run_room(options,editor,process,time,output,candidate,exe,local_p
     end
     local ready=json.read(ready_path)
     assert(ready.schema_version==1 and ready.scope=='shared-selection-host-ready'
-      and ready.tick_rate_hz==60 and ready.catalog_data_hash==hash,'shared host readiness mismatch')
+      and ready.tick_rate_hz==30 and ready.catalog_data_hash==hash,'shared host readiness mismatch')
     placement.ready_address(options,ready.address)
     print('Selection invitations available in '..host_dir..'; share only each remote seat\'s invitation file. Never share the whole host folder.')
     for _,id in ipairs(local_players) do

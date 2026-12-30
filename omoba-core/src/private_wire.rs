@@ -156,6 +156,9 @@ pub fn split(bytes: &[u8]) -> Option<(&[u8], &[u8])> {
     Some((&bytes[4+n..], &bytes[4..4+n]))
 }
 
+/// The public start or manifest inside a private one.
+pub fn public_part(bytes: &[u8]) -> Option<&[u8]> { split(bytes).map(|(base, _)| base) }
+
 pub fn open<'a>(bytes: &'a [u8], expected: &Binding) -> Option<(&'a [u8], Decisions)> {
     let (base, body) = split(bytes)?;
     let msg: Complete<Decisions> = serde_json::from_slice(body).ok()?;

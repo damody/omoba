@@ -23,7 +23,7 @@ for _,profile in ipairs({'debug','release'}) do
   end}
   local plan=launch.prepare(options,adapter)
   assert(calls==2 and plan.profile==profile and plan.mode=='dedicated-server' and #plan.clients==0)
-  assert(plan.tick_rate_hz==60 and plan.content_mode=='compiled-content-only')
+  assert(plan.tick_rate_hz==30 and plan.content_mode=='compiled-content-only')
   print('PASS compiled '..profile..' config and lock-plan; no cargo/server/renderer')
 end
 local config_command=require('moba_config_command')

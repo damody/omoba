@@ -42,7 +42,7 @@ test('real Rust config preflight preserves roster, compiled-only and 60Hz withou
     '--output',path.join(root,'prepared')}),process)
   assert(plan.mode=='dedicated-server' and plan.server and #plan.clients==0 and plan.local_human_count==0)
   assert(plan.human_count==1 and plan.bot_count==9 and #plan.human_heroes==1)
-  assert(plan.tick_rate_hz==60 and plan.content_mode=='compiled-content-only')
+  assert(plan.tick_rate_hz==30 and plan.content_mode=='compiled-content-only')
   assert(plan.worker_budget.simulation_processes==1 and plan.worker_budget.renderer_processes==0)
   assert(plan.server.env.OMB_LUA_CONTENT=='0' and plan.server.env.OMB_LUA_HOT_RELOAD=='0')
   assert(#json.read(plan.recipe_json).players==10)

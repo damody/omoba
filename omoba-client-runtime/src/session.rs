@@ -151,6 +151,7 @@ pub struct SelectiveSession {
     pub(crate) restored_generation: Option<u64>,
     pub client: KcpClient,
     pub inbound: mpsc::Receiver<LockstepInbound>,
+    pub(crate) early: crate::early::Early,
     pub start: TeamGameStart,
 }
 
@@ -238,11 +239,14 @@ impl SelectiveSession {
         let inbound = client
             .subscribe_lockstep()
             .map_err(|error| ClientRuntimeError::Session(error.to_string()))?;
+        let early = crate::early::Early::default();
+        let inbound = crate::playout::paced(inbound, start.tick_rate_hz, early.clone());
         Ok(Self {
             cover: None,
             restored_generation: None,
             client,
             inbound,
+            early,
             start,
         })
     }

@@ -102,7 +102,8 @@ async fn run(
         conv = rand::random()
     }
     let mut kcp = Kcp::new(conv, io::sink());
-    kcp.set_wndsize(512, 512);
+    // Room for more than the tolerated outage: nothing is confirmed packet by packet in a match.
+    kcp.set_wndsize(2048, 2048);
     kcp.set_nodelay(true, 10, 1, true);
     let (mut from_app, mut to_app) = tokio::io::split(pipe);
     let mut input = [0u8; 1501];
@@ -170,6 +171,7 @@ async fn run(
             if let Some(ack) = gate.take() {
                 lease = budget.playing(lease).ok_or(io::ErrorKind::NotConnected)?;
                 playing = true;
+                budget.measured(kcp.round_trip20());
                 oneshot::Sender::send(ack, ()).map_err(|_| io::ErrorKind::BrokenPipe)?;
             }
         }
@@ -195,6 +197,7 @@ async fn run(
                     if kcp.input(&input[..n]).map_err(io::Error::other)? != n {
                         return Err(io::ErrorKind::InvalidData.into())
                     }
+                    budget.carried(Way::Down,n,Instant::now());
                     activity.observed();last_receive=Instant::now();
                 } else {break;}
                 match udp.try_recv_from(&mut input) {

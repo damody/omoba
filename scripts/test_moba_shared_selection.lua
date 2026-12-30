@@ -16,7 +16,7 @@ local function record(plan)
   local final=launch.select_heroes(plan,{[1]='tamako',[2]='murakami_yoshikiyo'})
   local seats={}
   for _,p in ipairs(final.players) do seats[#seats+1]={player=copy(p),locked=true} end
-  return {schema_version=1,scope='shared-selection-host-finalized',tick_rate_hz=60,plan=final,
+  return {schema_version=1,scope='shared-selection-host-finalized',tick_rate_hz=30,plan=final,
     selection={schema_version=1,catalog_data_hash=hash,revision=5,ready=true,finalized=true,seats=seats,
       summoner_loadouts=final.summoner_loadouts}}
 end
@@ -58,7 +58,7 @@ test('several humans take bot default heroes; moved bots are legal',function()
   by[1].hero,by[2].hero,by[3].hero,by[4].hero=by[3].hero,by[4].hero,h1,h2
   local seats={}
   for _,p in ipairs(plan.players) do seats[#seats+1]={player=copy(p),locked=true} end
-  local r={schema_version=1,scope='shared-selection-host-finalized',tick_rate_hz=60,plan=plan,
+  local r={schema_version=1,scope='shared-selection-host-finalized',tick_rate_hz=30,plan=plan,
     selection={schema_version=1,catalog_data_hash=hash,revision=5,ready=true,finalized=true,seats=seats,
       summoner_loadouts=plan.summoner_loadouts}}
   local accepted=shared.result(r,baseline,hash)
@@ -128,7 +128,7 @@ local function execute(name,mode)
       assert(not path.exists(host_dir))
       path.mkdir_p(host_dir)
       path.write(path.join(host_dir,'ready.json'),json.encode({schema_version=1,
-        scope='shared-selection-host-ready',tick_rate_hz=60,
+        scope='shared-selection-host-ready',tick_rate_hz=30,
         address=mode=='lan' and '192.0.2.10:12345' or '127.0.0.1:12345',
         catalog_data_hash=mode=='bad-ready' and 'wrong' or hash}))
       for _,id in ipairs({1,2}) do

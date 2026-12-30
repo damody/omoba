@@ -98,7 +98,7 @@ function M.run(options,process,time,dependencies)
         local final=assert(type(reply.plan)=='table' and reply.plan~=json.null and reply.plan,
           'terminal receipt lacks host final plan; rebuild the selection host and proxy')
         require('moba_shared_selection').result({schema_version=1,scope='shared-selection-host-finalized',
-          tick_rate_hz=60,selection=reply.selection,plan=final},final,invitation.catalog_data_hash)
+          tick_rate_hz=30,selection=reply.selection,plan=final},final,invitation.catalog_data_hash)
         local own_seat=false
         for _,seat in ipairs(reply.selection.seats) do
           if seat.player.player_id==options.player and seat.player.bot==false then own_seat=true end

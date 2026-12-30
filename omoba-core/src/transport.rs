@@ -103,7 +103,7 @@ mod selective_version_tests {
             supported_protocols: vec![SELECTIVE_LOCKSTEP_PROTOCOL_VERSION],
             secure_fog_required: true,
         };
-        assert_eq!(SELECTIVE_LOCKSTEP_PROTOCOL_VERSION, 19);
+        assert_eq!(SELECTIVE_LOCKSTEP_PROTOCOL_VERSION, 20);
         assert_eq!(request.resolve(None), Ok(MatchProtocol::SelectiveV2));
         request.requested_protocol = 7;
         request.supported_protocols = vec![SELECTIVE_LOCKSTEP_PROTOCOL_VERSION - 1];

@@ -549,7 +549,7 @@ function M.prepare(options,process)
     options.base_content and path.absolute(options.base_content,b.root))
   local scripts=base_content.scripts_dir
   local fields=exporter.server_fields(value)..table.concat({
-    'STEP_FPS=60','SPEED_MULT=1','SERVER_IP='..json.encode(options.server_bind),
+    'STEP_FPS=30','SPEED_MULT=1','SERVER_IP='..json.encode(options.server_bind),
     'SERVER_PORT='..json.encode(tostring(options.port)),
     'STORY='..json.encode(options.story),
     'SELECTIVE_LOCKSTEP_SHADOW=false','SELECTIVE_LOCKSTEP_DOGFOOD=false',
@@ -568,7 +568,7 @@ function M.prepare(options,process)
   path.write(generated,text)
   local checked=config_command.run(options,{'--config',generated},process)
   local report=json.decode(checked.stdout)
-  assert(report.scope=='configuration-only' and report.tick_rate_hz==60,'unexpected preflight report')
+  assert(report.scope=='configuration-only' and report.tick_rate_hz==30,'unexpected preflight report')
   -- A server built before MATCH_SEED ignores it without a word: the match would run on the default seed.
   assert(not options.seed or report.match_seed==tostring(options.seed),'this server build does not know --seed; rebuild it')
   if options.managed_session_bootstrap then
@@ -601,7 +601,7 @@ function M.prepare(options,process)
     profile=options.profile,graphics=options.graphics,shader_warmup=not options.packaged_game,
     packaged_game=options.packaged_game and M.packaged_game(options.packaged_game) or nil,content_mode='compiled-content-only',recipe_json=recipe_json,selection_report=selection_report,
     hero_catalog=hero_catalog,
-    story=report.story,map_id=report.map_id,tick_rate_hz=60,match_seed=options.seed,
+    story=report.story,map_id=report.map_id,tick_rate_hz=30,match_seed=options.seed,
     base_recovery_enabled=report.base_recovery_enabled,
     mana_enabled=report.mana_enabled,
     human_count=#report.humans,bot_count=#report.bot_player_ids,clients={},human_heroes={},
@@ -640,7 +640,7 @@ function M.prepare(options,process)
     local runtime={exe=require('run_artifacts').rust_binary(b.root,'omoba-client-runtime',options.profile,'omoba-client-runtime.exe'),
       cwd=b.root,env=runtime_env,args={'--player-id',id,'--team',team,'--player-name',name,
         '--server',server_address,'--presentation-bind',address,
-        '--presentation-hz','60',}}
+        '--presentation-hz','120',}}
     local ue={cwd=path.join(b.root,'omfue'),env={OM_RUNTIME_MODE='presentation-ipc',
       OM_PLAYER_ID=id,OM_PLAYER_NAME=name,OM_STORY=report.story,
       OMB_LUA_CONTENT='0',OMB_LUA_HOT_RELOAD='0',OMB_LUA_CONTENT_ROOT='',OMB_STORY_DATA_DIR='',

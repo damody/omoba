@@ -232,6 +232,8 @@ pub struct Kcp<Output: Write> {
 
     /// Get conv from the next input call
     input_conv: bool,
+    /// Confirmations and bundles while a match is played (hook.rs).
+    quiet: Quiet,
 
     output: KcpOutput<Output>,
 }
@@ -345,6 +347,7 @@ impl<Output: Write> Kcp<Output> {
             dead_link: KCP_DEADLINK,
 
             input_conv: false,
+            quiet: Quiet::default(),
             output: KcpOutput(output),
         }
     }
@@ -745,6 +748,7 @@ impl<Output: Write> Kcp<Output> {
 
                     if timediff(sn, self.rcv_nxt + self.rcv_wnd as u32) < 0 {
                         self.ack_push(sn, ts);
+                        self.quiet.repeat |= timediff(sn, self.rcv_nxt) < 0;
                         if timediff(sn, self.rcv_nxt) >= 0 {
                             let mut sbuf = BytesMut::with_capacity(len as usize);
                             unsafe {

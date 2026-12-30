@@ -8,6 +8,12 @@
 //! [`Allowance::near`] when there is room. The model is made of what was sent, so it knows nothing its team does not.
 mod coder;
 pub mod exact_motion;
+#[cfg(feature = "kcp")]
+pub mod cast_news;
+#[cfg(feature = "kcp")]
+pub mod frame_stream;
+#[cfg(feature = "kcp")]
+mod set_motion;
 mod hud;
 pub mod player;
 pub mod sender;

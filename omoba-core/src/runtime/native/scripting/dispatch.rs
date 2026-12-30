@@ -427,7 +427,7 @@ fn dispatch_scripts(
                     // it turns to its unit or point as an ability windup does
                     cast_turns.extend(cast_turn(&cache, *owner, item_id, target));
                     item_windups.0.insert(*owner, super::super::cast_windup::ItemWindup { owner_pid: *owner_pid, slot: *slot,
-                        item_id: item_id.clone(), target: target.clone(), origin, remaining: cast.point,
+                        item_id: item_id.clone(), target: target.clone(), origin, remaining: cast.point, total: cast.point,
                         interruptible: cast.interruptible, last_tick: cache.tick.0, anchored: false });
                     continue;
                 }

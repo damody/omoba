@@ -22,7 +22,11 @@ struct ResourceUnit;
 impl UnitScript for ResourceUnit {
     fn unit_id(&self)->RStr<'_> {"training_ranger".into()}
     fn on_tower_tick(&self,owner:EntityHandle,_dt:Fixed64,_cd:&mut TowerCooldownAccessDyn<'_>,world:&mut GameWorldDyn<'_>) {
-        let _=world.spend_mana(owner,Fixed64::ONE,"tick".into());
+        // A tick hook pays through a deferred request, settled after this tick's casts.
+        use ability_kit::tick_mana::{poll,request,Inbox};
+        // Last tick's answer frees the slot; a hero without a pool cannot ask.
+        assert!(!matches!(poll(world,"tick").unwrap(),Inbox::Waiting));
+        let _=request(world,owner,Fixed64::ONE,"tick","tick","");
     }
 }
 extern "C" fn units()->RVec<UnitDef> {

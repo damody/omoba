@@ -379,6 +379,15 @@ impl ReplicaHost {
         }
     }
 
+    /// The private bytes for display at `server_tick`. The server sends them only when something
+    /// changed, so the recharge is counted down here.
+    pub fn owner_ward_bytes_at(&self, server_tick: u64) -> Vec<u8> {
+        let ticks = server_tick.saturating_sub(self.runtime.owner_ward_tick());
+        let raw = i64::try_from(ticks.saturating_mul(omoba_core::lockstep_timing::LOCKSTEP_FIXED_SCALE as u64)
+            / omoba_core::lockstep_timing::LOCKSTEP_TPS_U64).unwrap_or(i64::MAX);
+        omoba_core::runtime::ward_transport::owner_ward_after(self.runtime.owner_ward_projection(), raw)
+    }
+
     /// Verified private bytes currently held by the replica. Empty means unavailable.
     pub fn verified_owner_ward_bytes(&self) -> &[u8] {
         self.runtime.owner_ward_projection()
@@ -590,6 +599,10 @@ impl ReplicaHost {
 
     pub fn team_id(&self) -> u32 {
         self.team_id
+    }
+
+    pub fn disclosure_epoch_of(&self, id: u64) -> Option<u64> {
+        self.runtime.world().entities.get(&id).map(|entity| entity.disclosure_epoch)
     }
 
     pub fn ability_presentation(&self, tick: u64) -> Vec<omoba_core::game_proto::PresentationEffect> {

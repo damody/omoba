@@ -16,11 +16,13 @@ pub const SUPPORTED_LOCKSTEP_FPS: [u32; 4] = [120, 90, 60, 30];
 pub const LINK_STALL_AFTER: std::time::Duration = std::time::Duration::from_millis(2000);
 pub const LINK_LOST_AFTER: std::time::Duration = std::time::Duration::from_secs(30);
 
-/// Opt-in paired diagnostic: suppress ordinary application checkpoints only.
-pub fn kcp_operation_only_reports() -> bool {
+/// A client sends the server its orders, not a report of every tick: it compares the server's
+/// hash itself and says so when they differ. The reports only feed the three-way evidence, so
+/// they are sent when that is collected (`OMOBA_FOG_EVIDENCE_DIR`) or with `OM_CLIENT_TICK_REPORTS=1`.
+pub fn client_tick_reports() -> bool {
     static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
-    *ENABLED.get_or_init(|| std::env::var_os("OM_KCP_OPERATION_ONLY_REPORTS").as_deref()
-        == Some(std::ffi::OsStr::new("1")))
+    *ENABLED.get_or_init(|| std::env::var_os("OMOBA_FOG_EVIDENCE_DIR").is_some()
+        || std::env::var_os("OM_CLIENT_TICK_REPORTS").as_deref() == Some(std::ffi::OsStr::new("1")))
 }
 
 /// tokio intervals 使用的截斷 microsecond period。

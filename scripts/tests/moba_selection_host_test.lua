@@ -52,7 +52,7 @@ local function execute(mode)
     if mode=='spawn-failure' then error('injected host spawn failure') end
     host_dir=args[4];path.mkdir_p(host_dir)
     path.write(path.join(host_dir,'ready.json'),json.encode({schema_version=1,
-      scope='shared-selection-host-ready',tick_rate_hz=60,
+      scope='shared-selection-host-ready',tick_rate_hz=30,
       address=mode=='bad-ready' and '127.0.0.1:12345' or '192.0.2.10:12345',catalog_data_hash=hash}))
     alive=true;return 401
   end
@@ -69,7 +69,7 @@ local function execute(mode)
     if mode=='tamper' then final.players[3].team_id=99 end
     local seats={};for _,player in ipairs(final.players) do seats[#seats+1]={player=player,locked=true} end
     path.write(path.join(host_dir,'finalized-plan.json'),json.encode({schema_version=1,
-      scope='shared-selection-host-finalized',tick_rate_hz=60,plan=final,
+      scope='shared-selection-host-finalized',tick_rate_hz=30,plan=final,
       selection={schema_version=1,catalog_data_hash=hash,revision=5,ready=true,finalized=true,seats=seats}}))
     if mode~='retire-failure' then alive=false end
     if mode=='cancel-final' then path.write(options.selection_cancel_file,'') end

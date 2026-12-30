@@ -43,6 +43,14 @@ impl Debug for KcpStream {
 
 pub struct Attach20(Arc<KcpSession>);
 impl Attach20 {
+    /// How long ago anything arrived from the peer, down to a bare confirmation.
+    pub fn peer_silence(&self) -> std::time::Duration {
+        self.0.kcp_socket().lock().last_peer_input_time().elapsed()
+    }
+    /// What was written leaves at once instead of waiting for its bundle.
+    pub fn hurry(&self) { self.0.kcp_socket().lock().hurry20(); self.0.notify(); }
+    /// The same, but only if that bundle is about due.
+    pub fn nudge(&self) { self.0.kcp_socket().lock().nudge20(); self.0.notify(); }
     pub async fn wait_peer_silence(&self, limit: std::time::Duration) -> std::time::Duration {
         loop {
             let last = self.0.kcp_socket().lock().last_peer_input_time();

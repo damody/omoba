@@ -67,6 +67,8 @@ pub mod taunt;
 pub mod mind_control;
 pub mod forced_move;
 pub mod command_restriction;
+#[cfg(feature = "kcp")]
+pub mod held_orders;
 pub(crate) mod targeted_effect;
 pub(crate) mod attack_accuracy;
 pub(crate) mod cast_windup;

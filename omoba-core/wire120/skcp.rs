@@ -357,6 +357,8 @@ impl KcpSocket {
     }
 
     pub fn last_peer_input_time(&self) -> Instant { self.last_peer_input }
+    pub fn hurry20(&mut self) { self.kcp.hurry20(); }
+    pub fn nudge20(&mut self) { let now = now_millis(); self.kcp.nudge20(now); }
 
     pub fn last_update_time(&self) -> Instant {
         self.last_update

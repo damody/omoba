@@ -2455,8 +2455,11 @@ mod input_scheme_step_tests {
                 sanitized_payload:payload.encode_to_vec(),stable_sub_index:0}
         };
         stepper.inject_accepted_inputs(&StepInjections {accepted_inputs:vec![cast(61,3),cast(62,0)],..Default::default()}).unwrap();
-        crate::comp::run_now::<crate::tick::player_input_tick::Sys>(&stepper.filtered.world);
-        crate::runtime::drain_pending_ability_casts(&mut stepper.filtered.world);
+        // Two casts at once: the second is held until the first is decided, one tick later.
+        for _ in 0..2 {
+            crate::comp::run_now::<crate::tick::player_input_tick::Sys>(&stepper.filtered.world);
+            crate::runtime::drain_pending_ability_casts(&mut stepper.filtered.world);
+        }
         assert_eq!(stepper.take_owner_command_rejections(7),
             vec![(61,crate::runtime::native::command_outcome::NOT_LEARNED),(62,crate::runtime::native::command_outcome::ON_COOLDOWN)]);
         assert!(stepper.take_owner_command_rejections(7).is_empty(),"drained on read");

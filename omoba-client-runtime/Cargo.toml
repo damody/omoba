@@ -18,6 +18,7 @@ anyhow = "1.0"
 env_logger = "0.11"
 log = "0.4"
 omoba-core = { path = "../omoba-core", features = ["kcp"] }
+omoba-sim = { path = "../omoba-sim" }
 omoba-template-ids = { path = "../omoba-template-ids" }
 om-trace = { path = "../omfre/crates/om-trace" }
 prost = "0.13"
@@ -27,8 +28,5 @@ hex = "0.4"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 tokio = { version = "1", features = ["rt-multi-thread", "macros", "net", "io-util", "sync", "signal", "time"] }
-
-[dev-dependencies]
-omoba-sim = { path = "../omoba-sim" }
 
 [workspace]

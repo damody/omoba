@@ -25,7 +25,7 @@ fn public_range_formal_60hz_authority_filtered_snapshots_pause_expiry_and_replay
             let result=d.step(&mut w,[]).unwrap();project_tick(&mut w,result);
             let a=extract_snapshot(&mut w,d.tick() as u32,std::sync::Arc::new(Vec::new()),std::sync::Arc::new(Vec::new()),std::sync::Arc::new(Vec::new()),Vec::new(),Vec::new());let b=extract_data_for_render(&mut w,d.tick() as u32,vec![],vec![]);
             for snapshot in [&a,&b]{assert_eq!(snapshot.entities.iter().find(|e|e.entity_id==actor.id()).unwrap().attack_range,expected as f32);assert_eq!(snapshot.entities.iter().find(|e|e.entity_id==tower.id()).unwrap().attack_range,tower_base.to_f32_for_render());}
-            let seed=w.read_resource::<MobaMatch>().config.seed;let starts=w.write_resource::<TeamProjectionRuntime>().build_team_bootstraps(d.tick()+1,60,seed);let start=&starts[&1];assert_eq!(start.protocol_version,19);
+            let seed=w.read_resource::<MobaMatch>().config.seed;let starts=w.write_resource::<TeamProjectionRuntime>().build_team_bootstraps(d.tick()+1,60,seed);let start=&starts[&1];assert_eq!(start.protocol_version,20);
             let allow=TeamProjectorConfig::default().component_allowlist;let replica=SelectiveReplicaRuntime::bootstrap_from_team_game_start(start,allow.clone(),std::collections::BTreeSet::new()).unwrap();let mut stepper=SpecsDisclosedWorldStepper::from_start(start,allow,std::collections::BTreeSet::new());stepper.bootstrap_membership(replica.world()).unwrap();
             let row=replica.world().entities.iter().find(|(_,r)|r.components.get(&DEMO_RENDER_COMPONENT_SCHEMA_ID).and_then(|b|decode_demo_render_state(b)).is_some_and(|r|r.x_raw==0&&r.y_raw==i64::from(y)*1024&&r.kind==if camp{3}else{2})).expect("visible NPC baseline");
             let bytes=&row.1.components[&omoba_core::runtime::attack_visual_state::RANGE_SCHEMA_ID];assert_eq!(omoba_core::runtime::attack_visual_state::decode_range(bytes),Some(Fixed64::from_i32(expected)));assert!(row.1.components.values().all(|b|!String::from_utf8_lossy(b).contains("private_range")));
@@ -3190,6 +3190,9 @@ fn mana_cast_formal_60hz_success_debits_and_rejection_preserves_balance_and_cool
     assert_eq!(w.read_storage::<Hero>().get(caster).unwrap().mana_pool.as_ref().unwrap().current(), Fixed64::ZERO);
 }
 
+/// A revealed unit's baseline with no component: the framing's count, zero.
+fn empty_disclosed_baseline()->Vec<u8> {0u32.to_be_bytes().to_vec()}
+
 #[test]
 fn successful_cast_facts_60hz_source_and_team_projection_not_input_ack() {
     use omoba_core::runtime::presentation_cue::{AbilityPresentationCue, stable_content_fact_id};
@@ -3217,7 +3220,7 @@ fn successful_cast_facts_60hz_source_and_team_projection_not_input_ack() {
     let visible = std::collections::BTreeSet::from([canonical]);
     let mut projector = TeamViewProjector::new(1, TeamProjectorConfig::default());
     let projected = projector.build_frame(succeeded.tick, succeeded.tick, &visible,
-        vec![VisibilityTransition::Reveal {canonical_id: canonical, effective_tick: succeeded.tick, baseline: Vec::new()}],
+        vec![VisibilityTransition::Reveal {canonical_id: canonical, effective_tick: succeeded.tick, baseline: empty_disclosed_baseline()}],
         std::slice::from_ref(fact), &ProjectionDependencyGraph::default()).unwrap();
     let frame = &projected.frame;
     let step = frame.step.as_ref().unwrap();
@@ -3272,7 +3275,7 @@ fn successful_area_cue_formal_60hz_has_resolved_center_and_team_scope() {
     for (team,visible) in [(1,true),(1,false),(2,true)] {
         let canonical=canonical_entity_id(caster);
         let visible_set=if visible {std::collections::BTreeSet::from([canonical])} else {Default::default()};
-        let reveals=if visible {vec![VisibilityTransition::Reveal {canonical_id:canonical,effective_tick:succeeded.tick,baseline:Vec::new()}]} else {Vec::new()};
+        let reveals=if visible {vec![VisibilityTransition::Reveal {canonical_id:canonical,effective_tick:succeeded.tick,baseline:empty_disclosed_baseline()}]} else {Vec::new()};
         let projected=TeamViewProjector::new(team,TeamProjectorConfig::default()).build_frame(
             succeeded.tick,succeeded.tick,&visible_set,reveals,std::slice::from_ref(fact),&ProjectionDependencyGraph::default()).unwrap();
         let cues:Vec<_>=projected.frame.step.as_ref().unwrap().public_events.iter().filter_map(|event|
@@ -4013,7 +4016,7 @@ fn dash_effect_formal_60hz_rejects_wall_and_range_then_bot_relocates() {
         let canonical = canonical_entity_id(caster);
         let projected = TeamViewProjector::new(team, TeamProjectorConfig::default())
             .build_frame(relocation.tick, relocation.tick, &std::collections::BTreeSet::from([canonical]),
-                vec![VisibilityTransition::Reveal {canonical_id: canonical, effective_tick: relocation.tick, baseline: Vec::new()}],
+                vec![VisibilityTransition::Reveal {canonical_id: canonical, effective_tick: relocation.tick, baseline: empty_disclosed_baseline()}],
                 std::slice::from_ref(fact), &ProjectionDependencyGraph::default()).unwrap();
         let events = &projected.frame.step.as_ref().unwrap().public_events;
         let event = events.iter().find(|event| event.event_kind == FactKind::Ability as u32).unwrap();
@@ -13262,6 +13265,8 @@ pub(crate) mod live_soak_replica_parity {
     /// resolution, then the fog rule. Inputs it refuses never execute.
     fn admit(world:&World,inputs:Vec<(u32,PlayerInput)>,order:&mut u64)->(Vec<(u32,PlayerInput)>,Vec<CanonicalAcceptedInput>) {
         let mut executed=Vec::new();let mut accepted=Vec::new();
+        // The server names each order it runs by the id the replicas get (state/core.rs).
+        let mut named=Vec::new();
         for (player,mut input) in inputs {
             if !world.read_resource::<MobaMatch>().allows_player_input(player,&input) {continue;}
             if !omoba_core::runtime::seal_item_use_owner(world,player,&mut input) {continue;}
@@ -13278,14 +13283,18 @@ pub(crate) mod live_soak_replica_parity {
                 let target=omoba_core::runtime::resolve_accepted_target(world,index,generation)?;
                 Some((actor,kind,target))
             });
+            let told=projected.is_some();
             match projected {
                 Some((_,_,Some(target))) if !world.read_resource::<TeamProjectionRuntime>().input_target_admissible(
                     &world.read_resource::<omoba_core::runtime::TeamVisibilityRuntime>(),team,target)=>continue,
                 Some((actor,kind,target))=>accepted.push(CanonicalAcceptedInput::from_authoritative_acceptance(team,player,*order,kind,actor,target,sanitized.encode_to_vec())),
                 None=>{}
             }
+            named.push(omoba_core::comp::AdmittedCommandIdentity {player_id:player,correlation:if told {*order as u32} else {0},
+                actor_generation:omoba_core::runtime::trusted_actor_generation(world,player)});
             executed.push((player,input));
         }
+        world.write_resource::<omoba_core::comp::AdmittedCommandIdentities>().rows=named;
         (executed,accepted)
     }
     pub(crate) fn soak(heroes:[&str;2],ticks:u32,schedule:&dyn Fn(u32,[specs::Entity;2],omoba_sim::Vec2,omoba_sim::Vec2)->Vec<(u32,PlayerInput)>)->Vec<String> {
@@ -14853,7 +14862,8 @@ pub(crate) mod live_soak_replica_parity {
     /// Whatever the authority refuses leaves every replica as it was. The enemy is magic immune, which
     /// only his own team sees: `hero` aims every ability and `items` at him in turn, a wounded ally
     /// beside. Returns the first mismatch and how many orders were refused.
-    fn refused_orders(hero:&str,items:&[&str],ticks:u32)->(Vec<String>,usize) {
+    fn refused_orders(hero:&str,items:&[&str],ticks:u32)->(Vec<String>,usize) {orders_every(15,hero,items,ticks)}
+    fn orders_every(every:u32,hero:&str,items:&[&str],ticks:u32)->(Vec<String>,usize) {
         let refused=std::cell::Cell::new(0);
         let mismatches=soak_match(SingleLaneConfig {wave_interval:Fixed64::from_i32(10000),mana_enabled:true,
             heroes:[hero.into(),"omatsu".into()],..three_lane_config()},ticks,1,
@@ -14878,9 +14888,9 @@ pub(crate) mod live_soak_replica_parity {
             &mut |authority,tick|{
                 let [_,p2]=hero_pair(authority);
                 let slots=4+items.len() as u32;
-                if tick<20 || tick%15!=0 {return vec![];}
+                if tick<20 || tick%every!=0 {return vec![];}
                 refused.set(refused.get()+1);
-                let slot=(tick-20)/15%slots;
+                let slot=(tick-20)/every%slots;
                 vec![(1,if slot<4 {cast(slot,Some(p2))} else {item_use(slot-4,None,Some(p2.id()),None).1})]
             });
         (mismatches,refused.get())
@@ -14902,6 +14912,17 @@ pub(crate) mod live_soak_replica_parity {
             let (mismatches,orders)=refused_orders("oichi",items,320);
             assert!(orders>10);
             assert!(mismatches.is_empty(),"{items:?}: {:#?}",mismatches.first());
+        }
+    }
+
+    /// Keys pressed faster than the hero casts wait (held_orders.rs): the authority and the team replica
+    /// let the same one go on the same tick.
+    #[test]
+    fn keys_pressed_during_casts_run_the_same_on_the_replica() {
+        let items=["blowgun","rockfall_book","the_red_lightning_chapter","the_great_sword_of_anger"];
+        for hero in ["asai_nagamasa","matsuhime","sasaki_kojiro","oichi","murakami_yoshikiyo","date_masamune"] {
+            let (mismatches,_)=orders_every(3,hero,&items,240);
+            assert!(mismatches.is_empty(),"{hero}: {:#?}",mismatches.first());
         }
     }
 

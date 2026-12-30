@@ -13,7 +13,7 @@
 --   * 原作走 dummy.lua Slow() 全域緩速表的緩速一律帶 tag slow，KV 以負數寫 ms_slow／as_slow，數值寫正數並記 kv。
 --   * kv: 出處只寫鍵（必要時「<modifier> <鍵>」或「<鍵>@<檔>:<行>」），說明一律寫在 note／source_differs。
 --   * 共用冷卻組名（M4 清理後統一為 <系列>_family）：火 fire_family、林 forest_family、風 wind_family、山 mountain_family、
---     雷 lightning_family、雪走 yubashiri_family、大炎上 overflame_family、鞋類 boots_family。
+--     雷 lightning_family（赤雷 red_lightning_family）、雪走 yubashiri_family、大炎上 overflame_family、鞋類 boots_family。
 --   * 多件道具的音效走 item_soul_adder.lua sound()，它以字面字串 "keys.sound" 播音（不存在的音效），實際沒有聲音；全部屬呈現，不寫進資料。
 local SCR = "vscripts/items/Addon_Items/"
 return function(ctx)
@@ -638,7 +638,7 @@ return function(ctx)
           target = { type = "unit", range = "$cast_range", team = "enemy", types = BASIC },
           cast = { cast_point = "$cast_point" },
           cost = { mana = "$mana_cost", cooldown = "$cooldown", cooldown_start = "on_cast",
-            cooldown_groups = { { group = "lightning_family" } } },
+            cooldown_groups = { { group = "red_lightning_family" } } },
           events = { on_cast = {
             { op = "apply_status", status = "red_lightning_mute", to = "target" },
             { op = "cue", id = "red_lightning_bolt", at = "caster", to = "target" },
@@ -711,7 +711,7 @@ return function(ctx)
           target = { type = "unit", range = "$cast_range", team = "enemy", types = BASIC },
           cast = { cast_point = "$cast_point" },
           cost = { mana = "$mana_cost", cooldown = "$cooldown", cooldown_start = "on_cast",
-            cooldown_groups = { { group = "lightning_family" } } },
+            cooldown_groups = { { group = "red_lightning_family" } } },
           events = { on_cast = {
             { op = "apply_status", status = "purple_lightning_mute", to = "target" },
             { op = "cue", id = "red_lightning_bolt", at = "caster", to = "target" },
