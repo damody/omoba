@@ -59,6 +59,7 @@ pub mod unit_mana;
 pub mod unit_abilities;
 pub mod damage_trace;
 pub mod damage_tally;
+pub(crate) mod damage_types;
 pub mod cast_trace;
 pub mod ability_slots;
 pub mod order_targets;

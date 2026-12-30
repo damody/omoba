@@ -5,13 +5,12 @@
 //! 連招檔一行一招：毫秒 ability|item|move 編號或道具名 unit|point|past 名稱。`past` 是越過目標 250，`move` 是走過去。
 //! 每位玩家的畫面上看到誰開始前搖、結束或取消、放招，也各印一行「SIGN」，時間從程式開始算，和按鍵同一個鐘。
 use omoba_client_runtime::presentation_bridge::{read_envelope, write_envelope};
-use omoba_core::comp::Inventory;
 use omoba_core::game_proto::{
-    renderer_input::Intent, renderer_ipc_envelope::Payload, MoveToIntent, AbilityCastIntent, AbilityUpgradeIntent, ItemUseIntent,
+    renderer_input::Intent, renderer_ipc_envelope::Payload, MoveToIntent, AbilityCastIntent, AbilityUpgradeIntent, AttackTargetIntent, HoldPosition, ItemUseIntent,
     RendererConsumed, RendererInput, RendererIpcEnvelope, RendererReady, ShowcaseResetHero, TeamPresentationSnapshot,
 };
 use omoba_core::renderer_protocol::{PRESENTATION_MAGIC, PRESENTATION_PROTOCOL_VERSION};
-use omoba_core::runtime::{decode_demo_render_state, DEMO_RENDER_COMPONENT_SCHEMA_ID, DISCLOSED_INVENTORY_COMPONENT_SCHEMA_ID};
+use omoba_core::runtime::{decode_demo_render_state, DEMO_RENDER_COMPONENT_SCHEMA_ID, DISCLOSED_PROPERTY_COMPONENT_SCHEMA_ID};
 use std::time::{Duration, Instant};
 use tokio::sync::mpsc;
 
@@ -38,13 +37,14 @@ impl Seen {
             let at = [state.x_raw, state.y_raw];
             if state.owner_player_id == player {
                 self.me = Some(at);
-                if let Some(bag) = part(DISCLOSED_INVENTORY_COMPONENT_SCHEMA_ID).and_then(|v| serde_json::from_slice::<Inventory>(v).ok()) {
-                    self.items = bag.slots.iter().map(|slot| slot.as_ref().map(|item| (item.item_id.clone(), item.cooldown_remaining))).collect();
-                }
             } else if state.team_id != team {
                 let far = |to: [i64; 2]| self.me.map_or(0, |me| (0..2).map(|i| ((to[i] - me[i]) >> 10).pow(2)).sum::<i64>());
                 if self.foe.is_none_or(|(_, held)| far(at) < far(held)) { self.foe = Some((entity.render_id, at)); }
             }
+        }
+        if let Some(bag) = &snapshot.owner_economy {
+            self.items = bag.slots.iter().map(|slot| omoba_template_ids::MOBA_ITEM_CATALOG.iter().find(|item| u32::from(item.catalog_id) == slot.catalog_id)
+                .map(|item| (item.id.to_string(), slot.cooldown_seconds))).collect();
         }
         if let Some(hud) = &snapshot.moba_hud {
             self.playing = hud.phase == 1;
@@ -60,7 +60,9 @@ impl Seen {
 struct Combo {
     list: Vec<Press>, seen: Seen, request: u64, ready_at: Option<Instant>, round: u32, began: Instant, next: usize,
     /// request, press, when it was pressed, the tick shown then
-    waiting: Vec<(u64, usize, Instant, u64)>, last: Option<u64>, learned: Instant,
+    waiting: Vec<(u64, usize, Instant, u64)>, last: Option<u64>, learned: Instant, held: Instant,
+    /// Points put into each slot; a slot that stopped growing is full.
+    raised: std::collections::BTreeMap<u32, (u32, u32)>,
 }
 
 impl Combo {
@@ -69,7 +71,7 @@ impl Combo {
             let v: Vec<&str> = line.split_whitespace().collect();
             Press { at_ms: v[0].parse().expect("ms"), item: v[1] == "item", walk: v[1] == "move", key: v[2].into(), aim: v[3].into(), name: v[4].into() }
         }).collect();
-        Self { list, seen: Seen::default(), request: 1000, ready_at: None, round: 0, began: Instant::now(), next: usize::MAX, waiting: Vec::new(), last: None, learned: Instant::now() }
+        Self { list, seen: Seen::default(), request: 1000, ready_at: None, round: 0, began: Instant::now(), next: usize::MAX, waiting: Vec::new(), last: None, learned: Instant::now(), held: Instant::now(), raised: Default::default() }
     }
     fn input(&mut self, player_id: u32, intent: Intent) -> RendererIpcEnvelope {
         self.request += 1;
@@ -90,14 +92,27 @@ impl Combo {
             return out;
         }
         let wants: Vec<u32> = self.list.iter().filter(|p| !p.item && !p.walk).filter_map(|p| p.key.parse().ok()).collect();
-        if now.duration_since(self.learned) > Duration::from_millis(300) && self.ready_at.is_none() {
+        if now.duration_since(self.learned) > Duration::from_millis(120) && self.ready_at.is_none() {
             self.learned = now;
-            if let Some(slot) = wants.iter().find(|slot| self.seen.abilities.iter().any(|a| a.0 == **slot && a.1 == 0)) {
-                out.push(self.input(player, Intent::AbilityUpgrade(AbilityUpgradeIntent { ability_index: *slot })));
+            // Slot by slot until it takes no more: three tries at one level.
+            let next = wants.iter().find_map(|slot| {
+                let level = self.seen.abilities.iter().find(|a| a.0 == *slot)?.1;
+                let (at, tries) = self.raised.get(slot).copied().filter(|(at, _)| *at == level).unwrap_or((level, 0));
+                (tries < 3).then_some((*slot, at, tries))
+            });
+            if let Some((slot, at, tries)) = next {
+                self.raised.insert(slot, (at, tries + 1));
+                out.push(self.input(player, Intent::AbilityUpgrade(AbilityUpgradeIntent { ability_index: slot })));
                 return out;
             }
             println!("COMBO 準備好：技能 {:?} 道具 {:?}", self.seen.abilities, self.seen.items);
-            self.ready_at = Some(now + Duration::from_secs(12));
+            // With attacks to come, before the bystanders are cut down.
+            self.ready_at = Some(now + Duration::from_secs(if self.list.iter().any(|press| press.key == "attack") { 7 } else { 12 }));
+        }
+        if self.ready_at.is_none_or(|at| now < at) && now.duration_since(self.held) > Duration::from_millis(500) {
+            // An idle hero walks up to whoever it sees; stay put until the round.
+            self.held = now;
+            out.push(self.input(player, Intent::HoldPosition(HoldPosition::default())));
         }
         if self.ready_at.is_none_or(|at| now < at) || self.round > ROUNDS { return out; }
         if self.next == usize::MAX || now.duration_since(self.began) >= ROUND {
@@ -114,12 +129,19 @@ impl Combo {
             let (id, foe) = self.seen.foe.expect("checked");
             let me = self.seen.me.expect("checked");
             let [x, y] = if press.aim == "past" {
-                let gap = [foe[0] - me[0], foe[1] - me[1]];
+                // On top of the target there is no way to aim at it: straight ahead then.
+                let gap = if foe == me { [1 << 20, 0] } else { [foe[0] - me[0], foe[1] - me[1]] };
                 let long = (((gap[0] >> 10).pow(2) + (gap[1] >> 10).pow(2)) as f64).sqrt().max(1.0);
                 [0, 1].map(|i| foe[i] + (gap[i] as f64 / long * 250.0) as i64)
             } else { foe };
             let target_render_id = if press.aim == "unit" { id } else { 0 };
             println!("PRESS {} {} 第 {} 格", clock_ms(), press.name, self.seen.tick);
+            if press.key == "attack" {
+                let attack = self.input(player, Intent::AttackTarget(AttackTargetIntent { target_render_id: id, queued: false }));
+                out.push(attack);
+                self.next += 1;
+                continue;
+            }
             if press.walk {
                 let walk = self.input(player, Intent::MoveTo(MoveToIntent { x_raw: x, y_raw: y, queued: false }));
                 out.push(walk);
@@ -165,7 +187,7 @@ fn clock_ms() -> u128 {
 }
 
 /// Prints who is seen to begin or end a windup, or to cast.
-fn signs(winding: &mut std::collections::BTreeSet<u64>, snapshot: &TeamPresentationSnapshot, player: u32) {
+fn signs((winding, health): &mut (std::collections::BTreeSet<u64>, std::collections::HashMap<u64, i64>), snapshot: &TeamPresentationSnapshot, player: u32) {
     use omoba_core::runtime::{buff_visual_state::{BuffVisualSnapshot, SCHEMA_ID}, presentation_cue::PresentationCue};
     let id = omoba_template_ids::buff_by_name("cast_preparation").map(|id| id.raw());
     let now: std::collections::BTreeSet<u64> = snapshot.entities.iter().filter(|entity| entity.components.iter()
@@ -175,9 +197,20 @@ fn signs(winding: &mut std::collections::BTreeSet<u64>, snapshot: &TeamPresentat
     for unit in now.difference(winding) { println!("SIGN {at} p{player} {unit} start"); }
     for unit in winding.difference(&now) { println!("SIGN {at} p{player} {unit} end"); }
     for effect in &snapshot.effects {
-        if let Some(PresentationCue::Ability(cue)) = PresentationCue::decode(&effect.safe_payload) { println!("SIGN {at} p{player} {} cast", cue.caster_id); }
+        match PresentationCue::decode(&effect.safe_payload) {
+            Some(PresentationCue::Ability(cue)) => println!("SIGN {at} p{player} {} cast", cue.caster_id),
+            Some(PresentationCue::DamageTypes(cue)) => println!("SIGN {at} p{player} {} hit {:?}{}", cue.target_id, cue.amounts,
+                if snapshot.entities.iter().any(|entity| entity.render_id == cue.target_id) { "" } else { " gone" }),
+            _ => {}
+        }
     }
     *winding = now;
+    for entity in &snapshot.entities {
+        let Some(bytes) = entity.components.iter().find(|part| part.schema_id == DISCLOSED_PROPERTY_COMPONENT_SCHEMA_ID).and_then(|part| part.safe_payload.get(..8)) else { continue };
+        let hp = i64::from_be_bytes(bytes.try_into().expect("eight bytes")) >> 10;
+        // 回血不算，只看被打。
+        if let Some(lost) = health.insert(entity.render_id, hp).map(|old| old - hp).filter(|lost| *lost > 5) { println!("SIGN {at} p{player} {} hp -{lost}", entity.render_id); }
+    }
 }
 
 fn wrap(payload: Payload) -> RendererIpcEnvelope {

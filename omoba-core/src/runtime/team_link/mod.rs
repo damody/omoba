@@ -308,7 +308,7 @@ fn happens(kind: u32, payload: &[u8]) -> bool {
     // Trees that fall and grow again, and what blocks the way.
     if kind == Hud as u32 { return [tree_cut::CUT_METRIC_ID, tree_cut::REGROW_METRIC_ID, unit_blockers::ADD_METRIC_ID, unit_blockers::REMOVE_METRIC_ID].contains(&(word(payload, 4) as u64)); }
     [Spawn, Death, Ownership, DirectCombat, Projectile, AreaEffect, Buff, Ability, Tower, Item, Collision, Random, CommittedVitals, CommittedCooldown, CommittedCharge, CommittedIncomingDamage, CommittedStructure, ShopReceipt, ProjectileImpact, ShopUndoReceipt,
-        DisclosedCombatRelation, AttackAvoided, CriticalHit, DisclosedAttackRange, EnemySight, Cue, OrderFiltered, DamageHeard, OwnerStatusEnded].iter().any(|event| *event as u32 == kind) || kind > 63 && kind != FOG
+        DisclosedCombatRelation, AttackAvoided, CriticalHit, DisclosedAttackRange, EnemySight, Cue, OrderFiltered, DamageHeard, OwnerStatusEnded, DamageTypes].iter().any(|event| *event as u32 == kind) || kind > 63 && kind != FOG
 }
 
 /// The bytes of one status in a list of them.

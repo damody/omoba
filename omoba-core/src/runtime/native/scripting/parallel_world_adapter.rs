@@ -261,7 +261,7 @@ impl<'a> ParallelAdapterCache<'a> {
             moba: world.try_fetch::<crate::runtime::MobaMatch>().map(Into::into),
             attack_gate: world.try_fetch::<crate::runtime::filtered_specs::DisclosedAttackabilityGate>().map(Into::into),
             filtered: world.try_fetch::<crate::runtime::filtered_specs::DisclosedMovementPriority>().is_some(),
-            damage_trace: super::super::damage_trace::enabled(world),
+            damage_trace: super::super::damage_trace::enabled(world) || super::super::damage_types::tells(world),
             gold: world.has_value::<specs::storage::MaskedStorage<Gold>>().then(||world.read_storage::<Gold>()),
             filtered_components: world.has_value::<specs::storage::MaskedStorage<crate::runtime::filtered_specs::FilteredComponents>>()
                 .then(||world.read_storage::<crate::runtime::filtered_specs::FilteredComponents>()),

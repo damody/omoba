@@ -446,6 +446,15 @@ impl SpecsDisclosedWorldStepper {
             .unwrap_or_default()
     }
 
+    /// What a cooldown of `base` is for a cast of this unit now, with the statuses this team knows of.
+    pub fn disclosed_cooldown(&self, replica_id: u64, base: omoba_sim::Fixed64) -> Option<omoba_sim::Fixed64> {
+        use crate::runtime::{ability_runtime::{BuffStore, UnitStats}, IsBuilding};
+        let entity = self.filtered.entities.0.get(&replica_id)?.entity;
+        let world = &self.filtered.world;
+        let buffs = world.try_fetch::<BuffStore>()?;
+        UnitStats::from_refs(&buffs, world.read_storage::<IsBuilding>().get(entity).is_some()).checked_cooldown(base, entity)
+    }
+
     /// Current filtered hero components and modifiers only. This never imports
     /// authority actors or retains a prior disclosure. Iterate heroes, not every
     /// render entity; duplicate owners invalidate that owner's projection.

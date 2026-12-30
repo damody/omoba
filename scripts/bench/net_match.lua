@@ -1,6 +1,6 @@
 -- 量每位玩家每秒幾個 UDP 封包：真的後端，加上沒有畫面的真用戶端，信長圖，設定和正式開局相同。
 --   tools\lua\lua.exe scripts\bench\net_match.lua --out 目錄 [--humans 10] [--seconds 60] [--warm 30] [--fps 30]
---       [--scene normal 正常場] [--units N 補到幾隻小兵] [--orders 秒，每位玩家幾秒下一次移動] [--server 檔] [--client 檔] [--scripts 目錄] [--combo 1 連招測試，2 一秒一招並取消一次前搖] [--screens 1 兩隊各接一個真前端] [--record 1 錄下畫面資料，net_match_video.lua 出影片] [--playout 幀數，用戶端固定只留幾格緩衝] [--bundle 毫秒，下行多久合包一次] [--port N]
+--       [--scene normal 正常場] [--units N 補到幾隻小兵] [--orders 秒，每位玩家幾秒下一次移動] [--server 檔] [--client 檔] [--scripts 目錄] [--combo 1 連招測試，2 一秒一招並取消一次前搖，3 接技後一直普攻到倒下] [--screens 1 兩隊各接一個真前端] [--record 1 錄下畫面資料，net_match_video.lua 出影片] [--playout 幀數，用戶端固定只留幾格緩衝] [--bundle 毫秒，下行多久合包一次] [--port N]
 --   tools\lua\lua.exe scripts\bench\net_match.lua --report 目錄      只重算報告
 -- 封包由收發兩端自己記（OM_W7_UDP30），不經轉送器。報告寫到 目錄/report.txt。
 package.path='scripts/?.lua;'..package.path
@@ -106,6 +106,11 @@ local COMBO={
 if tonumber(o.combo)==2 then
   COMBO={{0,'ability',1,'unit','一刀瞬'},{1000,'ability',3,'point','一刀空牙'},{1080,'move','-','point','走開取消'},{2000,'item','blowgun','unit','吹箭'},{3000,'ability',0,'point','一刀牙'}}
 end
+if tonumber(o.combo)==3 then
+  -- 完整連招，之後走開再普攻到倒下。兩人會重疊，刀招往前方瞄。
+  COMBO[7][4],COMBO[8][4]='past','past'
+  COMBO[#COMBO+1]={1150,'move','walk','past','走開'};COMBO[#COMBO+1]={1900,'move','attack','unit','普攻'}
+end
 if o.combo then
   value.showcase=value.showcase or {start_level=18}
   local show=value.showcase
@@ -116,6 +121,9 @@ if o.combo then
   show.hold_players={6};show.hold_hp_permille=50000
   -- 合成道具要先給材料；赤雷卷的材料含雷之卷，所以先組它。
   show.start_items={['1']={'lightning_scroll','intelligence_ingot','intelligence_ingot','the_red_lightning_chapter','staff','staff','spell_book','rockfall_book','lightning_scroll','blowgun','the_great_sword_of_anger'}}
+  -- 看血條怎麼掉，血量照正常。
+  -- 三人先站開，等開始前才不會自己打起來；7 號在旁邊看得到。
+  if tonumber(o.combo)==3 then show.hold_hp_permille=1000;show.placements={['1']={-300,240},['6']={-80,-60},['7']={-80,-560}} end
   for _,player in ipairs(value.players) do
     if player.player_id==1 then player.hero='asai_nagamasa' elseif player.hero=='asai_nagamasa' then player.hero='murakami_yoshikiyo' end
   end

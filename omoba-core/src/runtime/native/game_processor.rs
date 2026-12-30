@@ -2894,6 +2894,7 @@ fn commit_targeted_item_use(
     for target in victims {
         if let ActiveEffect::UnitHeal { .. } = active {
             let pos = world.read_storage::<Pos>().get(target).map_or(omoba_sim::Vec2::ZERO, |p| p.0);
+            tag_item(world, item_id);
             world.write_resource::<Vec<Outcome>>().push(Outcome::Heal { pos, target, amount: damage });
             continue;
         }
@@ -2928,10 +2929,15 @@ fn commit_targeted_item_use(
             | ActiveEffect::PointNova { damage_type: kind @ (ItemDamageType::Physical | ItemDamageType::Magical), .. } => {
                 let pos = world.read_storage::<Pos>().get(target).map_or(omoba_sim::Vec2::ZERO, |p| p.0);
                 let (phys, magi) = if *kind == ItemDamageType::Physical { (damage, Fixed64::ZERO) } else { (Fixed64::ZERO, damage) };
+                tag_item(world, item_id);
                 world.write_resource::<Vec<Outcome>>().push(Outcome::Damage { pos, phys, magi, real: Fixed64::ZERO,
                     source: hero_entity, target, damage_profile: item_damage_profile(&hit), predeclared: false });
             }
-            _ => apply_checked_direct_damage(world, Some(hero_entity), target, damage),
+            _ => {
+                super::damage_types::dealt_by(world, Some(item_id));
+                apply_checked_direct_damage(world, Some(hero_entity), target, damage);
+                super::damage_types::dealt_by(world, None);
+            }
         }
         if building_hit.is_some() { continue; }
         if let ActiveEffect::UnitHex {control:Some(control),..} | ActiveEffect::PointNova {control:Some(control),..}=active {
@@ -3959,6 +3965,8 @@ fn process_outcomes_inner(
     }
     // Test damage trace: the tag a script sent right before its damage packet.
     let mut damage_tag: Option<super::damage_trace::DamageTag> = None;
+    // The batch before may have ended on a tagged outcome: the first one here clears its name.
+    let mut tagged = true;
     // v3 `damage.credit`: the credit a script sent right before its damage packet (a trace tag may
     // sit between them); handle_damage takes it from `rules::damage::DamageCredit`.
     let mut damage_credit: Option<Entity> = None;
@@ -4074,6 +4082,10 @@ fn process_outcomes_inner(
         let _lap = crate::runtime::span_probe::tally(outcome_kind(&outcome));
         // A tag only belongs to the outcome right after it.
         let tag_now = damage_tag.take();
+        if tag_now.is_some() || tagged {
+            super::damage_types::dealt_by(world, tag_now.as_ref().map(|tag| tag.ability.as_str()));
+            tagged = tag_now.is_some();
+        }
         let instant_now = instant_hit.take();
         let credit_now = damage_credit.take();
         if credit_now.is_some() || credit_set {
@@ -6002,6 +6014,12 @@ fn handle_script_direct_damage(world: &mut World, target: Entity, amount: Fixed6
     apply_checked_direct_damage(world, None, target, amount);
 }
 
+/// Says which item the next packet comes from, for the name beside its number.
+fn tag_item(world: &World, item_id: &str) {
+    if !super::damage_types::tells(world) { return; }
+    world.write_resource::<Vec<Outcome>>().push(Outcome::ScriptDamageTag { ability: item_id.to_owned(), path: String::new() });
+}
+
 /// An item hit's profile: SPELL when the source damage had an inflictor (E188).
 fn item_damage_profile(hit: &ItemHit) -> u32 {
     let profile = if hit.spell { AbiDamageProfile::NORMAL.union(AbiDamageProfile::SPELL) } else { AbiDamageProfile::NORMAL };
@@ -6047,6 +6065,8 @@ fn apply_checked_direct_damage(world: &mut World, source: Option<Entity>, target
             super::shop::note_shop_undo_combat(world, source, target);
         }
         if took_damage && amount > Fixed64::ZERO {
+            // No defense met it: pure, as the numbers colour it.
+            super::damage_types::record(world, source, target, [Fixed64::ZERO, Fixed64::ZERO, amount], amount.min(before.unwrap_or(Fixed64::ZERO)));
             super::damage_tally::record(world, source, target, amount.min(before.unwrap_or(Fixed64::ZERO)));
             super::moba_match::record_moba_recap(world, source, target, amount.min(before.unwrap_or(Fixed64::ZERO)), None);
             super::cast_windup::interrupt_for_damage(world,target);
@@ -6086,6 +6106,7 @@ pub(crate) fn handle_script_heal(world: &mut World, target: Entity, amount: Fixe
     });
     if let Some(gained) = gained {
         super::moba_match::record_moba_heal_total(world, target, gained);
+        super::damage_types::record_heal(world, target, gained);
         // v3 on_heal_received: a skill's heal too (E668, FC-106).
         super::status_event::note_heal(world, target, gained);
         return;
@@ -8841,6 +8862,7 @@ fn handle_damage_record16(
         (hit || (total_damage > Fixed64::ZERO && alive), dealt)
     };
     let applied = pipeline::apply(world, target, dealt);
+    if let Some(a) = applied.as_ref() { super::damage_types::record(world, Some(source), target, mitigated.by_type, a.hp_before - a.hp_after.max(Fixed64::ZERO)); }
     if let Some((at,ord)) = trace16 {
         if let Some(a) = applied.as_ref() {
             eprintln!("W16D|hp|{at}|{ord}|{}:{}|{}:{}|{}|{}",
@@ -8935,6 +8957,7 @@ fn handle_heal(world: &mut World, target: Entity, amount: Fixed64) -> Result<(),
         })
     };
     super::moba_match::record_moba_heal_total(world, target, gained);
+    super::damage_types::record_heal(world, target, gained);
     // v3 on_heal_received (E478): the health it gained.
     super::status_event::note_heal(world, target, gained);
     Ok(())

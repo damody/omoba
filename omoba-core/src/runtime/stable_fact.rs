@@ -105,6 +105,9 @@ pub enum FactKind {
     /// Statuses of an own-team hero that ended before their time, by the icon its team had of them
     /// (owner_status_end).
     OwnerStatusEnded = 50,
+    /// The damage of each type and the healing a disclosed unit took this tick
+    /// (native::damage_types). For the renderer only.
+    DamageTypes = 51,
 }
 
 #[derive(Clone, Copy, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]
@@ -278,6 +281,10 @@ pub enum ObservableFact {
     AttackAvoided { target: u64 },
     /// Settled physical critical contact; no hidden source or damage amount.
     CriticalHit { target: u64 },
+    /// Whole points of physical, magical and pure damage and healing; target only, never the source.
+    /// `by` is the ability or item that dealt it (presentation_cue::name_hash), 0 for an attack; a
+    /// team that does not see `source` is not told it.
+    DamageTypes { target: u64, by: u32, source: u64, amounts: [u16; 4], fatal: bool },
 }
 
 #[derive(Clone, Debug, Eq, Ord, PartialEq, PartialOrd, Serialize, Deserialize)]

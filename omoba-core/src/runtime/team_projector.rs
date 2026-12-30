@@ -428,6 +428,9 @@ pub struct TeamViewProjector {
     flight_cues: FlightCues,
     pending_rebase_chunks: VecDeque<Vec<u8>>,
     hash_entities: UnitTable,
+    /// Units that died in this team's sight this step, by the identity it had of them: the hit
+    /// that killed one is still told.
+    fallen: Vec<(u64, u64)>,
     /// Still disclosed this frame but deleted during the step (input grace, E175): no baseline
     /// describes it, so its expected pose follows the movement facts the replica gets.
     graced_deleted: BTreeSet<u64>,
@@ -1127,6 +1130,7 @@ impl TeamViewProjector {
             flight_cues: FlightCues::new(),
             pending_rebase_chunks: VecDeque::new(),
             hash_entities: UnitTable::default(),
+            fallen: Vec::new(),
             graced_deleted: BTreeSet::new(),
             frozen_pose: Vec::new(),
             pending_component_repairs: VecDeque::new(),
@@ -1833,6 +1837,7 @@ impl TeamViewProjector {
         graph: &ProjectionDependencyGraph,
     ) -> Result<PreStep, ProjectionError> {
         let mut transitions = Vec::new();
+        self.fallen.clear();
         let budget = self.config.mass_reveal_chunk_entities.max(1);
         let mut reveal_count = 0usize;
         let mut deferred = VecDeque::new();
@@ -1954,6 +1959,7 @@ impl TeamViewProjector {
                     let transition = match disposition {
                         RememberDisposition::Forget => {
                             self.identity.forget(key)?;
+                            if removed { self.fallen.push((canonical_id, mapping.replica_id.get())); }
                             transition::Transition::Forget(ForgetEntity {
                                 replica_entity_id: Some(ProtoReplicaEntityId {
                                     value: mapping.replica_id.get(),
@@ -2055,7 +2061,12 @@ impl TeamViewProjector {
             if !audience_allows(&fact.audience, self.team_id) || matches!(fact.fact, ObservableFact::Buff { .. }) {
                 continue;
             }
-            let encoded = fact_entities_and_payload(&fact.fact, self.identity.team_id());
+            let mut encoded = fact_entities_and_payload(&fact.fact, self.identity.team_id());
+            if let ObservableFact::DamageTypes { by, source, amounts, fatal, .. } = &fact.fact {
+                if *by != 0 && visible.contains(source) {
+                    encoded.2 = crate::runtime::presentation_cue::DamageTypesPresentationCue::payload(*amounts, *fatal, *by);
+                }
+            }
             // build_pre_step has finished, and no identity changes during build_step.
             let subject = encoded.0.and_then(|id| replica_proto(&self.identity, id));
             ordered.push(StepRow {
@@ -2090,6 +2101,13 @@ impl TeamViewProjector {
                     .and_then(|mapping| self.hash_entities.get(&mapping.replica_id.get()))
                     .is_some_and(|(_, _, components)| components.get(crate::runtime::DISCLOSED_GOLD_COMPONENT_SCHEMA_ID).is_some());
                 if !owns_economy || !matches!(fact.audience, FactAudience::Team(team) if team == self.team_id) {
+                    continue;
+                }
+            }
+            if let ObservableFact::DamageTypes { target, .. } = &fact.fact {
+                if let Some((_, replica)) = self.fallen.iter().find(|(canonical, _)| canonical == target) {
+                    public_events.push(TeamPublicEvent { event_kind: fact.key.fact_kind as u32, subject: Some(ProtoReplicaEntityId { value: *replica }),
+                        sanitized_payload: encoded.2, stable_sub_index: 0 });
                     continue;
                 }
             }
@@ -2402,8 +2420,10 @@ fn project_encoded_fact(
     }
     // Source-less impact is not a global event. Remembered/forgotten targets
     // cannot anchor it, even if an inconsistent visibility set contains them.
-    if matches!(ordered.fact, ObservableFact::ProjectileImpact { .. } | ObservableFact::AttackAvoided { .. } | ObservableFact::CriticalHit { .. })
-        && (!target_visible || target.and_then(|id| replica_proto(identity, id)).is_none()) {
+    if matches!(ordered.fact, ObservableFact::ProjectileImpact { .. } | ObservableFact::AttackAvoided { .. } | ObservableFact::CriticalHit { .. }
+        | ObservableFact::DamageTypes { .. })
+        // The dead see nothing and are seen by none, but the hit that killed one this team still held is told.
+        && (!target_visible && !matches!(ordered.fact, ObservableFact::DamageTypes { fatal: true, .. }) || target.and_then(|id| replica_proto(identity, id)).is_none()) {
         return;
     }
     // Where a cast landed: projected on the target, never on the caster. A unit target must be
@@ -2506,6 +2526,8 @@ fn fact_entities_and_payload(fact: &ObservableFact, viewer_team: u32) -> Encoded
         ObservableFact::ProjectileImpact { target } => (None, Some(*target), b"HIT1".to_vec()),
         ObservableFact::AttackAvoided { target } => (None, Some(*target), b"AVD1".to_vec()),
         ObservableFact::CriticalHit {target}=>(None,Some(*target),b"CRT1".to_vec()),
+        // Without the name: `build_step` adds it for a team that sees the source.
+        ObservableFact::DamageTypes { target, amounts, fatal, .. } => (None, Some(*target), crate::runtime::presentation_cue::DamageTypesPresentationCue::payload(*amounts, *fatal, 0)),
         ObservableFact::CommittedMana { source, state } => (Some(*source), None, state.encode()),
         ObservableFact::OwnerControl { source, batch, row } => (Some(*source), None, row.encode(*batch)),
         ObservableFact::OwnerStatusEnded { source, batch, buffs } => (Some(*source), None, crate::runtime::native::owner_status_end::encode(*batch, buffs)),
@@ -3744,6 +3766,30 @@ mod ability_cue_projection_tests {
         identity.forget(target).unwrap();
         project_fact(&fact,&visible,&identity,&mut public,&mut external);
         assert!(public.is_empty() && external.is_empty());
+    }
+
+    /// The types of a hit are told only of a unit in sight, and read back as they were.
+    #[test]
+    fn damage_types_need_a_visible_target() {
+        use crate::runtime::{presentation_cue::DamageTypesPresentationCue, FactKind, FactOrderingKey, FactPhase};
+        let target = CanonicalEntityKey { id: 42, generation: 1 };
+        let canonical = (u64::from(target.generation) << 32) | u64::from(target.id);
+        let mut identity = TeamIdentityState::new(1);
+        let mapping = identity.disclose(target).unwrap();
+        let fact = OrderedFact {
+            key: FactOrderingKey { tick: 17, phase: FactPhase::PostStep, canonical_source_order: canonical, local_ordinal: 0, fact_kind: FactKind::DamageTypes },
+            audience: FactAudience::VisibilityPolicy(omb_script_abi::types::projection_policy_ids::PROJECTILE.into()),
+            fact: ObservableFact::DamageTypes { target: canonical, by: 9, source: 77, amounts: [2, 387, 5, 40], fatal: true },
+        };
+        let (mut public, mut external) = (Vec::new(), Vec::new());
+        let hurt = OrderedFact { fact: ObservableFact::DamageTypes { target: canonical, by: 9, source: 77, amounts: [2, 387, 5, 40], fatal: false }, ..fact.clone() };
+        project_fact(&hurt, &BTreeSet::new(), &identity, &mut public, &mut external);
+        project_fact(&fact, &BTreeSet::new(), &TeamIdentityState::new(1), &mut public, &mut external);
+        assert!(public.is_empty());
+        project_fact(&fact, &BTreeSet::new(), &identity, &mut public, &mut external);
+        let (_, cue) = DamageTypesPresentationCue::from_public_event(17, &public[0], |id| (id == mapping.replica_id.get()).then_some(3)).unwrap();
+        assert_eq!((cue.amounts, cue.fatal, cue.disclosure_epoch), ([2, 387, 5, 40], true, 3));
+        assert_eq!(DamageTypesPresentationCue::decode(&cue.encode()), Some(cue));
     }
 
     #[test]

@@ -74,8 +74,8 @@ impl Ahead {
         self.frames.push_back((frame.server_tick, moved));
     }
 
-    /// `tick`：模擬演到哪一格。
-    pub fn show(&mut self, tick: u64, kept: f64, snapshot: &mut FilteredRenderSnapshot) {
+    /// `tick`：模擬演到哪一格。傳回畫面比它快幾格。
+    pub fn show(&mut self, tick: u64, kept: f64, snapshot: &mut FilteredRenderSnapshot) -> f64 {
         while self.frames.front().is_some_and(|row| row.0 <= tick) { self.frames.pop_front(); }
         let lead = (self.behind - kept).clamp(0.0, 4.0);
         let latest = self.frames.back().map_or(tick, |row| row.0);
@@ -137,6 +137,7 @@ impl Ahead {
             }
         }
         self.shown = shown;
+        lead
     }
 }
 

@@ -3742,7 +3742,7 @@ pub fn finish_moba_match_tick(world: &mut World) {
     { let _lap = crate::runtime::span_probe::span("mf.rules"); finish_moba_match_rules(world); }
     // Last, after every HP change of the tick (E551).
     if world.try_fetch::<MobaMatch>().is_some() {
-        { let _lap = crate::runtime::span_probe::span("mf.vitals"); super::game_processor::emit_changed_vitals(world); }
+        { let _lap = crate::runtime::span_probe::span("mf.vitals"); super::game_processor::emit_changed_vitals(world); super::damage_types::emit(world); }
         super::game_processor::emit_failed_cast_cooldowns(world);
         let _lap = crate::runtime::span_probe::span("mf.moved");
         emit_moved_lane_units(world);

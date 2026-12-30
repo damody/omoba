@@ -291,6 +291,21 @@ pub(crate) fn commit_stage_profile(
     core
 }
 
+/// 一筆傷害換成前端畫的傷害數字；看不到目標就沒有。
+pub(crate) fn damage_effect(tick: u64, effect: omoba_core::game_proto::SanitizedExternalEffect, live_epoch: impl Fn(u64) -> Option<u64>)
+    -> Option<omoba_core::game_proto::PresentationEffect>
+{
+    use omoba_core::runtime::presentation_cue::{DamagePresentationCue, presentation_effect_id};
+    let target_id = effect.visible_target?.value;
+    let disclosure_epoch = live_epoch(target_id).filter(|epoch| *epoch != 0)?;
+    let amount_milli = i64::from_le_bytes(effect.sanitized_payload.get(..8)?.try_into().ok()?);
+    if amount_milli <= 0 { return None; }
+    Some(omoba_core::game_proto::PresentationEffect {
+        effect_id: presentation_effect_id(tick, effect.stable_sub_index)?,
+        safe_payload: DamagePresentationCue { tick, target_id, disclosure_epoch, amount_milli }.encode(),
+    })
+}
+
 impl ReplicaHost {
     /// [`Self::bootstrap_with`] and the process environment (`OMB_SCRIPTS_DIR`, …).
     pub fn bootstrap(start: &TeamGameStart) -> Result<Self, ClientRuntimeError> {
@@ -584,17 +599,13 @@ impl ReplicaHost {
     }
 
     pub fn take_damage_presentation(&mut self, tick: u64) -> Vec<omoba_core::game_proto::PresentationEffect> {
-        use omoba_core::runtime::presentation_cue::{DamagePresentationCue, presentation_effect_id};
-        self.runtime.take_damage_presentation_effects().into_iter().filter_map(|effect| {
-            let target_id = effect.visible_target?.value;
-            let target = self.runtime.world().entities.get(&target_id)?;
-            let amount_milli = i64::from_le_bytes(effect.sanitized_payload.get(..8)?.try_into().ok()?);
-            if amount_milli <= 0 || target.disclosure_epoch == 0 { return None; }
-            Some(omoba_core::game_proto::PresentationEffect {
-                effect_id: presentation_effect_id(tick, effect.stable_sub_index)?,
-                safe_payload: DamagePresentationCue {tick, target_id, disclosure_epoch: target.disclosure_epoch, amount_milli}.encode(),
-            })
-        }).collect()
+        self.runtime.take_damage_presentation_effects().into_iter()
+            .filter_map(|effect| damage_effect(tick, effect, |id| self.disclosure_epoch_of(id))).collect()
+    }
+
+    /// 這個單位現在放一招，基本冷卻 `base` 照身上的狀態縮減後是多少。
+    pub fn cast_cooldown(&self, replica_id: u64, base: omoba_sim::Fixed64) -> Option<omoba_sim::Fixed64> {
+        self.stepper.disclosed_cooldown(replica_id, base)
     }
 
     pub fn team_id(&self) -> u32 {

@@ -950,6 +950,9 @@ pub(super) fn settle_recording(world: &mut World, projectile: Entity, from: Vec2
         let pos = world.read_storage::<Pos>().get(*target).map(|p| p.0).unwrap_or(to);
         // A flight that only carries its effects (generated `projectile` with `on_hit`) deals no damage row.
         if state.spec.amount > Fixed64::ZERO {
+            if crate::runtime::native::damage_types::tells(world) {
+                outcomes.push(Outcome::ScriptDamageTag { ability: state.spec.ability.clone(), path: String::new() });
+            }
             outcomes.push(Outcome::RawDamage { pos, phys, magi, real, source: state.owner, target: *target,
                 damage_profile: state.spec.profile, origin: Some(state.origin.clone()) });
         }

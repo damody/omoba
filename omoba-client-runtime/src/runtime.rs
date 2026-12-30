@@ -2174,7 +2174,8 @@ async fn apply_ready_frame(
                 replica.owner_ward_protocol(),
                 &replica.owner_ward_bytes_at(msg.server_tick),
             );
-            session.early.show(msg.server_tick, session.client.latest_rtt_us().map(std::time::Duration::from_micros), &mut snapshot);
+            session.early.show(msg.server_tick, session.client.latest_rtt_us().map(std::time::Duration::from_micros), &mut snapshot,
+                |id, base| replica.cast_cooldown(id, base));
             let mut envelope = presentation.snapshot_envelope(
                 *presentation_sequence,
                 msg.server_tick,

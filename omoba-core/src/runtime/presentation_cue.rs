@@ -25,6 +25,7 @@ pub enum PresentationCue {
     ProjectileImpact(ProjectileImpactPresentationCue),
     AttackAvoided(AttackAvoidedPresentationCue),
     CriticalHit(CriticalHitPresentationCue),
+    DamageTypes(DamageTypesPresentationCue),
 }
 
 impl PresentationCue {
@@ -37,6 +38,7 @@ impl PresentationCue {
             .or_else(|| ProjectileImpactPresentationCue::decode(bytes).map(Self::ProjectileImpact))
             .or_else(|| AttackAvoidedPresentationCue::decode(bytes).map(Self::AttackAvoided))
             .or_else(|| CriticalHitPresentationCue::decode(bytes).map(Self::CriticalHit))
+            .or_else(|| DamageTypesPresentationCue::decode(bytes).map(Self::DamageTypes))
     }
 
     pub fn from_effect(id: u64, bytes: &[u8], maximum_tick: u64) -> Option<Self> {
@@ -45,7 +47,7 @@ impl PresentationCue {
     }
 
     pub fn tick(self) -> u64 {
-        match self { Self::Damage(cue) => cue.tick, Self::Ability(cue) => cue.tick, Self::AbilityArea(cue) => cue.cast.tick, Self::AbilityTarget(cue) => cue.tick, Self::Cue(cue) => cue.tick, Self::ProjectileImpact(cue) => cue.tick, Self::AttackAvoided(cue) => cue.tick, Self::CriticalHit(cue)=>cue.tick }
+        match self { Self::Damage(cue) => cue.tick, Self::Ability(cue) => cue.tick, Self::AbilityArea(cue) => cue.cast.tick, Self::AbilityTarget(cue) => cue.tick, Self::Cue(cue) => cue.tick, Self::ProjectileImpact(cue) => cue.tick, Self::AttackAvoided(cue) => cue.tick, Self::CriticalHit(cue)=>cue.tick, Self::DamageTypes(cue) => cue.tick }
     }
 
     /// The only live entity dependency of the current safe payload formats; none for a cue at a
@@ -60,11 +62,14 @@ impl PresentationCue {
             Self::ProjectileImpact(cue) => (cue.target_id, cue.disclosure_epoch),
             Self::AttackAvoided(cue) => (cue.target_id, cue.disclosure_epoch),
             Self::CriticalHit(cue)=>(cue.target_id,cue.disclosure_epoch),
+            // The hit that killed it is told even when it is already gone.
+            Self::DamageTypes(cue) if cue.fatal => return None,
+            Self::DamageTypes(cue) => (cue.target_id, cue.disclosure_epoch),
         })
     }
 
     pub fn encode(self) -> Vec<u8> {
-        match self { Self::Damage(cue) => cue.encode(), Self::Ability(cue) => cue.encode(), Self::AbilityArea(cue) => cue.encode(), Self::AbilityTarget(cue) => cue.encode(), Self::Cue(cue) => cue.encode(), Self::ProjectileImpact(cue) => cue.encode(), Self::AttackAvoided(cue) => cue.encode(), Self::CriticalHit(cue)=>cue.encode() }
+        match self { Self::Damage(cue) => cue.encode(), Self::Ability(cue) => cue.encode(), Self::AbilityArea(cue) => cue.encode(), Self::AbilityTarget(cue) => cue.encode(), Self::Cue(cue) => cue.encode(), Self::ProjectileImpact(cue) => cue.encode(), Self::AttackAvoided(cue) => cue.encode(), Self::CriticalHit(cue)=>cue.encode(), Self::DamageTypes(cue) => cue.encode() }
     }
 
     pub fn from_public_event(tick:u64, event:&crate::game_proto::TeamPublicEvent,
@@ -73,6 +78,8 @@ impl PresentationCue {
             ProjectileImpactPresentationCue::from_public_event(tick,event,live_epoch).map(|(id,cue)|(id,Self::ProjectileImpact(cue)))
         } else if event.event_kind == crate::runtime::FactKind::CriticalHit as u32 {
             CriticalHitPresentationCue::from_public_event(tick,event,live_epoch).map(|(id,cue)|(id,Self::CriticalHit(cue)))
+        } else if event.event_kind == crate::runtime::FactKind::DamageTypes as u32 {
+            DamageTypesPresentationCue::from_public_event(tick, event, live_epoch).map(|(id, cue)| (id, Self::DamageTypes(cue)))
         } else if event.event_kind == crate::runtime::FactKind::AttackAvoided as u32 {
             AttackAvoidedPresentationCue::from_public_event(tick,event,live_epoch).map(|(id,cue)|(id,Self::AttackAvoided(cue)))
         } else if event.sanitized_payload.starts_with(b"APC1") {
@@ -382,6 +389,70 @@ impl CriticalHitPresentationCue {
         let cue = Self { tick: u64::from_le_bytes(bytes[4..12].try_into().ok()?),
             target_id: u64::from_le_bytes(bytes[12..20].try_into().ok()?),
             disclosure_epoch: u64::from_le_bytes(bytes[20..28].try_into().ok()?) };
+        cue.valid().then_some(cue)
+    }
+}
+
+/// The damage and healing a disclosed unit took this tick; see `native::damage_types`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DamageTypesPresentationCue {
+    pub tick: u64,
+    pub target_id: u64,
+    pub disclosure_epoch: u64,
+    /// Whole points of physical, magical and pure damage and healing.
+    pub amounts: [u16; 4],
+    /// It died of it, and may already be gone.
+    pub fatal: bool,
+    /// The ability or item that dealt it ([`name_hash`]); 0 for an attack or an unseen attacker.
+    pub by: u32,
+}
+
+/// FNV-1a of an ability or item id, never 0.
+pub fn name_hash(id: &str) -> u32 {
+    id.bytes().fold(0x811c_9dc5_u32, |hash, byte| (hash ^ u32::from(byte)).wrapping_mul(0x0100_0193)).max(1)
+}
+
+impl DamageTypesPresentationCue {
+    /// Four numbers; a ninth byte only when it was fatal; then the name only when there is one.
+    pub fn payload(amounts: [u16; 4], fatal: bool, by: u32) -> Vec<u8> {
+        let mut bytes: Vec<u8> = amounts.iter().flat_map(|amount| amount.to_le_bytes()).chain(fatal.then_some(1)).collect();
+        if by != 0 { bytes.extend(by.to_le_bytes()); }
+        bytes
+    }
+
+    fn read(bytes: &[u8]) -> Option<([u16; 4], bool, u32)> {
+        let (amounts, rest) = bytes.split_first_chunk::<8>()?;
+        let (fatal, name) = match rest.len() { 0 | 4 => (false, rest), 1 | 5 if rest[0] == 1 => (true, &rest[1..]), _ => return None };
+        let by = name.try_into().map_or(0, u32::from_le_bytes);
+        Some((std::array::from_fn(|at| u16::from_le_bytes([amounts[at * 2], amounts[at * 2 + 1]])), fatal, by))
+    }
+
+    fn valid(self) -> bool {
+        self.target_id != 0 && (1..=u64::from(u32::MAX)).contains(&self.disclosure_epoch)
+            && self.amounts != [0; 4]
+    }
+
+    pub fn from_public_event(tick: u64, event: &crate::game_proto::TeamPublicEvent,
+        live_epoch: impl FnOnce(u64) -> Option<u64>) -> Option<(u64, Self)> {
+        if event.event_kind != crate::runtime::FactKind::DamageTypes as u32 { return None; }
+        let target_id = event.subject.as_ref()?.value;
+        let (amounts, fatal, by) = Self::read(&event.sanitized_payload)?;
+        let cue = Self { tick, target_id, disclosure_epoch: live_epoch(target_id)?, amounts, fatal, by };
+        cue.valid().then_some((presentation_effect_id(tick, event.stable_sub_index)?, cue))
+    }
+
+    pub fn encode(self) -> Vec<u8> {
+        let mut bytes = b"DTY1".to_vec();
+        for value in [self.tick, self.target_id, self.disclosure_epoch] { bytes.extend(value.to_le_bytes()); }
+        bytes.extend(Self::payload(self.amounts, self.fatal, self.by));
+        bytes
+    }
+
+    pub fn decode(bytes: &[u8]) -> Option<Self> {
+        if bytes.len() < 28 || &bytes[..4] != b"DTY1" { return None; }
+        let number = |at: usize| u64::from_le_bytes(bytes[at..at + 8].try_into().expect("eight bytes"));
+        let (amounts, fatal, by) = Self::read(&bytes[28..])?;
+        let cue = Self { tick: number(4), target_id: number(12), disclosure_epoch: number(20), amounts, fatal, by };
         cue.valid().then_some(cue)
     }
 }

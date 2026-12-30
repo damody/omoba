@@ -19,6 +19,7 @@ mod ahead;
 mod early;
 mod held_keys;
 pub mod playout;
+mod results;
 pub mod presentation_bridge;
 pub mod renderer_fixture;
 pub mod replica_host;
